@@ -50,4 +50,9 @@ public partial class SettingsWindow : Window
     {
         Close();
     }
+
+    private void ExitAppButton_Click(object sender, RoutedEventArgs e)
+    {
+        Application.Current.Shutdown();
+    }
 }

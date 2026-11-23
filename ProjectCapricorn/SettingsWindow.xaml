@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Настройки"
-        Width="380" Height="220"
+        Width="380" Height="230"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         ResizeMode="NoResize"
@@ -36,9 +36,20 @@
                         ValueChanged="ScaleSlider_ValueChanged" Cursor="Hand" />
             </StackPanel>
 
-            <!-- Кнопка подтверждения / выхода -->
-            <Button Grid.Row="2" Content="Готово" Height="32" Background="#238636" Foreground="#FFFFFF"
-                    FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" Click="CloseButton_Click" />
+            <!-- Кнопки управления -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0" Content="Готово" Height="34" Background="#238636" Foreground="#FFFFFF"
+                        FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" Click="CloseButton_Click" />
+                <Button Grid.Column="2" Content="Выход" Height="34" Background="#DA3633" Foreground="#FFFFFF"
+                        FontWeight="SemiBold" BorderThickness="0" Cursor="Hand" Click="ExitAppButton_Click"
+                        ToolTip="Полностью завершить работу приложения" />
+            </Grid>
         </Grid>
     </Border>
 </Window>
