@@ -13,18 +13,14 @@
         Topmost="True"
         SizeToContent="WidthAndHeight"
         WindowStartupLocation="CenterScreen"
-        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+        MouseLeftButtonDown="Window_MouseLeftButtonDown"
+        MouseRightButtonUp="Window_MouseRightButtonUp">
     <Grid>
-        <Grid.ContextMenu>
-            <ContextMenu>
-                <MenuItem Header="Закрыть" Click="CloseMenuItem_Click" />
-            </ContextMenu>
-        </Grid.ContextMenu>
-
-        <Image Source="Assets/Sprites/Character/1.png"
+        <Image x:Name="CharacterImage"
+               Source="Assets/Sprites/Character/1.png"
                Width="256" Height="256"
                RenderOptions.BitmapScalingMode="HighQuality"
                Cursor="SizeAll"
-               ToolTip="Перетаскивайте левой кнопкой мыши. Правый клик — закрыть." />
+               ToolTip="ЛКМ — переместить, ПКМ — настройки размера" />
     </Grid>
 </Window>
