@@ -24,8 +24,11 @@ project-capricorn/
     ├── ProjectCapricorn.csproj # Конфигурация сборки и ресурсы
     ├── app.manifest         # UAC-манифест (requireAdministrator)
     ├── App.xaml(.cs)        # Точка входа приложения
-    ├── MainWindow.xaml(.cs) # Главное окно
+    ├── MainWindow.xaml(.cs) # Главное окно (оверлей персонажа)
+    ├── SettingsWindow.xaml(.cs) # Окно настроек размера (ПКМ)
     ├── AssemblyInfo.cs      # Атрибуты сборки и темы
+    ├── Models/              # Модели данных (AppSettings)
+    ├── Services/            # Сервисы (SettingsService в AppData)
     ├── Resources/           # Системные ресурсы (app.ico)
     └── Assets/Sprites/      # Графика и спрайты персонажа
 ```
@@ -54,7 +57,16 @@ project-capricorn/
   Класс `ProjectCapricorn.App`. Точка входа в WPF-приложение, определяет глобальные ресурсы и стартовое окно (`StartupUri="MainWindow.xaml"`).
 
 - **`MainWindow.xaml` / `MainWindow.xaml.cs`**  
-  Главное окно приложения. Содержит заголовок `Project Capricorn`, привязку иконки `Icon="Resources/app.ico"` и разметку интерфейса.
+  Главное окно приложения: прозрачный оверлей со спрайтом персонажа (`Topmost="True"`), перемещаемый по ЛКМ и открывающий окно настроек по ПКМ.
+
+- **`SettingsWindow.xaml` / `SettingsWindow.xaml.cs`**  
+  Безрамочное окно настроек (`WindowStyle="None"`, `ResizeMode="NoResize"`), открываемое по центру экрана со слайдером дискретного масштаба персонажа (25% - 500%).
+
+- **`Models/AppSettings.cs`**  
+  Модель сохраняемых параметров приложения (текущий масштаб персонажа).
+
+- **`Services/SettingsService.cs`**  
+  Сервис сохранения и загрузки конфигурации в формате JSON по пути `%AppData%/ProjectCapricorn/settings.json`.
 
 - **`AssemblyInfo.cs`**  
   Определяет атрибуты сборки, в том числе `ThemeInfo` для корректного поиска словарей стилей и тем в WPF.
