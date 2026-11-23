@@ -5,9 +5,26 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ProjectCapricorn"
         mc:Ignorable="d"
-        Title="Project Capricorn" Height="450" Width="800"
-        Icon="Resources/app.ico">
+        Title="Project Capricorn"
+        Icon="Resources/app.ico"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterScreen"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
     <Grid>
+        <Grid.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="Закрыть" Click="CloseMenuItem_Click" />
+            </ContextMenu>
+        </Grid.ContextMenu>
 
+        <Image Source="Assets/Sprites/Character/1.png"
+               Width="256" Height="256"
+               RenderOptions.BitmapScalingMode="HighQuality"
+               Cursor="SizeAll"
+               ToolTip="Перетаскивайте левой кнопкой мыши. Правый клик — закрыть." />
     </Grid>
 </Window>
