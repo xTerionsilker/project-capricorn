@@ -6,7 +6,7 @@ namespace ProjectCapricorn;
 
 public partial class SettingsWindow : Window
 {
-    public static readonly double[] AllowedScales = [25, 50, 75, 100, 125, 150, 200, 250, 500];
+    public static readonly double[] AllowedScales = [25, 50, 75, 100, 125, 150, 200, 250];
 
     private readonly Action<double> _onScaleChanged;
     private bool _isInitialized;
@@ -16,6 +16,7 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         _onScaleChanged = onScaleChanged;
 
+        ScaleSlider.Maximum = AllowedScales.Length - 1;
         int index = Array.IndexOf(AllowedScales, currentScale);
         if (index < 0) index = 3; // По умолчанию 100% (индекс 3)
 

@@ -31,7 +31,7 @@
                     <TextBlock Text="Размер:" Foreground="#C9CDD8" FontSize="13" />
                     <TextBlock x:Name="ScaleLabel" Text="100%" Foreground="#58A6FF" FontWeight="Bold" FontSize="13" HorizontalAlignment="Right" />
                 </DockPanel>
-                <Slider x:Name="ScaleSlider" Minimum="0" Maximum="8" TickFrequency="1"
+                <Slider x:Name="ScaleSlider" Minimum="0" Maximum="7" TickFrequency="1"
                         IsSnapToTickEnabled="True" TickPlacement="BottomRight"
                         ValueChanged="ScaleSlider_ValueChanged" Cursor="Hand" />
             </StackPanel>
