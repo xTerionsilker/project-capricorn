@@ -1,0 +1,46 @@
+<Window x:Class="ProjectCapricorn.Views.SpeechBubbleWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Capri HUD"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowActivated="False"
+        Focusable="False"
+        ShowInTaskbar="False"
+        SizeToContent="WidthAndHeight"
+        FontFamily="Consolas, 'Cascadia Code', monospace"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Grid Margin="12">
+        <Border Background="#040014"
+                BorderBrush="#4280f1"
+                BorderThickness="1"
+                Padding="12,8"
+                MaxWidth="360"
+                MinWidth="150">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,4">
+                    <TextBlock x:Name="HeaderTag"
+                               Text="[CAPRI//COMM]"
+                               Foreground="#0fff55"
+                               FontSize="10"
+                               FontWeight="Bold" />
+                    <TextBlock x:Name="StatusTag"
+                               Text="ONLINE"
+                               Foreground="#4280f1"
+                               FontSize="10"
+                               FontWeight="Bold"
+                               HorizontalAlignment="Right" />
+                </DockPanel>
+                <Rectangle Height="1" Fill="#4280f1" Margin="0,2,0,6" Opacity="0.6" />
+                <TextBlock x:Name="MessageText"
+                           Text="..."
+                           Foreground="#f0f1f5"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           LineHeight="16" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

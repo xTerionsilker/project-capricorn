@@ -17,4 +17,9 @@
     <Resource Include="Assets\**\*.png" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="NAudio" Version="3.3.0" />
+    <PackageReference Include="Vosk" Version="0.3.38" />
+  </ItemGroup>
+
 </Project>

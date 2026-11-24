@@ -1,0 +1,70 @@
+using ProjectCapricorn.Services;
+using Xunit;
+
+namespace ProjectCapricorn.Tests;
+
+public class WakeWordDetectorTests
+{
+    [Theory]
+    [InlineData("капри пауза", "пауза")]
+    [InlineData("каприкорн следующий трек", "следующий трек")]
+    [InlineData("Capri play", "play")]
+    [InlineData("КАПРИКОРН найди трек metallica", "найди трек metallica")]
+    public void ProcessInput_DirectCommandWithWakeWord_ReturnsExtractedCommand(string input, string expectedCommand)
+    {
+        var detector = new WakeWordDetector();
+
+        bool processed = detector.ProcessInput(input, out string? command, out bool isWakeTriggered);
+
+        Assert.True(processed);
+        Assert.False(isWakeTriggered);
+        Assert.Equal(expectedCommand, command);
+    }
+
+    [Theory]
+    [InlineData("капри")]
+    [InlineData("каприкорн")]
+    [InlineData("Capri")]
+    [InlineData("CAPRICORN")]
+    public void ProcessInput_WakeWordOnly_ActivatesListeningWindow(string wakeWord)
+    {
+        var detector = new WakeWordDetector();
+
+        bool processed = detector.ProcessInput(wakeWord, out string? command, out bool isWakeTriggered);
+
+        Assert.True(processed);
+        Assert.True(isWakeTriggered);
+        Assert.Null(command);
+        Assert.True(detector.IsInActiveWindow);
+    }
+
+    [Fact]
+    public void ProcessInput_CommandInsideActiveWindow_ExecutesWithoutWakeWord()
+    {
+        var detector = new WakeWordDetector();
+
+        detector.ProcessInput("капри", out _, out _);
+        bool processed = detector.ProcessInput("пауза", out string? command, out bool isWakeTriggered);
+
+        Assert.True(processed);
+        Assert.False(isWakeTriggered);
+        Assert.Equal("пауза", command);
+        Assert.False(detector.IsInActiveWindow);
+    }
+
+    [Theory]
+    [InlineData("привет как дела")]
+    [InlineData("случайный разговор в дискорде")]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ProcessInput_UnrelatedTextOutsideActiveWindow_IsIgnored(string input)
+    {
+        var detector = new WakeWordDetector();
+
+        bool processed = detector.ProcessInput(input, out string? command, out bool isWakeTriggered);
+
+        Assert.False(processed);
+        Assert.Null(command);
+        Assert.False(isWakeTriggered);
+    }
+}
