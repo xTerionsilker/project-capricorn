@@ -4,6 +4,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 using ProjectCapricorn.Views;
@@ -13,6 +15,7 @@ namespace ProjectCapricorn;
 public partial class MainWindow : Window
 {
     private const double BaseSize = 256.0;
+    private const double AuraPadding = 40.0;
     private readonly SettingsService _settingsService = new();
     private readonly AppSettings _settings;
     private SettingsWindow? _activeSettingsWindow;
@@ -25,14 +28,53 @@ public partial class MainWindow : Window
     private readonly TrayIconService _trayService = new();
 
     private readonly DispatcherTimer _idleTimer = new();
+    private readonly DispatcherTimer _glitchTimer = new();
     private int _idleSecondsPassed;
+    private int _glitchTicks;
     private bool _isDeparted;
     private bool _isAnimating;
     private readonly Random _rand = new();
 
+    public static readonly SolidColorBrush[] PaletteBrushes =
+    [
+        new(Color.FromRgb(0x42, 0x80, 0xf1)),
+        new(Color.FromRgb(0x0f, 0xff, 0x55)),
+        new(Color.FromRgb(0xfe, 0x09, 0x2b)),
+        new(Color.FromRgb(0xf0, 0xf1, 0xf5)),
+        new(Color.FromRgb(0x04, 0x00, 0x14))
+    ];
+
+    public static readonly SolidColorBrush[] AuraColorBrushes =
+    [
+        new(Color.FromRgb(0x42, 0x80, 0xf1)),
+        new(Color.FromRgb(0x0f, 0xff, 0x55)),
+        new(Color.FromRgb(0xfe, 0x09, 0x2b)),
+        new(Color.FromRgb(0xf0, 0xf1, 0xf5))
+    ];
+
+    public static readonly string[] CharacterSpriteUris =
+    [
+        "Assets/Sprites/Character/1.png",
+        "Assets/Sprites/Character/2.png",
+        "Assets/Sprites/Character/3.png",
+        "Assets/Sprites/Character/4.png",
+        "Assets/Sprites/Character/5.png",
+        "Assets/Sprites/Character/6.png"
+    ];
+
+    private readonly BitmapImage[] _characterBitmaps = new BitmapImage[CharacterSpriteUris.Length];
+    private int _currentSpriteIndex;
+
+    static MainWindow()
+    {
+        foreach (var b in PaletteBrushes) b.Freeze();
+        foreach (var b in AuraColorBrushes) b.Freeze();
+    }
+
     public MainWindow()
     {
         InitializeComponent();
+        InitializeSprites();
         _settings = _settingsService.Load();
         _commandDispatcher = new CommandDispatcher(_spotifyService, _bubbleService);
 
@@ -48,9 +90,9 @@ public partial class MainWindow : Window
     {
         _bubbleService.PositionProvider = () =>
         {
-            double width = CharacterImage.Width > 0 ? CharacterImage.Width : ActualWidth;
-            double height = CharacterImage.Height > 0 ? CharacterImage.Height : ActualHeight;
-            return (Left, Top, width, height);
+            double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+            double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+            return (Left + AuraPadding, Top + AuraPadding, width, height);
         };
         UpdateBubblePosition();
 
@@ -61,6 +103,12 @@ public partial class MainWindow : Window
         _idleTimer.Interval = TimeSpan.FromSeconds(1);
         _idleTimer.Tick += IdleTimer_Tick;
         _idleTimer.Start();
+
+        _glitchTimer.Interval = TimeSpan.FromMilliseconds(50);
+        _glitchTimer.Tick += GlitchTimer_Tick;
+        _glitchTimer.Start();
+
+        JitterAura();
 
         _speechService.StatusReported += (msg, status) =>
         {
@@ -122,6 +170,9 @@ public partial class MainWindow : Window
         if (_isDeparted || _isAnimating) return;
         _isAnimating = true;
 
+        ChangeToRandomSprite();
+        JitterAura();
+
         // Кинематографичный предстартовый глитч (140 мс)
         var glitchX = new DoubleAnimationUsingKeyFrames();
         glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-10, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(30))));
@@ -141,10 +192,10 @@ public partial class MainWindow : Window
             BeginAnimation(LeftProperty, null);
             BeginAnimation(TopProperty, null);
 
-            double width = CharacterImage.Width > 0 ? CharacterImage.Width : ActualWidth;
-            double height = CharacterImage.Height > 0 ? CharacterImage.Height : ActualHeight;
-            double cx = Left + (width / 2.0);
-            double cy = Top + (height / 2.0);
+            double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+            double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+            double cx = Left + AuraPadding + (width / 2.0);
+            double cy = Top + AuraPadding + (height / 2.0);
 
             Point edgePoint = FindNearestEdge(cx, cy);
             LightningOverlayWindow.Strike(new Point(cx, cy), edgePoint, durationMs: 320);
@@ -158,6 +209,7 @@ public partial class MainWindow : Window
                 _isDeparted = true;
                 _isAnimating = false;
                 Visibility = Visibility.Hidden;
+                GlitchCanvas.Children.Clear();
                 _wakeWordDetector.Reset();
                 CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
                 CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
@@ -183,29 +235,32 @@ public partial class MainWindow : Window
         _isAnimating = true;
         ResetIdleTimer();
 
-        double width = CharacterImage.Width > 0 ? CharacterImage.Width : ActualWidth;
-        double height = CharacterImage.Height > 0 ? CharacterImage.Height : ActualHeight;
-        if (width <= 0) width = BaseSize;
-        if (height <= 0) height = BaseSize;
+        double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+        double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+        double totalWidth = width + (AuraPadding * 2.0);
+        double totalHeight = height + (AuraPadding * 2.0);
 
         var work = SystemParameters.WorkArea;
         double minX = work.Left + 40;
-        double maxX = Math.Max(minX, work.Right - width - 40);
+        double maxX = Math.Max(minX, work.Right - totalWidth - 40);
         double minY = work.Top + 40;
-        double maxY = Math.Max(minY, work.Bottom - height - 40);
+        double maxY = Math.Max(minY, work.Bottom - totalHeight - 40);
 
         double targetLeft = minX + (_rand.NextDouble() * (maxX - minX));
         double targetTop = minY + (_rand.NextDouble() * (maxY - minY));
-        Point targetCenter = new(targetLeft + (width / 2.0), targetTop + (height / 2.0));
+        Point targetCenter = new(targetLeft + AuraPadding + (width / 2.0), targetTop + AuraPadding + (height / 2.0));
 
         Point startPoint = FindNearestEdge(targetCenter.X, targetCenter.Y);
-        double startLeft = startPoint.X - (width / 2.0);
-        double startTop = startPoint.Y - (height / 2.0);
+        double startLeft = startPoint.X - AuraPadding - (width / 2.0);
+        double startTop = startPoint.Y - AuraPadding - (height / 2.0);
 
         Left = startLeft;
         Top = startTop;
         Opacity = 0;
         Visibility = Visibility.Visible;
+
+        ChangeToRandomSprite();
+        JitterAura();
 
         CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
@@ -347,14 +402,15 @@ public partial class MainWindow : Window
     private void UpdateBubblePosition()
     {
         if (_isDeparted) return;
-        double width = CharacterImage.Width > 0 ? CharacterImage.Width : ActualWidth;
-        double height = CharacterImage.Height > 0 ? CharacterImage.Height : ActualHeight;
-        _bubbleService.UpdatePosition(Left, Top, width, height);
+        double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+        double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+        _bubbleService.UpdatePosition(Left + AuraPadding, Top + AuraPadding, width, height);
     }
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
         _idleTimer.Stop();
+        _glitchTimer.Stop();
         _trayService.Dispose();
         _speechService.Dispose();
         _bubbleService.Close();
@@ -368,19 +424,34 @@ public partial class MainWindow : Window
             double centerX = Left + (ActualWidth / 2.0);
             double centerY = Top + (ActualHeight / 2.0);
 
-            CharacterImage.Width = newSize;
-            CharacterImage.Height = newSize;
+            UpdateElementSizes(newSize);
 
-            Left = centerX - (newSize / 2.0);
-            Top = centerY - (newSize / 2.0);
+            double totalSize = newSize + (AuraPadding * 2.0);
+            Left = centerX - (totalSize / 2.0);
+            Top = centerY - (totalSize / 2.0);
         }
         else
         {
-            CharacterImage.Width = newSize;
-            CharacterImage.Height = newSize;
+            UpdateElementSizes(newSize);
         }
 
         UpdateBubblePosition();
+    }
+
+    private void UpdateElementSizes(double newSize)
+    {
+        CharacterContainer.Width = newSize;
+        CharacterContainer.Height = newSize;
+        CharacterImage.Width = newSize;
+        CharacterImage.Height = newSize;
+        AuraLayer1.Width = newSize;
+        AuraLayer1.Height = newSize;
+        AuraLayer2.Width = newSize;
+        AuraLayer2.Height = newSize;
+        AuraLayer3.Width = newSize;
+        AuraLayer3.Height = newSize;
+        GlitchCanvas.Width = newSize;
+        GlitchCanvas.Height = newSize;
     }
 
     private void OnScaleChanged(double scalePercent)
@@ -422,5 +493,117 @@ public partial class MainWindow : Window
     private void Window_MouseEnter(object sender, MouseEventArgs e)
     {
         ResetIdleTimer();
+    }
+
+    private void InitializeSprites()
+    {
+        for (int i = 0; i < CharacterSpriteUris.Length; i++)
+        {
+            var uri = new Uri($"pack://application:,,,/ProjectCapricorn;component/{CharacterSpriteUris[i]}", UriKind.Absolute);
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.UriSource = uri;
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.EndInit();
+            bmp.Freeze();
+            _characterBitmaps[i] = bmp;
+        }
+        _currentSpriteIndex = 0;
+        CharacterImage.Source = _characterBitmaps[0];
+        UpdateAuraBrushesSource();
+    }
+
+    public void ChangeToRandomSprite()
+    {
+        if (_characterBitmaps.Length <= 1) return;
+        int nextIndex;
+        do
+        {
+            nextIndex = _rand.Next(_characterBitmaps.Length);
+        } while (nextIndex == _currentSpriteIndex);
+
+        _currentSpriteIndex = nextIndex;
+        CharacterImage.Source = _characterBitmaps[_currentSpriteIndex];
+        UpdateAuraBrushesSource();
+    }
+
+    private void UpdateAuraBrushesSource()
+    {
+        var source = _characterBitmaps[_currentSpriteIndex];
+        AuraBrush1.ImageSource = source;
+        AuraBrush2.ImageSource = source;
+        AuraBrush3.ImageSource = source;
+    }
+
+    public void JitterAura()
+    {
+        if (_isDeparted) return;
+
+        double scale = CharacterImage.Width > 0 ? (CharacterImage.Width / BaseSize) : 1.0;
+
+        // Слой 1: заметный сдвиг влево (от -32 до -14 px)
+        AuraTransform1.X = _rand.Next(-32, -14) * scale;
+        AuraTransform1.Y = _rand.Next(-18, 19) * scale;
+        AuraLayer1.Opacity = 0.35 + (_rand.NextDouble() * 0.20);
+        AuraLayer1.Fill = AuraColorBrushes[_rand.Next(AuraColorBrushes.Length)];
+
+        // Слой 2: заметный сдвиг вправо (от 14 до 33 px)
+        AuraTransform2.X = _rand.Next(14, 33) * scale;
+        AuraTransform2.Y = _rand.Next(-18, 19) * scale;
+        AuraLayer2.Opacity = 0.35 + (_rand.NextDouble() * 0.20);
+        AuraLayer2.Fill = AuraColorBrushes[_rand.Next(AuraColorBrushes.Length)];
+
+        // Слой 3: заметный вертикальный/диагональный сдвиг (от ±14 до ±32 px)
+        AuraTransform3.X = _rand.Next(-22, 23) * scale;
+        AuraTransform3.Y = (_rand.Next(0, 2) == 0 ? _rand.Next(-32, -14) : _rand.Next(14, 33)) * scale;
+        AuraLayer3.Opacity = 0.30 + (_rand.NextDouble() * 0.20);
+        AuraLayer3.Fill = AuraColorBrushes[_rand.Next(AuraColorBrushes.Length)];
+    }
+
+    private void GlitchTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_isDeparted || Visibility != Visibility.Visible || Opacity <= 0.05)
+        {
+            if (GlitchCanvas.Children.Count > 0) GlitchCanvas.Children.Clear();
+            return;
+        }
+
+        _glitchTicks++;
+        if (_glitchTicks % 3 == 0)
+        {
+            JitterAura();
+        }
+
+        RenderGlitchArtifacts(isBurst: _isAnimating);
+    }
+
+    private void RenderGlitchArtifacts(bool isBurst)
+    {
+        GlitchCanvas.Children.Clear();
+
+        double w = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+        double h = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+
+        int count = isBurst ? _rand.Next(8, 16) : _rand.Next(2, 6);
+
+        for (int i = 0; i < count; i++)
+        {
+            double barWidth = _rand.Next((int)(w * 0.15), (int)(w * 0.90));
+            double barHeight = _rand.Next(2, isBurst ? 10 : 7);
+            double left = _rand.Next(0, Math.Max(1, (int)(w - barWidth)));
+            double top = _rand.Next(0, Math.Max(1, (int)(h - barHeight)));
+
+            var rect = new Rectangle
+            {
+                Width = barWidth,
+                Height = barHeight,
+                Fill = PaletteBrushes[_rand.Next(PaletteBrushes.Length)],
+                Opacity = 0.45 + (_rand.NextDouble() * 0.45)
+            };
+
+            Canvas.SetLeft(rect, left);
+            Canvas.SetTop(rect, top);
+            GlitchCanvas.Children.Add(rect);
+        }
     }
 }

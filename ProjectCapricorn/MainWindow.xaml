@@ -17,20 +17,53 @@
         MouseRightButtonUp="Window_MouseRightButtonUp"
         MouseMove="Window_MouseMove"
         MouseEnter="Window_MouseEnter">
-    <Grid>
-        <Image x:Name="CharacterImage"
-               Source="Assets/Sprites/Character/1.png"
-               Width="256" Height="256"
-               RenderOptions.BitmapScalingMode="HighQuality"
-               Cursor="SizeAll"
-               ToolTip="ЛКМ — переместить, ПКМ — настройки размера"
-               RenderTransformOrigin="0.5, 0.5">
-            <Image.RenderTransform>
+    <Grid Margin="40">
+        <Grid x:Name="CharacterContainer"
+              Width="256" Height="256"
+              RenderTransformOrigin="0.5, 0.5">
+            <Grid.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="CharacterScale" ScaleX="1" ScaleY="1" />
                     <TranslateTransform x:Name="CharacterTranslate" X="0" Y="0" />
                 </TransformGroup>
-            </Image.RenderTransform>
-        </Image>
+            </Grid.RenderTransform>
+
+            <!-- Глитчнутая Аура: цветные силуэты-копии за персонажем -->
+            <Rectangle x:Name="AuraLayer1" Width="256" Height="256" IsHitTestVisible="False" Opacity="0.35">
+                <Rectangle.RenderTransform>
+                    <TranslateTransform x:Name="AuraTransform1" X="-20" Y="4" />
+                </Rectangle.RenderTransform>
+                <Rectangle.OpacityMask>
+                    <ImageBrush x:Name="AuraBrush1" ImageSource="Assets/Sprites/Character/1.png" Stretch="Fill" />
+                </Rectangle.OpacityMask>
+            </Rectangle>
+            <Rectangle x:Name="AuraLayer2" Width="256" Height="256" IsHitTestVisible="False" Opacity="0.35">
+                <Rectangle.RenderTransform>
+                    <TranslateTransform x:Name="AuraTransform2" X="22" Y="-6" />
+                </Rectangle.RenderTransform>
+                <Rectangle.OpacityMask>
+                    <ImageBrush x:Name="AuraBrush2" ImageSource="Assets/Sprites/Character/1.png" Stretch="Fill" />
+                </Rectangle.OpacityMask>
+            </Rectangle>
+            <Rectangle x:Name="AuraLayer3" Width="256" Height="256" IsHitTestVisible="False" Opacity="0.30">
+                <Rectangle.RenderTransform>
+                    <TranslateTransform x:Name="AuraTransform3" X="-6" Y="-20" />
+                </Rectangle.RenderTransform>
+                <Rectangle.OpacityMask>
+                    <ImageBrush x:Name="AuraBrush3" ImageSource="Assets/Sprites/Character/1.png" Stretch="Fill" />
+                </Rectangle.OpacityMask>
+            </Rectangle>
+
+            <!-- Основной спрайт персонажа -->
+            <Image x:Name="CharacterImage"
+                   Source="Assets/Sprites/Character/1.png"
+                   Width="256" Height="256"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   Cursor="SizeAll"
+                   ToolTip="ЛКМ — переместить, ПКМ — настройки размера" />
+
+            <!-- Поверхностные глитч-прямоугольники из палитры -->
+            <Canvas x:Name="GlitchCanvas" Width="256" Height="256" IsHitTestVisible="False" ClipToBounds="True" />
+        </Grid>
     </Grid>
 </Window>
