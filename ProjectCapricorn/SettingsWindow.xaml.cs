@@ -9,22 +9,31 @@ namespace ProjectCapricorn;
 public partial class SettingsWindow : Window
 {
     public static readonly double[] AllowedScales = [25, 50, 75, 100, 125, 150, 200, 250];
+    public static readonly int[] AllowedTimeouts = [3, 5, 10];
 
     private readonly Action<double> _onScaleChanged;
+    private readonly Action<int> _onTimeoutChanged;
     private bool _isInitialized;
     private bool _isClosing;
 
-    public SettingsWindow(double currentScale, Action<double> onScaleChanged)
+    public SettingsWindow(double currentScale, int currentTimeout, Action<double> onScaleChanged, Action<int> onTimeoutChanged)
     {
         InitializeComponent();
         _onScaleChanged = onScaleChanged;
+        _onTimeoutChanged = onTimeoutChanged;
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
-        int index = Array.IndexOf(AllowedScales, currentScale);
-        if (index < 0) index = 3;
+        int scaleIndex = Array.IndexOf(AllowedScales, currentScale);
+        if (scaleIndex < 0) scaleIndex = 3;
+        ScaleSlider.Value = scaleIndex;
+        ScaleLabel.Text = $"[{AllowedScales[scaleIndex]}%]";
 
-        ScaleSlider.Value = index;
-        ScaleLabel.Text = $"[{AllowedScales[index]}%]";
+        TimeoutSlider.Maximum = AllowedTimeouts.Length - 1;
+        int timeoutIndex = Array.IndexOf(AllowedTimeouts, currentTimeout);
+        if (timeoutIndex < 0) timeoutIndex = 1;
+        TimeoutSlider.Value = timeoutIndex;
+        TimeoutLabel.Text = $"[{AllowedTimeouts[timeoutIndex]} сек]";
+
         _isInitialized = true;
 
         Loaded += (_, _) => PlayGlitchOpenAnimation();
@@ -102,6 +111,18 @@ public partial class SettingsWindow : Window
             double scale = AllowedScales[index];
             ScaleLabel.Text = $"[{scale}%]";
             _onScaleChanged(scale);
+        }
+    }
+
+    private void TimeoutSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_isInitialized) return;
+        int index = (int)Math.Round(e.NewValue);
+        if (index >= 0 && index < AllowedTimeouts.Length)
+        {
+            int timeout = AllowedTimeouts[index];
+            TimeoutLabel.Text = $"[{timeout} сек]";
+            _onTimeoutChanged(timeout);
         }
     }
 

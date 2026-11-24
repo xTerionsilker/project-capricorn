@@ -1,0 +1,130 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+
+namespace ProjectCapricorn.Services;
+
+public class TrayIconService : IDisposable
+{
+    private const int WmApp = 0x8000;
+    public const int WmTrayCallback = WmApp + 101;
+
+    private const int NimAdd = 0x00000000;
+    private const int NimModify = 0x00000001;
+    private const int NimDelete = 0x00000002;
+
+    private const int NifMessage = 0x00000001;
+    private const int NifIcon = 0x00000002;
+    private const int NifTip = 0x00000004;
+
+    private const int WmLButtonUp = 0x0202;
+    private const int WmRButtonUp = 0x0205;
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct NOTIFYICONDATA
+    {
+        public int cbSize;
+        public IntPtr hWnd;
+        public int uID;
+        public int uFlags;
+        public int uCallbackMessage;
+        public IntPtr hIcon;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string szTip;
+        public int dwState;
+        public int dwStateMask;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string szInfo;
+        public int uTimeoutOrVersion;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
+        public string szInfoTitle;
+        public int dwInfoFlags;
+        public Guid guidItem;
+        public IntPtr hBalloonIcon;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool Shell_NotifyIcon(int dwMessage, ref NOTIFYICONDATA lpdata);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr ExtractIconW(IntPtr hInst, string lpszExeFileName, int nIconIndex);
+
+    [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(IntPtr hIcon);
+
+    private IntPtr _hwnd;
+    private IntPtr _hIcon;
+    private bool _isCreated;
+    private HwndSource? _hwndSource;
+
+    public event Action? LeftClicked;
+    public event Action? RightClicked;
+    public void Initialize(Window window)
+    {
+        _hwnd = new WindowInteropHelper(window).EnsureHandle();
+        _hwndSource = HwndSource.FromHwnd(_hwnd);
+        _hwndSource?.AddHook(WndProc);
+
+        string exePath = Environment.ProcessPath ?? string.Empty;
+        _hIcon = ExtractIconW(IntPtr.Zero, exePath, 0);
+
+        var data = new NOTIFYICONDATA
+        {
+            cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
+            hWnd = _hwnd,
+            uID = 1,
+            uFlags = NifMessage | NifIcon | NifTip,
+            uCallbackMessage = WmTrayCallback,
+            hIcon = _hIcon,
+            szTip = "Project Capricorn [ONLINE]"
+        };
+
+        _isCreated = Shell_NotifyIcon(NimAdd, ref data);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmTrayCallback)
+        {
+            int mouseMsg = lParam.ToInt32();
+            if (mouseMsg == WmLButtonUp)
+            {
+                LeftClicked?.Invoke();
+                handled = true;
+            }
+            else if (mouseMsg == WmRButtonUp)
+            {
+                RightClicked?.Invoke();
+                handled = true;
+            }
+        }
+        return IntPtr.Zero;
+    }
+
+    public void Dispose()
+    {
+        if (_isCreated)
+        {
+            var data = new NOTIFYICONDATA
+            {
+                cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
+                hWnd = _hwnd,
+                uID = 1
+            };
+            Shell_NotifyIcon(NimDelete, ref data);
+            _isCreated = false;
+        }
+
+        if (_hwndSource != null)
+        {
+            _hwndSource.RemoveHook(WndProc);
+            _hwndSource = null;
+        }
+
+        if (_hIcon != IntPtr.Zero)
+        {
+            DestroyIcon(_hIcon);
+            _hIcon = IntPtr.Zero;
+        }
+    }
+}

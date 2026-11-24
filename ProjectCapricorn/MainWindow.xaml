@@ -14,13 +14,23 @@
         SizeToContent="WidthAndHeight"
         WindowStartupLocation="CenterScreen"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
-        MouseRightButtonUp="Window_MouseRightButtonUp">
+        MouseRightButtonUp="Window_MouseRightButtonUp"
+        MouseMove="Window_MouseMove"
+        MouseEnter="Window_MouseEnter">
     <Grid>
         <Image x:Name="CharacterImage"
                Source="Assets/Sprites/Character/1.png"
                Width="256" Height="256"
                RenderOptions.BitmapScalingMode="HighQuality"
                Cursor="SizeAll"
-               ToolTip="ЛКМ — переместить, ПКМ — настройки размера" />
+               ToolTip="ЛКМ — переместить, ПКМ — настройки размера"
+               RenderTransformOrigin="0.5, 0.5">
+            <Image.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="CharacterScale" ScaleX="1" ScaleY="1" />
+                    <TranslateTransform x:Name="CharacterTranslate" X="0" Y="0" />
+                </TransformGroup>
+            </Image.RenderTransform>
+        </Image>
     </Grid>
 </Window>

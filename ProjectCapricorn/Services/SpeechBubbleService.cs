@@ -7,11 +7,17 @@ public class SpeechBubbleService
 {
     private SpeechBubbleWindow? _window;
 
+    public Func<(double Left, double Top, double Width, double Height)>? PositionProvider { get; set; }
+
     public void EnsureWindowCreated()
     {
         if (_window == null)
         {
             _window = new SpeechBubbleWindow();
+            if (Application.Current?.MainWindow != null)
+            {
+                _window.Owner = Application.Current.MainWindow;
+            }
         }
     }
 
@@ -21,6 +27,11 @@ public class SpeechBubbleService
         {
             EnsureWindowCreated();
             _window?.ShowText(message, header, status, displaySeconds);
+            if (PositionProvider != null)
+            {
+                var (left, top, width, height) = PositionProvider();
+                _window?.UpdatePosition(left, top, width, height);
+            }
         });
     }
 

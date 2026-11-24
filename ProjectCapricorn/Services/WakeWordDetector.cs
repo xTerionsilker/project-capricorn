@@ -1,8 +1,11 @@
+using System.Text.RegularExpressions;
+
 namespace ProjectCapricorn.Services;
 
 public class WakeWordDetector
 {
     private static readonly string[] WakeWords = ["капри", "каприкорн", "capri", "capricorn"];
+    private static readonly string[] IgnoredPrefixes = ["эй", "привет", "слушай", "ну", "ок", "hey", "hello", "hi"];
     private readonly TimeSpan _activeDuration = TimeSpan.FromSeconds(5);
     private DateTime _activeUntil = DateTime.MinValue;
 
@@ -18,29 +21,53 @@ public class WakeWordDetector
             return false;
         }
 
-        string normalized = rawText.Trim().ToLowerInvariant();
+        string clean = Regex.Replace(rawText.ToLowerInvariant(), @"[^\w\s]", " ");
+        string[] tokens = clean.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 0) return false;
 
-        foreach (var wake in WakeWords)
+        int wakeIndex = -1;
+        for (int i = 0; i < tokens.Length; i++)
         {
-            if (normalized == wake)
+            if (WakeWords.Contains(tokens[i]))
             {
-                _activeUntil = DateTime.UtcNow + _activeDuration;
-                isWakeTriggered = true;
-                return true;
-            }
+                bool validPrefix = true;
+                for (int p = 0; p < i; p++)
+                {
+                    if (!IgnoredPrefixes.Contains(tokens[p]))
+                    {
+                        validPrefix = false;
+                        break;
+                    }
+                }
 
-            if (normalized.StartsWith(wake + " ", StringComparison.Ordinal))
-            {
-                commandText = normalized[(wake.Length + 1)..].Trim();
-                _activeUntil = DateTime.UtcNow + _activeDuration;
-                return true;
+                if (validPrefix)
+                {
+                    wakeIndex = i;
+                    break;
+                }
             }
+        }
+
+        if (wakeIndex >= 0)
+        {
+            _activeUntil = DateTime.UtcNow + _activeDuration;
+
+            if (wakeIndex + 1 < tokens.Length)
+            {
+                commandText = string.Join(" ", tokens.Skip(wakeIndex + 1));
+                isWakeTriggered = false;
+            }
+            else
+            {
+                isWakeTriggered = true;
+            }
+            return true;
         }
 
         if (IsInActiveWindow)
         {
-            commandText = normalized;
-            _activeUntil = DateTime.MinValue; // Command received, reset window
+            commandText = string.Join(" ", tokens);
+            _activeUntil = DateTime.MinValue;
             return true;
         }
 

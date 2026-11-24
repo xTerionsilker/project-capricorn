@@ -7,6 +7,8 @@ public class WakeWordDetectorTests
 {
     [Theory]
     [InlineData("капри пауза", "пауза")]
+    [InlineData("капри, пауза", "пауза")]
+    [InlineData("эй капри следующий трек", "следующий трек")]
     [InlineData("каприкорн следующий трек", "следующий трек")]
     [InlineData("Capri play", "play")]
     [InlineData("КАПРИКОРН найди трек metallica", "найди трек metallica")]

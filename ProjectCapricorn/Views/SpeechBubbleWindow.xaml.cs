@@ -37,17 +37,18 @@ public partial class SpeechBubbleWindow : Window
 
     public void UpdatePosition(double petLeft, double petTop, double petWidth, double petHeight)
     {
+        UpdateLayout();
         Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        double bubbleWidth = DesiredSize.Width > 0 ? DesiredSize.Width : ActualWidth;
-        double bubbleHeight = DesiredSize.Height > 0 ? DesiredSize.Height : ActualHeight;
+        double bubbleWidth = ActualWidth > 0 ? ActualWidth : DesiredSize.Width;
+        double bubbleHeight = ActualHeight > 0 ? ActualHeight : DesiredSize.Height;
 
         double targetLeft = petLeft + (petWidth / 2.0) - (bubbleWidth / 2.0);
-        double targetTop = petTop - bubbleHeight - 4;
+        double targetTop = petTop - bubbleHeight + 8;
 
         var workArea = SystemParameters.WorkArea;
         if (targetTop < workArea.Top)
         {
-            targetTop = petTop + petHeight + 4;
+            targetTop = petTop + petHeight - 8;
         }
 
         targetLeft = Math.Clamp(targetLeft, workArea.Left, Math.Max(workArea.Left, workArea.Right - bubbleWidth));

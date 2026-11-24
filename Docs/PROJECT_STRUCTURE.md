@@ -25,16 +25,18 @@ project-capricorn/
 ├── tests/                   # Набор автоматических тестов
 │   └── ProjectCapricorn.Tests/
 │       ├── ProjectCapricorn.Tests.csproj
+│       ├── SettingsTests.cs
 │       └── WakeWordDetectorTests.cs
 └── ProjectCapricorn/        # Основной проект WPF
     ├── ProjectCapricorn.csproj # Конфигурация сборки и зависимости (Vosk, NAudio)
     ├── app.manifest         # UAC-манифест (requireAdministrator)
     ├── App.xaml(.cs)        # Точка входа приложения
     ├── MainWindow.xaml(.cs) # Главное окно (оверлей персонажа)
-    ├── SettingsWindow.xaml(.cs) # Окно настроек размера (ПКМ)
+    ├── SettingsWindow.xaml(.cs) # Окно настроек размера и таймера ухода (ПКМ)
     ├── AssemblyInfo.cs      # Атрибуты сборки и темы
     ├── Views/               # Пользовательские окна и представления
-    │   └── SpeechBubbleWindow.xaml(.cs) # Текстовое HUD-облачко ответов
+    │   ├── SpeechBubbleWindow.xaml(.cs)     # Текстовое HUD-облачко ответов
+    │   └── LightningOverlayWindow.xaml(.cs) # Оверлей анимации красной молнии
     ├── Models/              # Модели данных (AppSettings)
     ├── Services/            # Сервисы бизнес-логики и интеграций
     │   ├── SettingsService.cs           # Хранение настроек в AppData
@@ -42,7 +44,8 @@ project-capricorn/
     │   ├── SpotifyMediaService.cs       # Управление Spotify (Win32 + URI)
     │   ├── WakeWordDetector.cs          # Детектор триггер-фраз («Капри»/«Каприкорн»)
     │   ├── CommandDispatcher.cs         # Парсинг и диспетчеризация команд с алиасами
-    │   └── VoskSpeechRecognitionService.cs # Локальное распознавание русской речи
+    │   ├── VoskSpeechRecognitionService.cs # Локальное распознавание русской речи
+    │   └── TrayIconService.cs           # Интеграция с системным треем (Shell_NotifyIcon)
     ├── Resources/           # Системные ресурсы (app.ico)
     └── Assets/Sprites/      # Графика и спрайты персонажа
 ```
@@ -64,6 +67,19 @@ project-capricorn/
   - Оформлено в фирменной палитре (`#040014`, `#f0f1f5`, `#4280f1`, `#0fff55`).
   - `ShowActivated="False"`: не перехватывает фокус ввода у активных программ.
   - Автоматически синхронизирует позицию относительно персонажа и скрывается по таймеру.
+
+- **`Views/LightningOverlayWindow.xaml` / `LightningOverlayWindow.xaml.cs`**  
+  Полноэкранный прозрачный оверлей для отрисовки динамической кибер-молнии цвета Hazard Red (`#fe092b`):
+  - Генерирует ломаную линию с физическими изломами и мерцанием при уходе и появлении персонажа.
+  - Автоматически закрывается по завершении разряда.
+
+- **`Services/TrayIconService.cs`**  
+  Служба интеграции с системным треем Windows через `Shell_NotifyIcon`:
+  - Отображает иконку приложения в Notification Area.
+  - Обрабатывает ЛКМ (мгновенный призыв Капри) и ПКМ (открытие стилизованного кибер-контекстного меню).
+
+- **`SettingsWindow.xaml` / `SettingsWindow.xaml.cs`**  
+  Окно конфигурации: слайдер дискретного масштабирования (25% - 250%) и выбор таймера бездействия для ухода (3, 5, 10 секунд).
 
 - **`Services/SpeechBubbleService.cs`**  
   Фасад взаимодействия с HUD-облачком, инкапсулирующий вызовы через WPF `Dispatcher`.

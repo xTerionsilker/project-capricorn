@@ -1,7 +1,7 @@
 <Window x:Class="ProjectCapricorn.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Настройки" Width="400" Height="250"
+        Title="Настройки" Width="400" Height="325"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent"
@@ -17,12 +17,12 @@
 
     <Grid>
         <!-- Срезанный корпус окна (Chamfer) -->
-        <Path Data="M 16,0 L 400,0 L 400,234 L 384,250 L 0,250 L 0,16 Z"
+        <Path Data="M 16,0 L 400,0 L 400,309 L 384,325 L 0,325 L 0,16 Z"
               Fill="#040014" Stroke="#fe092b" StrokeThickness="1" />
 
         <!-- Технологичные неоново-зеленые скобы на срезах -->
         <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" />
-        <Path Data="M 372,250 L 384,250 L 400,234 L 400,222" Stroke="#0fff55" StrokeThickness="2" />
+        <Path Data="M 372,325 L 384,325 L 400,309 L 400,297" Stroke="#0fff55" StrokeThickness="2" />
 
         <!-- Содержимое окна -->
         <Grid Margin="18,14,18,14">
@@ -46,18 +46,34 @@
 
             <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,8,0,10" />
 
-            <!-- Блок масштаба -->
-            <Border Grid.Row="2" BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8" Margin="0,0,0,12">
-                <StackPanel VerticalAlignment="Center">
-                    <DockPanel Margin="0,0,0,6">
-                        <TextBlock Text="[SCALE_PROTOCOL] Размер" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
-                        <TextBlock x:Name="ScaleLabel" Text="[100%]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
-                    </DockPanel>
-                    <Slider x:Name="ScaleSlider" Minimum="0" Maximum="7" TickFrequency="1"
-                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                            ValueChanged="ScaleSlider_ValueChanged" Cursor="Hand" />
-                </StackPanel>
-            </Border>
+            <!-- Блоки настроек -->
+            <StackPanel Grid.Row="2" Margin="0,0,0,12">
+                <!-- Блок масштаба -->
+                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8" Margin="0,0,0,8">
+                    <StackPanel VerticalAlignment="Center">
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock Text="[SCALE_PROTOCOL] Размер" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
+                            <TextBlock x:Name="ScaleLabel" Text="[100%]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
+                        </DockPanel>
+                        <Slider x:Name="ScaleSlider" Minimum="0" Maximum="7" TickFrequency="1"
+                                IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                ValueChanged="ScaleSlider_ValueChanged" Cursor="Hand" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Блок таймера ухода -->
+                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8">
+                    <StackPanel VerticalAlignment="Center">
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock Text="[IDLE_PROTOCOL] Таймер ухода" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
+                            <TextBlock x:Name="TimeoutLabel" Text="[5 сек]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
+                        </DockPanel>
+                        <Slider x:Name="TimeoutSlider" Minimum="0" Maximum="2" TickFrequency="1"
+                                IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                ValueChanged="TimeoutSlider_ValueChanged" Cursor="Hand" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
             <!-- Кнопки управления -->
             <Grid Grid.Row="3">
