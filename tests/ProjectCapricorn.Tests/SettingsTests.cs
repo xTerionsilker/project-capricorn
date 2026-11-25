@@ -20,4 +20,26 @@ public class SettingsTests
     {
         Assert.Contains(timeout, SettingsWindow.AllowedTimeouts);
     }
+
+    [Fact]
+    public void AppSettings_DefaultScreenGlitchLevel_IsOff()
+    {
+        var settings = new AppSettings();
+        Assert.Equal(ScreenGlitchLevel.Off, settings.ScreenGlitchLevel);
+    }
+
+    [Fact]
+    public void SettingsWindow_AllowedGlitchLevels_ContainsAllFiveLevelsInOrder()
+    {
+        ScreenGlitchLevel[] expected =
+        [
+            ScreenGlitchLevel.Off,
+            ScreenGlitchLevel.Weak,
+            ScreenGlitchLevel.Medium,
+            ScreenGlitchLevel.Strong,
+            ScreenGlitchLevel.Horrible
+        ];
+        Assert.Equal(expected, SettingsWindow.AllowedGlitchLevels);
+        Assert.Equal(["Выкл", "Слабые", "Средние", "Сильные", "Ужасные"], SettingsWindow.GlitchLevelLabels);
+    }
 }

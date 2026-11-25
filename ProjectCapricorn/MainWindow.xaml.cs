@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private readonly CommandDispatcher _commandDispatcher;
     private readonly VoskSpeechRecognitionService _speechService = new();
     private readonly TrayIconService _trayService = new();
+    private readonly ScreenGlitchService _screenGlitchService = new();
 
     private readonly DispatcherTimer _idleTimer = new();
     private readonly DispatcherTimer _glitchTimer = new();
@@ -107,6 +108,8 @@ public partial class MainWindow : Window
         _glitchTimer.Interval = TimeSpan.FromMilliseconds(50);
         _glitchTimer.Tick += GlitchTimer_Tick;
         _glitchTimer.Start();
+
+        _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
 
         JitterAura();
 
@@ -365,7 +368,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        _activeSettingsWindow = new SettingsWindow(_settings.ScalePercent, _settings.IdleTimeoutSeconds, OnScaleChanged, OnTimeoutChanged);
+        _activeSettingsWindow = new SettingsWindow(
+            _settings.ScalePercent,
+            _settings.IdleTimeoutSeconds,
+            _settings.ScreenGlitchLevel,
+            OnScaleChanged,
+            OnTimeoutChanged,
+            OnGlitchLevelChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -383,6 +392,7 @@ public partial class MainWindow : Window
     {
         _idleTimer.Stop();
         _glitchTimer.Stop();
+        _screenGlitchService.Dispose();
         _trayService.Dispose();
         _speechService.Dispose();
         _bubbleService.Close();
@@ -439,6 +449,13 @@ public partial class MainWindow : Window
         _settings.IdleTimeoutSeconds = timeoutSeconds;
         _settingsService.Save(_settings);
         ResetIdleTimer();
+    }
+
+    private void OnGlitchLevelChanged(ScreenGlitchLevel glitchLevel)
+    {
+        _settings.ScreenGlitchLevel = glitchLevel;
+        _settingsService.Save(_settings);
+        _screenGlitchService.SetLevel(glitchLevel);
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

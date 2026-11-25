@@ -36,11 +36,13 @@ project-capricorn/
     ├── AssemblyInfo.cs      # Атрибуты сборки и темы
     ├── Views/               # Пользовательские окна и представления
     │   ├── SpeechBubbleWindow.xaml(.cs)     # Текстовое HUD-облачко ответов
-    │   └── LightningOverlayWindow.xaml(.cs) # Оверлей анимации красной молнии
+    │   ├── LightningOverlayWindow.xaml(.cs) # Оверлей анимации красной молнии
+    │   └── ScreenGlitchOverlayWindow.xaml(.cs) # Полноэкранный click-through оверлей глитчей
     ├── Models/              # Модели данных (AppSettings)
     ├── Services/            # Сервисы бизнес-логики и интеграций
     │   ├── SettingsService.cs           # Хранение настроек в AppData
     │   ├── SpeechBubbleService.cs       # Управление HUD-облачком на UI-потоке
+    │   ├── ScreenGlitchService.cs       # Управление полноэкранными глитчами и их интенсивностью
     │   ├── SpotifyMediaService.cs       # Управление Spotify (Win32 + URI)
     │   ├── WakeWordDetector.cs          # Детектор триггер-фраз («Капри»/«Каприкорн»)
     │   ├── CommandDispatcher.cs         # Парсинг и диспетчеризация команд с алиасами

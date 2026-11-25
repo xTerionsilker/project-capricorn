@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
+using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn;
 
@@ -10,17 +11,34 @@ public partial class SettingsWindow : Window
 {
     public static readonly double[] AllowedScales = [25, 50, 75, 100, 125, 150, 200, 250];
     public static readonly int[] AllowedTimeouts = [3, 5, 10];
+    public static readonly ScreenGlitchLevel[] AllowedGlitchLevels =
+    [
+        ScreenGlitchLevel.Off,
+        ScreenGlitchLevel.Weak,
+        ScreenGlitchLevel.Medium,
+        ScreenGlitchLevel.Strong,
+        ScreenGlitchLevel.Horrible
+    ];
+    public static readonly string[] GlitchLevelLabels = ["Выкл", "Слабые", "Средние", "Сильные", "Ужасные"];
 
     private readonly Action<double> _onScaleChanged;
     private readonly Action<int> _onTimeoutChanged;
+    private readonly Action<ScreenGlitchLevel> _onGlitchLevelChanged;
     private bool _isInitialized;
     private bool _isClosing;
 
-    public SettingsWindow(double currentScale, int currentTimeout, Action<double> onScaleChanged, Action<int> onTimeoutChanged)
+    public SettingsWindow(
+        double currentScale,
+        int currentTimeout,
+        ScreenGlitchLevel currentGlitchLevel,
+        Action<double> onScaleChanged,
+        Action<int> onTimeoutChanged,
+        Action<ScreenGlitchLevel> onGlitchLevelChanged)
     {
         InitializeComponent();
         _onScaleChanged = onScaleChanged;
         _onTimeoutChanged = onTimeoutChanged;
+        _onGlitchLevelChanged = onGlitchLevelChanged;
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
         int scaleIndex = Array.IndexOf(AllowedScales, currentScale);
@@ -33,6 +51,12 @@ public partial class SettingsWindow : Window
         if (timeoutIndex < 0) timeoutIndex = 1;
         TimeoutSlider.Value = timeoutIndex;
         TimeoutLabel.Text = $"[{AllowedTimeouts[timeoutIndex]} сек]";
+
+        GlitchSlider.Maximum = AllowedGlitchLevels.Length - 1;
+        int glitchIndex = Array.IndexOf(AllowedGlitchLevels, currentGlitchLevel);
+        if (glitchIndex < 0) glitchIndex = 0;
+        GlitchSlider.Value = glitchIndex;
+        GlitchLabel.Text = $"[{GlitchLevelLabels[glitchIndex]}]";
 
         _isInitialized = true;
 
@@ -123,6 +147,18 @@ public partial class SettingsWindow : Window
             int timeout = AllowedTimeouts[index];
             TimeoutLabel.Text = $"[{timeout} сек]";
             _onTimeoutChanged(timeout);
+        }
+    }
+
+    private void GlitchSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_isInitialized) return;
+        int index = (int)Math.Round(e.NewValue);
+        if (index >= 0 && index < AllowedGlitchLevels.Length)
+        {
+            ScreenGlitchLevel level = AllowedGlitchLevels[index];
+            GlitchLabel.Text = $"[{GlitchLevelLabels[index]}]";
+            _onGlitchLevelChanged(level);
         }
     }
 

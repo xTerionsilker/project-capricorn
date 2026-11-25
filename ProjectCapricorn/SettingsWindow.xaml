@@ -1,7 +1,7 @@
 <Window x:Class="ProjectCapricorn.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Настройки" Width="400" Height="325"
+        Title="Настройки" Width="400" Height="405"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent"
@@ -17,17 +17,17 @@
 
     <Grid>
         <!-- Срезанный корпус окна (Chamfer) -->
-        <Path Data="M 16,0 L 400,0 L 400,309 L 384,325 L 0,325 L 0,16 Z"
+        <Path Data="M 16,0 L 400,0 L 400,389 L 384,405 L 0,405 L 0,16 Z"
               Fill="#040014" Stroke="#fe092b" StrokeThickness="1" />
 
         <!-- CRT-полосы за текстом и контролами -->
-        <Path Data="M 16,0 L 400,0 L 400,309 L 384,325 L 0,325 L 0,16 Z"
+        <Path Data="M 16,0 L 400,0 L 400,389 L 384,405 L 0,405 L 0,16 Z"
               Fill="{StaticResource CrtScanlinesBrush}"
               IsHitTestVisible="False" />
 
         <!-- Технологичные неоново-зеленые скобы на срезах -->
         <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" />
-        <Path Data="M 372,325 L 384,325 L 400,309 L 400,297" Stroke="#0fff55" StrokeThickness="2" />
+        <Path Data="M 372,405 L 384,405 L 400,389 L 400,377" Stroke="#0fff55" StrokeThickness="2" />
 
         <!-- Содержимое окна -->
         <Grid Margin="18,14,18,14">
@@ -67,7 +67,7 @@
                 </Border>
 
                 <!-- Блок таймера ухода -->
-                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8">
+                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8" Margin="0,0,0,8">
                     <StackPanel VerticalAlignment="Center">
                         <DockPanel Margin="0,0,0,6">
                             <TextBlock Text="[IDLE_PROTOCOL] Таймер ухода" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
@@ -76,6 +76,19 @@
                         <Slider x:Name="TimeoutSlider" Minimum="0" Maximum="2" TickFrequency="1"
                                 IsSnapToTickEnabled="True" TickPlacement="BottomRight"
                                 ValueChanged="TimeoutSlider_ValueChanged" Cursor="Hand" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Блок глитчей экрана -->
+                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8">
+                    <StackPanel VerticalAlignment="Center">
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock Text="[GLITCH_PROTOCOL] Глитчи экрана" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
+                            <TextBlock x:Name="GlitchLabel" Text="[Выкл]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
+                        </DockPanel>
+                        <Slider x:Name="GlitchSlider" Minimum="0" Maximum="4" TickFrequency="1"
+                                IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                ValueChanged="GlitchSlider_ValueChanged" Cursor="Hand" />
                     </StackPanel>
                 </Border>
             </StackPanel>

@@ -1,0 +1,13 @@
+<Window x:Class="ProjectCapricorn.Views.ScreenGlitchOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowActivated="False"
+        Focusable="False"
+        ShowInTaskbar="False"
+        IsHitTestVisible="False">
+    <Canvas x:Name="GlitchCanvas" IsHitTestVisible="False" />
+</Window>
