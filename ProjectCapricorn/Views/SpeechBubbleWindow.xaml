@@ -13,34 +13,42 @@
         FontFamily="Consolas, 'Cascadia Code', monospace"
         MouseLeftButtonDown="Window_MouseLeftButtonDown">
     <Grid Margin="12">
-        <Border Background="#040014"
-                BorderBrush="#4280f1"
-                BorderThickness="1"
-                Padding="12,8"
-                MaxWidth="360"
-                MinWidth="150">
-            <StackPanel>
-                <DockPanel Margin="0,0,0,4">
-                    <TextBlock x:Name="HeaderTag"
-                               Text="[CAPRI//COMM]"
-                               Foreground="#0fff55"
-                               FontSize="10"
-                               FontWeight="Bold" />
-                    <TextBlock x:Name="StatusTag"
-                               Text="ONLINE"
-                               Foreground="#4280f1"
-                               FontSize="10"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Right" />
-                </DockPanel>
-                <Rectangle Height="1" Fill="#4280f1" Margin="0,2,0,6" Opacity="0.6" />
-                <TextBlock x:Name="MessageText"
-                           Text="..."
-                           Foreground="#f0f1f5"
-                           FontSize="12"
-                           TextWrapping="Wrap"
-                           LineHeight="16" />
-            </StackPanel>
-        </Border>
+        <Grid x:Name="BubbleContainer"
+              MaxWidth="360"
+              MinWidth="150"
+              SnapsToDevicePixels="True"
+              UseLayoutRounding="True"
+              SizeChanged="BubbleContainer_SizeChanged">
+            <Path x:Name="BubbleFrame"
+                  Fill="#040014"
+                  Stroke="#fe092b"
+                  StrokeThickness="1" />
+            <Grid x:Name="BubbleContentClip">
+                <Rectangle Fill="{StaticResource CrtScanlinesBrush}"
+                           IsHitTestVisible="False" />
+                <StackPanel Margin="12,8">
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock x:Name="HeaderTag"
+                                   Text="[CAPRI//COMM]"
+                                   Foreground="#0fff55"
+                                   FontSize="10"
+                                   FontWeight="Bold" />
+                        <TextBlock x:Name="StatusTag"
+                                   Text="ONLINE"
+                                   Foreground="#4280f1"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Right" />
+                    </DockPanel>
+                    <Rectangle Height="1" Fill="#fe092b" Margin="0,2,0,6" Opacity="0.6" />
+                    <TextBlock x:Name="MessageText"
+                               Text="..."
+                               Foreground="#f0f1f5"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               LineHeight="16" />
+                </StackPanel>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>

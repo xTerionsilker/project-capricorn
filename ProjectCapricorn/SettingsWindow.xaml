@@ -20,6 +20,11 @@
         <Path Data="M 16,0 L 400,0 L 400,309 L 384,325 L 0,325 L 0,16 Z"
               Fill="#040014" Stroke="#fe092b" StrokeThickness="1" />
 
+        <!-- CRT-полосы за текстом и контролами -->
+        <Path Data="M 16,0 L 400,0 L 400,309 L 384,325 L 0,325 L 0,16 Z"
+              Fill="{StaticResource CrtScanlinesBrush}"
+              IsHitTestVisible="False" />
+
         <!-- Технологичные неоново-зеленые скобы на срезах -->
         <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" />
         <Path Data="M 372,325 L 384,325 L 400,309 L 400,297" Stroke="#0fff55" StrokeThickness="2" />

@@ -98,7 +98,7 @@ public partial class MainWindow : Window
 
         _trayService.Initialize(this);
         _trayService.LeftClicked += () => Dispatcher.Invoke(ToggleOrBringCapri);
-        _trayService.RightClicked += () => Dispatcher.Invoke(ShowTrayContextMenu);
+        _trayService.RightClicked += () => Dispatcher.Invoke(OpenSettingsWindow);
 
         _idleTimer.Interval = TimeSpan.FromSeconds(1);
         _idleTimer.Tick += IdleTimer_Tick;
@@ -353,43 +353,14 @@ public partial class MainWindow : Window
         else DepartWithLightning();
     }
 
-    private void ShowTrayContextMenu()
-    {
-        var menu = new ContextMenu
-        {
-            Background = new SolidColorBrush(Color.FromRgb(0x04, 0x00, 0x14)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0x42, 0x80, 0xf1)),
-            BorderThickness = new Thickness(1),
-            FontFamily = new FontFamily("Consolas, 'Cascadia Code', monospace")
-        };
-
-        MenuItem CreateItem(string header, RoutedEventHandler onClick, string fgColor = "#f0f1f5")
-        {
-            var item = new MenuItem
-            {
-                Header = header,
-                Background = new SolidColorBrush(Color.FromRgb(0x04, 0x00, 0x14)),
-                Foreground = (Brush)new BrushConverter().ConvertFromString(fgColor)!,
-                FontWeight = FontWeights.Bold,
-                FontSize = 11,
-                Padding = new Thickness(10, 5, 10, 5)
-            };
-            item.Click += onClick;
-            return item;
-        }
-
-        string toggleText = _isDeparted ? "[SYNC] Призвать Капри" : "[SYNC] Отозвать Капри";
-        menu.Items.Add(CreateItem(toggleText, (_, _) => ToggleOrBringCapri(), "#0fff55"));
-        menu.Items.Add(CreateItem("[CONFIG] Настройки", (_, _) => OpenSettingsWindow(), "#4280f1"));
-        menu.Items.Add(CreateItem("[EXIT] Выход", (_, _) => Application.Current.Shutdown(), "#fe092b"));
-
-        menu.IsOpen = true;
-    }
-
     private void OpenSettingsWindow()
     {
         if (_activeSettingsWindow != null && _activeSettingsWindow.IsLoaded)
         {
+            if (_activeSettingsWindow.WindowState == WindowState.Minimized)
+            {
+                _activeSettingsWindow.WindowState = WindowState.Normal;
+            }
             _activeSettingsWindow.Activate();
             return;
         }
@@ -397,6 +368,7 @@ public partial class MainWindow : Window
         _activeSettingsWindow = new SettingsWindow(_settings.ScalePercent, _settings.IdleTimeoutSeconds, OnScaleChanged, OnTimeoutChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
+        _activeSettingsWindow.Activate();
     }
 
     private void UpdateBubblePosition()
@@ -541,21 +513,21 @@ public partial class MainWindow : Window
 
         double scale = CharacterImage.Width > 0 ? (CharacterImage.Width / BaseSize) : 1.0;
 
-        // Слой 1: заметный сдвиг влево (от -32 до -14 px)
-        AuraTransform1.X = _rand.Next(-32, -14) * scale;
-        AuraTransform1.Y = _rand.Next(-18, 19) * scale;
+        // Слой 1: компактный сдвиг влево (от -12 до -5 px)
+        AuraTransform1.X = _rand.Next(-12, -4) * scale;
+        AuraTransform1.Y = _rand.Next(-6, 7) * scale;
         AuraLayer1.Opacity = 0.35 + (_rand.NextDouble() * 0.20);
         AuraLayer1.Fill = AuraColorBrushes[_rand.Next(AuraColorBrushes.Length)];
 
-        // Слой 2: заметный сдвиг вправо (от 14 до 33 px)
-        AuraTransform2.X = _rand.Next(14, 33) * scale;
-        AuraTransform2.Y = _rand.Next(-18, 19) * scale;
+        // Слой 2: компактный сдвиг вправо (от 5 до 12 px)
+        AuraTransform2.X = _rand.Next(5, 13) * scale;
+        AuraTransform2.Y = _rand.Next(-6, 7) * scale;
         AuraLayer2.Opacity = 0.35 + (_rand.NextDouble() * 0.20);
         AuraLayer2.Fill = AuraColorBrushes[_rand.Next(AuraColorBrushes.Length)];
 
-        // Слой 3: заметный вертикальный/диагональный сдвиг (от ±14 до ±32 px)
-        AuraTransform3.X = _rand.Next(-22, 23) * scale;
-        AuraTransform3.Y = (_rand.Next(0, 2) == 0 ? _rand.Next(-32, -14) : _rand.Next(14, 33)) * scale;
+        // Слой 3: компактный вертикальный/диагональный сдвиг (от ±5 до ±12 px)
+        AuraTransform3.X = _rand.Next(-8, 9) * scale;
+        AuraTransform3.Y = (_rand.Next(0, 2) == 0 ? _rand.Next(-12, -4) : _rand.Next(5, 13)) * scale;
         AuraLayer3.Opacity = 0.30 + (_rand.NextDouble() * 0.20);
         AuraLayer3.Fill = AuraColorBrushes[_rand.Next(AuraColorBrushes.Length)];
     }

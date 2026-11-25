@@ -1,11 +1,13 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace ProjectCapricorn.Views;
 
 public partial class SpeechBubbleWindow : Window
 {
+    private const double ChamferSize = 10.0;
     private readonly DispatcherTimer _autoHideTimer;
 
     public SpeechBubbleWindow()
@@ -56,6 +58,29 @@ public partial class SpeechBubbleWindow : Window
 
         Left = targetLeft;
         Top = targetTop;
+    }
+
+    private void BubbleContainer_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double w = e.NewSize.Width;
+        double h = e.NewSize.Height;
+        if (w <= 0 || h <= 0) return;
+
+        double c = Math.Min(ChamferSize, Math.Min(w, h) / 2.0);
+        var geometry = new StreamGeometry();
+        using (StreamGeometryContext ctx = geometry.Open())
+        {
+            ctx.BeginFigure(new Point(c, 0), isFilled: true, isClosed: true);
+            ctx.LineTo(new Point(w, 0), isStroked: true, isSmoothJoin: false);
+            ctx.LineTo(new Point(w, h - c), isStroked: true, isSmoothJoin: false);
+            ctx.LineTo(new Point(w - c, h), isStroked: true, isSmoothJoin: false);
+            ctx.LineTo(new Point(0, h), isStroked: true, isSmoothJoin: false);
+            ctx.LineTo(new Point(0, c), isStroked: true, isSmoothJoin: false);
+        }
+        geometry.Freeze();
+
+        BubbleFrame.Data = geometry;
+        BubbleContentClip.Clip = geometry;
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
