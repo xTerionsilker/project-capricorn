@@ -9,5 +9,5 @@
         Focusable="False"
         ShowInTaskbar="False"
         IsHitTestVisible="False">
-    <Canvas x:Name="GlitchCanvas" IsHitTestVisible="False" />
+    <Canvas x:Name="GlitchCanvas" IsHitTestVisible="False" ClipToBounds="True" />
 </Window>
