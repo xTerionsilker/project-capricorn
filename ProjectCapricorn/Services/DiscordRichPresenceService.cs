@@ -23,6 +23,8 @@ public sealed class DiscordRichPresenceService : IDisposable
     private bool _isDisposed;
     private string? _lastDetails;
     private string? _lastState;
+    private string? _lastAppVersion;
+    private DiscordPresenceOptions _lastOptions;
     private bool _lastHasTimestamps;
     private DateTime _lastStartUtc;
 
@@ -44,7 +46,11 @@ public sealed class DiscordRichPresenceService : IDisposable
         }
     }
 
-    public void UpdatePresence(SpotifyTrackInfo? track, SpeechRecognitionEngine engine)
+    public void UpdatePresence(
+        SpotifyTrackInfo? track,
+        SpeechRecognitionEngine engine,
+        string? appVersion = null,
+        DiscordPresenceOptions? options = null)
     {
         lock (_syncLock)
         {
@@ -52,40 +58,43 @@ public sealed class DiscordRichPresenceService : IDisposable
             EnsureClientInitialized();
             if (_client == null || !_client.IsInitialized) return;
 
-            string details = BuildDetails(track);
-            string state = BuildState(engine);
+            var resolvedOptions = options ?? new DiscordPresenceOptions();
+            string? details = resolvedOptions.ShowTrack ? BuildDetails(track) : null;
+            string? state = BuildState(engine, appVersion, resolvedOptions.ShowSpeechEngine, resolvedOptions.ShowVersion);
 
-            bool hasTimestamps = track is { IsPlaying: true } && track.Duration > TimeSpan.Zero;
+            bool hasTimestamps = resolvedOptions.ShowTrack
+                && resolvedOptions.ShowTimestamps
+                && track is { IsPlaying: true }
+                && track.Duration > TimeSpan.Zero;
             DateTime startUtc = hasTimestamps ? DateTime.UtcNow - track!.Position : default;
             DateTime endUtc = hasTimestamps ? startUtc + track!.Duration : default;
 
             bool timelineShifted = hasTimestamps != _lastHasTimestamps
                 || (hasTimestamps && Math.Abs((startUtc - _lastStartUtc).TotalSeconds) > 3.0);
 
-            if (details == _lastDetails && state == _lastState && !timelineShifted)
+            if (details == _lastDetails
+                && state == _lastState
+                && appVersion == _lastAppVersion
+                && resolvedOptions == _lastOptions
+                && !timelineShifted)
             {
                 return;
             }
-            var presence = new RichPresence
-            {
-                Details = details,
-                State = state,
-                Assets = new Assets
-                {
-                    LargeImageKey = LargeImageAssetKey,
-                    LargeImageText = "Project Capricorn",
-                    SmallImageKey = SmallImageAssetKey,
-                    SmallImageText = track is { IsPlaying: true } ? "Spotify" : "Online"
-                },
-                Buttons = DefaultButtons,
-                Timestamps = hasTimestamps ? new Timestamps(startUtc, endUtc) : null
-            };
+
+            var presence = BuildPresence(
+                track,
+                engine,
+                appVersion,
+                resolvedOptions,
+                hasTimestamps ? new Timestamps(startUtc, endUtc) : null);
 
             try
             {
                 _client.SetPresence(presence);
                 _lastDetails = details;
                 _lastState = state;
+                _lastAppVersion = appVersion;
+                _lastOptions = resolvedOptions;
                 _lastHasTimestamps = hasTimestamps;
                 _lastStartUtc = startUtc;
             }
@@ -122,6 +131,59 @@ public sealed class DiscordRichPresenceService : IDisposable
         return $"Модель STT: {engineName}";
     }
 
+    public static string? BuildState(
+        SpeechRecognitionEngine engine,
+        string? appVersion,
+        bool showSpeechEngine = true,
+        bool showVersion = true)
+    {
+        string? versionPart = showVersion && !string.IsNullOrWhiteSpace(appVersion)
+            ? $"Версия: {appVersion}"
+            : null;
+        string? enginePart = showSpeechEngine ? BuildState(engine) : null;
+
+        if (versionPart != null && enginePart != null)
+        {
+            string combined = $"{versionPart} | {enginePart}";
+            return combined.Length <= MaxFieldLength ? combined : combined[..(MaxFieldLength - 1)] + "…";
+        }
+
+        string? result = versionPart ?? enginePart;
+        if (result == null) return null;
+        return result.Length <= MaxFieldLength ? result : result[..(MaxFieldLength - 1)] + "…";
+    }
+
+    public static RichPresence BuildPresence(
+        SpotifyTrackInfo? track,
+        SpeechRecognitionEngine engine,
+        string? appVersion,
+        DiscordPresenceOptions options,
+        Timestamps? timestamps = null)
+    {
+        string? largeImageText = options.ShowVersion && !string.IsNullOrWhiteSpace(appVersion)
+            ? $"Project Capricorn v{appVersion}"
+            : "Project Capricorn";
+
+        return new RichPresence
+        {
+            Details = options.ShowTrack ? BuildDetails(track) : null,
+            State = BuildState(engine, appVersion, options.ShowSpeechEngine, options.ShowVersion),
+            Assets = options.ShowAssets
+                ? new Assets
+                {
+                    LargeImageKey = LargeImageAssetKey,
+                    LargeImageText = largeImageText,
+                    SmallImageKey = SmallImageAssetKey,
+                    SmallImageText = options.ShowTrack
+                        ? (track is { IsPlaying: true } ? "Spotify" : "Online")
+                        : "Project Capricorn"
+                }
+                : null,
+            Buttons = options.ShowDownloadButton ? DefaultButtons : null,
+            Timestamps = options.ShowTrack && options.ShowTimestamps ? timestamps : null
+        };
+    }
+
     private void EnsureClientInitialized()
     {
         if (_client != null) return;
@@ -151,6 +213,8 @@ public sealed class DiscordRichPresenceService : IDisposable
             _client = null;
             _lastDetails = null;
             _lastState = null;
+            _lastAppVersion = null;
+            _lastOptions = default;
             _lastHasTimestamps = false;
         }
     }

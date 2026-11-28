@@ -102,4 +102,74 @@ public class SettingsTests
     {
         Assert.Equal(expected, DiscordRichPresenceService.BuildState(engine));
     }
+
+    [Fact]
+    public void AppSettings_DefaultDiscordOptions_AreAllTrue()
+    {
+        var settings = new AppSettings();
+        Assert.True(settings.DiscordShowTrack);
+        Assert.True(settings.DiscordShowTimestamps);
+        Assert.True(settings.DiscordShowSpeechEngine);
+        Assert.True(settings.DiscordShowVersion);
+        Assert.True(settings.DiscordShowDownloadButton);
+        Assert.True(settings.DiscordShowAssets);
+    }
+
+    [Theory]
+    [InlineData(true, true, "Версия: 0.5.0-alpha | Модель STT: VOSK")]
+    [InlineData(true, false, "Модель STT: VOSK")]
+    [InlineData(false, true, "Версия: 0.5.0-alpha")]
+    [InlineData(false, false, null)]
+    public void DiscordRichPresenceService_BuildState_RespectsVersionAndEngineFlags(
+        bool showEngine,
+        bool showVersion,
+        string? expected)
+    {
+        string? actual = DiscordRichPresenceService.BuildState(
+            SpeechRecognitionEngine.Vosk,
+            "0.5.0-alpha",
+            showEngine,
+            showVersion);
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void DiscordRichPresenceService_BuildPresence_RespectsElementToggles()
+    {
+        var track = new SpotifyTrackInfo("Daft Punk", "Veridis Quo", true, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(5));
+        var timestamps = new DiscordRPC.Timestamps(DateTime.UtcNow, DateTime.UtcNow.AddMinutes(5));
+
+        var full = DiscordRichPresenceService.BuildPresence(
+            track,
+            SpeechRecognitionEngine.Whisper,
+            "0.5.0-alpha",
+            new DiscordPresenceOptions(),
+            timestamps);
+
+        Assert.Equal("♫ Daft Punk — Veridis Quo", full.Details);
+        Assert.Equal("Версия: 0.5.0-alpha | Модель STT: WHISPER", full.State);
+        Assert.NotNull(full.Assets);
+        Assert.Equal("Project Capricorn v0.5.0-alpha", full.Assets.LargeImageText);
+        Assert.NotNull(full.Buttons);
+        Assert.NotNull(full.Timestamps);
+
+        var minimal = DiscordRichPresenceService.BuildPresence(
+            track,
+            SpeechRecognitionEngine.Whisper,
+            "0.5.0-alpha",
+            new DiscordPresenceOptions(
+                ShowTrack: false,
+                ShowTimestamps: false,
+                ShowSpeechEngine: false,
+                ShowVersion: false,
+                ShowDownloadButton: false,
+                ShowAssets: false),
+            timestamps);
+
+        Assert.Null(minimal.Details);
+        Assert.Null(minimal.State);
+        Assert.Null(minimal.Assets);
+        Assert.Null(minimal.Buttons);
+        Assert.Null(minimal.Timestamps);
+    }
 }

@@ -25,10 +25,38 @@ public class AppSettings
     public bool SoundEnabled { get; set; } = true;
     public double SoundVolume { get; set; } = 0.7;
     public bool DiscordRpcEnabled { get; set; } = true;
+    public bool DiscordShowTrack { get; set; } = true;
+    public bool DiscordShowTimestamps { get; set; } = true;
+    public bool DiscordShowSpeechEngine { get; set; } = true;
+    public bool DiscordShowVersion { get; set; } = true;
+    public bool DiscordShowDownloadButton { get; set; } = true;
+    public bool DiscordShowAssets { get; set; } = true;
     public bool AutoCheckUpdates { get; set; } = true;
     public string? SkippedUpdateVersion { get; set; }
     public DateTime? LastUpdateCheckUtc { get; set; }
     public string? MicrophoneDeviceName { get; set; }
     public string? SelectedMonitorDeviceName { get; set; }
     public bool EffectsOnSelectedMonitorOnly { get; set; }
+}
+
+public readonly record struct DiscordPresenceOptions(
+    bool ShowTrack,
+    bool ShowTimestamps,
+    bool ShowSpeechEngine,
+    bool ShowVersion,
+    bool ShowDownloadButton,
+    bool ShowAssets)
+{
+    public DiscordPresenceOptions()
+        : this(true, true, true, true, true, true)
+    {
+    }
+
+    public static DiscordPresenceOptions FromSettings(AppSettings settings) => new(
+        settings.DiscordShowTrack,
+        settings.DiscordShowTimestamps,
+        settings.DiscordShowSpeechEngine,
+        settings.DiscordShowVersion,
+        settings.DiscordShowDownloadButton,
+        settings.DiscordShowAssets);
 }

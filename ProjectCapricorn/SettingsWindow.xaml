@@ -38,6 +38,9 @@
                                 <Setter TargetName="Box" Property="BorderBrush" Value="#f0f1f5" />
                                 <Setter Property="Foreground" Value="#f0f1f5" />
                             </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -328,7 +331,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,0,0,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Text="[IDLE_PROTOCOL] Таймер ухода" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
@@ -338,13 +341,6 @@
                                         IsSnapToTickEnabled="True" TickPlacement="BottomRight"
                                         ValueChanged="TimeoutSlider_ValueChanged" Cursor="Hand" />
                             </StackPanel>
-                        </Border>
-
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10">
-                            <CheckBox x:Name="DiscordRpcCheckBox" Content="[DISCORD_PROTOCOL] Discord Rich Presence"
-                                      Style="{StaticResource CyberCheckBoxStyle}"
-                                      Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                      Checked="DiscordRpcCheckBox_Changed" Unchecked="DiscordRpcCheckBox_Changed" />
                         </Border>
                     </StackPanel>
                 </TabItem>
@@ -458,6 +454,49 @@
                                         BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
                                         Cursor="Hand" Click="OpenTrelloButton_Click" />
                             </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </TabItem>
+
+                <!-- Вкладка 5: Discord Rich Presence -->
+                <TabItem Header="[05] DISCORD" Style="{StaticResource CyberTabItemStyle}">
+                    <StackPanel>
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,0,0,10">
+                            <CheckBox x:Name="DiscordRpcCheckBox" Content="[DISCORD_PROTOCOL] Включить Discord Rich Presence"
+                                      Style="{StaticResource CyberCheckBoxStyle}"
+                                      Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                      Checked="DiscordRpcCheckBox_Changed" Unchecked="DiscordRpcCheckBox_Changed" />
+                        </Border>
+
+                        <Border x:Name="DiscordElementsPanel" BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10">
+                            <StackPanel>
+                                <TextBlock Text="[PRESENCE_ELEMENTS] Отображаемые элементы" Foreground="#0fff55"
+                                           FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+                                <CheckBox x:Name="DiscordShowTrackCheckBox" Content="Текущий трек Spotify / статус ожидания"
+                                          Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
+                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                <CheckBox x:Name="DiscordShowTimestampsCheckBox" Content="Таймер прогресса трека"
+                                          Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
+                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                <CheckBox x:Name="DiscordShowSpeechEngineCheckBox" Content="Модель распознавания речи (STT)"
+                                          Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
+                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                <CheckBox x:Name="DiscordShowVersionCheckBox" Content="Версия Капри"
+                                          Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
+                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                <CheckBox x:Name="DiscordShowDownloadButtonCheckBox" Content="Кнопка «Скачать Capricorn»"
+                                          Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
+                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                <CheckBox x:Name="DiscordShowAssetsCheckBox" Content="Иконки и логотип приложения"
+                                          Style="{StaticResource CyberCheckBoxStyle}"
+                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                            </StackPanel>
                         </Border>
                     </StackPanel>
                 </TabItem>

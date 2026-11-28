@@ -35,6 +35,7 @@ public partial class SettingsWindow : Window
     private readonly Action<SpeechRecognitionEngine> _onSpeechEngineChanged;
     private readonly Action<bool, double> _onSoundSettingsChanged;
     private readonly Action<bool> _onDiscordRpcChanged;
+    private readonly Action<DiscordPresenceOptions>? _onDiscordOptionsChanged;
     private readonly Action<bool>? _onAutoCheckUpdatesChanged;
     private readonly Func<System.Threading.Tasks.Task<string>>? _onCheckUpdatesNow;
     private readonly Action<string?>? _onMicrophoneChanged;
@@ -80,7 +81,9 @@ public partial class SettingsWindow : Window
         bool currentAutoStart = false,
         Func<bool, bool>? onAutoStartChanged = null,
         Action? onOpenCommandTerminal = null,
-        Action? onExitApp = null)
+        Action? onExitApp = null,
+        DiscordPresenceOptions? currentDiscordOptions = null,
+        Action<DiscordPresenceOptions>? onDiscordOptionsChanged = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -90,6 +93,7 @@ public partial class SettingsWindow : Window
         _onSpeechEngineChanged = onSpeechEngineChanged;
         _onSoundSettingsChanged = onSoundSettingsChanged;
         _onDiscordRpcChanged = onDiscordRpcChanged;
+        _onDiscordOptionsChanged = onDiscordOptionsChanged;
         _onAutoCheckUpdatesChanged = onAutoCheckUpdatesChanged;
         _onCheckUpdatesNow = onCheckUpdatesNow;
         _onMicrophoneChanged = onMicrophoneChanged;
@@ -127,6 +131,14 @@ public partial class SettingsWindow : Window
         SoundVolumeSlider.Value = volumePercent;
         SoundVolumeLabel.Text = currentSoundEnabled ? $"[{volumePercent}%]" : "[MUTE]";
         DiscordRpcCheckBox.IsChecked = currentDiscordRpcEnabled;
+        var discordOptions = currentDiscordOptions ?? new DiscordPresenceOptions();
+        DiscordShowTrackCheckBox.IsChecked = discordOptions.ShowTrack;
+        DiscordShowTimestampsCheckBox.IsChecked = discordOptions.ShowTimestamps;
+        DiscordShowSpeechEngineCheckBox.IsChecked = discordOptions.ShowSpeechEngine;
+        DiscordShowVersionCheckBox.IsChecked = discordOptions.ShowVersion;
+        DiscordShowDownloadButtonCheckBox.IsChecked = discordOptions.ShowDownloadButton;
+        DiscordShowAssetsCheckBox.IsChecked = discordOptions.ShowAssets;
+        UpdateDiscordElementsAvailability();
         AutoUpdateCheckBox.IsChecked = currentAutoCheckUpdates;
         AutoStartCheckBox.IsChecked = currentAutoStart;
         EffectsSelectedMonitorCheckBox.IsChecked = currentEffectsOnSelectedMonitorOnly;
@@ -286,8 +298,32 @@ public partial class SettingsWindow : Window
     {
         if (!_isInitialized) return;
         _sound?.Play(SoundEffect.UiClick);
+        UpdateDiscordElementsAvailability();
         _onDiscordRpcChanged(DiscordRpcCheckBox.IsChecked == true);
     }
+
+    private void DiscordOptionCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        UpdateDiscordElementsAvailability();
+        _onDiscordOptionsChanged?.Invoke(ReadDiscordOptions());
+    }
+
+    private void UpdateDiscordElementsAvailability()
+    {
+        bool rpcEnabled = DiscordRpcCheckBox.IsChecked == true;
+        DiscordElementsPanel.IsEnabled = rpcEnabled;
+        DiscordShowTimestampsCheckBox.IsEnabled = DiscordShowTrackCheckBox.IsChecked == true;
+    }
+
+    private DiscordPresenceOptions ReadDiscordOptions() => new(
+        DiscordShowTrackCheckBox.IsChecked == true,
+        DiscordShowTimestampsCheckBox.IsChecked == true,
+        DiscordShowSpeechEngineCheckBox.IsChecked == true,
+        DiscordShowVersionCheckBox.IsChecked == true,
+        DiscordShowDownloadButtonCheckBox.IsChecked == true,
+        DiscordShowAssetsCheckBox.IsChecked == true);
 
     private void AutoUpdateCheckBox_Changed(object sender, RoutedEventArgs e)
     {

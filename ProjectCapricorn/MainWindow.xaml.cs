@@ -540,7 +540,9 @@ public partial class MainWindow : Window
             _autoStartService.IsEnabled(),
             OnAutoStartChanged,
             OpenCommandTerminalWindow,
-            ShutdownWithAnimation);
+            ShutdownWithAnimation,
+            DiscordPresenceOptions.FromSettings(_settings),
+            OnDiscordOptionsChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -909,6 +911,22 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnDiscordOptionsChanged(DiscordPresenceOptions options)
+    {
+        _settings.DiscordShowTrack = options.ShowTrack;
+        _settings.DiscordShowTimestamps = options.ShowTimestamps;
+        _settings.DiscordShowSpeechEngine = options.ShowSpeechEngine;
+        _settings.DiscordShowVersion = options.ShowVersion;
+        _settings.DiscordShowDownloadButton = options.ShowDownloadButton;
+        _settings.DiscordShowAssets = options.ShowAssets;
+        _settingsService.Save(_settings);
+
+        if (_settings.DiscordRpcEnabled)
+        {
+            _ = RefreshDiscordPresenceAsync();
+        }
+    }
+
     private async Task RefreshDiscordPresenceAsync()
     {
         if (_isDiscordRpcUpdateInFlight || !_settings.DiscordRpcEnabled) return;
@@ -916,7 +934,11 @@ public partial class MainWindow : Window
         try
         {
             SpotifyTrackInfo? track = await _spotifyService.GetCurrentTrackAsync();
-            _discordRpcService.UpdatePresence(track, _settings.SpeechEngine);
+            _discordRpcService.UpdatePresence(
+                track,
+                _settings.SpeechEngine,
+                App.AppVersion,
+                DiscordPresenceOptions.FromSettings(_settings));
         }
         finally
         {
