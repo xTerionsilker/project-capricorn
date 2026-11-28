@@ -22,6 +22,10 @@ public enum SoundEffect
 
 public sealed class SoundService : IDisposable
 {
+    public const float DefaultTargetRms = 0.18f;
+    public const float DefaultMaxPeak = 0.90f;
+    private const float VolumeCurveExponent = 1.6f;
+
     private static readonly Dictionary<SoundEffect, string> ResourcePaths = new()
     {
         [SoundEffect.ArriveLightning] = "Assets/Sounds/arrive_lightning.wav",
@@ -88,7 +92,9 @@ public sealed class SoundService : IDisposable
                 for (int i = 0; i < read; i++) allSamples.Add(buffer[i]);
             }
 
-            _cachedSounds[effect] = allSamples.ToArray();
+            float[] samples = allSamples.ToArray();
+            NormalizeSamples(samples);
+            _cachedSounds[effect] = samples;
         }
     }
 
@@ -97,8 +103,40 @@ public sealed class SoundService : IDisposable
         if (_disposed || !IsEnabled || Volume <= 0.001 || _mixer == null) return;
         if (!_cachedSounds.TryGetValue(effect, out float[]? samples) || samples.Length == 0) return;
 
-        float vol = (float)Math.Clamp(Volume, 0.0, 1.0);
+        float vol = MapPerceptualVolume(Volume);
         _mixer.AddMixerInput(new CachedSoundSampleProvider(samples, _mixerFormat, vol));
+    }
+
+    public static float MapPerceptualVolume(double volume)
+    {
+        float clamped = (float)Math.Clamp(volume, 0.0, 1.0);
+        return clamped <= 0f ? 0f : MathF.Pow(clamped, VolumeCurveExponent);
+    }
+
+    public static void NormalizeSamples(
+        float[] samples,
+        float targetRms = DefaultTargetRms,
+        float maxPeak = DefaultMaxPeak)
+    {
+        if (samples.Length == 0 || targetRms <= 0f || maxPeak <= 0f) return;
+
+        double sumSquares = 0;
+        float peak = 0f;
+        for (int i = 0; i < samples.Length; i++)
+        {
+            float abs = MathF.Abs(samples[i]);
+            if (abs > peak) peak = abs;
+            sumSquares += (double)samples[i] * samples[i];
+        }
+
+        float rms = (float)Math.Sqrt(sumSquares / samples.Length);
+        if (rms <= 1e-6f || peak <= 1e-6f) return;
+
+        float gain = Math.Min(targetRms / rms, maxPeak / peak);
+        for (int i = 0; i < samples.Length; i++)
+        {
+            samples[i] *= gain;
+        }
     }
 
     public void Dispose()
