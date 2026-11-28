@@ -86,7 +86,7 @@ project-capricorn/
   - Подключает NuGet-пакеты `NAudio`, `Vosk`, `Whisper.net`, `Whisper.net.Runtime`, `org.k2fsa.sherpa.onnx` и `DiscordRichPresence`.
 
 - **`MainWindow.xaml` / `MainWindow.xaml.cs`**  
-  Главное окно приложения: прозрачный оверлей со спрайтом персонажа (`Topmost="True"`), перемещаемый по ЛКМ и открывающий окно настроек по ПКМ. Координирует службы распознавания речи, позиционирования облачка и выполнения команд.
+  Главное окно приложения: прозрачный оверлей со спрайтом персонажа (`Topmost="True"`), с плавным неблокирующим перетаскиванием по ЛКМ (`CaptureMouse`), открытием окна настроек по ПКМ, CRT-анимациями запуска (`PlayStartupMaterializeAnimation`) и закрытия (`ShutdownWithAnimation`). Координирует службы распознавания речи, позиционирования облачка и выполнения команд.
 
 - **`Views/SpeechBubbleWindow.xaml` / `SpeechBubbleWindow.xaml.cs`**  
   Плавающее безрамочное HUD-окно ответов и реплик персонажа:
@@ -105,7 +105,7 @@ project-capricorn/
   - Обрабатывает ЛКМ (мгновенный призыв/отзыв Капри) и ПКМ (открытие окна настроек `SettingsWindow` по центру экрана).
 
 - **`SettingsWindow.xaml` / `SettingsWindow.xaml.cs`**  
-  Окно конфигурации с 4 вкладками (`[01] КАПРИ`, `[02] ЭКРАН`, `[03] ГОЛОС И ЗВУК`, `[04] СИСТЕМА`), скошенным корпусом и CRT-полосами: масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), уровень глитчей экрана, выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`) и микрофона, звук 16-bit, Discord Rich Presence, выбор монитора Капри и ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`), блок OTA-обновлений (`[OTA_PROTOCOL]`), автозагрузка Windows через реестр (`[STARTUP_PROTOCOL]`) и кнопка открытия текстового терминала (`[TERMINAL_PROTOCOL]`).
+  Окно конфигурации с 4 вкладками (`[01] КАПРИ`, `[02] ЭКРАН`, `[03] ГОЛОС И ЗВУК`, `[04] СИСТЕМА`), скошенным корпусом, CRT-полосами и клавиатурной навигацией (стрелки, `Enter`, `Esc`): масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), уровень глитчей экрана, выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`) и микрофона, звук 16-bit, Discord Rich Presence, выбор монитора Капри и ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`), блок OTA-обновлений (`[OTA_PROTOCOL]`), автозагрузка Windows через реестр (`[STARTUP_PROTOCOL]`), кнопка открытия текстового терминала (`[TERMINAL_PROTOCOL]`) и кнопка открытия доски Trello (`[TRELLO_PROTOCOL]`).
 
 - **`Views/CommandTerminalWindow.xaml` / `Views/CommandTerminalWindow.xaml.cs`**  
   HUD-окно текстового терминала для ввода команд без микрофона: поддерживает лог вывода, команды справки `help`/`?` и очистки `clear`/`cls`, а также маршрутизацию команд в `CommandDispatcher`.
@@ -135,9 +135,10 @@ project-capricorn/
 
 - **`Services/CommandDispatcher.cs`**  
   Маршрутизатор голосовых и текстовых команд:
-  - Сопоставляет фразы со словарями синонимов и псевдонимов (Пауза, Играй, Следующий, Предыдущий).
+  - Сопоставляет фразы со словарями синонимов и псевдонимов (Пауза, Играй, Следующий, Предыдущий, Обновление).
   - Выделяет поисковые запросы для команды *«Гугл {запрос}»* (с псевдонимами `загугли`, `погугли`, `найди в гугле`, `google` и др.) и открывает браузер по умолчанию.
   - Выделяет поисковые запросы для команды *«Найди трек {запрос}»* (Spotify).
+  - Запускает ручную проверку OTA-обновлений по команде *«Обновление»* (`обнови`, `update` и др.).
   - Транслирует статус выполнения в текстовое облачко.
 
 - **`Services/SpotifyMediaService.cs`**  
@@ -162,7 +163,7 @@ project-capricorn/
   Набор спрайтов персонажа (512×512, PNG, 32-bit color с альфа-каналом), встроенных в сборку как `Resource`.
 
 - **`Assets/Sounds/` (`*.wav`)**  
-  Набор 16-битных звуковых эффектов (44.1 kHz, Mono, PCM 16-bit), встроенных в сборку как `Resource` (`arrive_lightning.wav`, `depart_lightning.wav`, `wake_ping.wav`, `cmd_ok.wav`, `cmd_error.wav`, `glitch_burst.wav`, `bubble_blip.wav`, `ui_open.wav`, `ui_close.wav`, `ui_click.wav`, `ui_tick.wav`).
+  Набор 16-битных звуковых эффектов (44.1 kHz, Mono, PCM 16-bit), встроенных в сборку как `Resource`: `arrive_lightning.wav`, `depart_lightning.wav`, `startup_boot.wav`, `shutdown_poweroff.wav`, `tab_switch.wav`, `cmd_error.wav`, `ui_open.wav`, `ui_close.wav`, а также наборы вариаций для `wake_ping` (`wake_ping.wav`, `wake_ping_2..3.wav`), `cmd_ok` (`cmd_ok.wav`, `cmd_ok_2..3.wav`), `glitch_burst` (`glitch_burst.wav`, `glitch_burst_2..3.wav`), `bubble_blip` (`bubble_blip.wav`, `bubble_blip_2..3.wav`), `ui_click` (`ui_click.wav`, `ui_click_2.wav`) и `ui_tick` (`ui_tick.wav`, `ui_tick_2.wav`). Случайный выбор вариации при воспроизведении выполняется в `SoundService`.
 
 ---
 
