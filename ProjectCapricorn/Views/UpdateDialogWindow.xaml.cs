@@ -1,0 +1,116 @@
+using System;
+using System.Threading;
+using System.Windows;
+using System.Windows.Input;
+using ProjectCapricorn.Models;
+using ProjectCapricorn.Services;
+
+namespace ProjectCapricorn.Views;
+
+public partial class UpdateDialogWindow : Window
+{
+    private readonly UpdateInfo _updateInfo;
+    private readonly UpdateService _updateService;
+    private readonly SoundService? _sound;
+    private readonly Action<string> _onSkipVersion;
+    private readonly Action? _beforeShutdown;
+    private CancellationTokenSource? _downloadCts;
+    private bool _isDownloading;
+
+    public UpdateDialogWindow(
+        UpdateInfo updateInfo,
+        UpdateService updateService,
+        Action<string> onSkipVersion,
+        Action? beforeShutdown = null,
+        SoundService? sound = null)
+    {
+        InitializeComponent();
+        _updateInfo = updateInfo;
+        _updateService = updateService;
+        _onSkipVersion = onSkipVersion;
+        _beforeShutdown = beforeShutdown;
+        _sound = sound;
+
+        VersionSummaryText.Text = $"[{App.AppVersion}]  ->  [{updateInfo.TagName}]";
+        double sizeMb = updateInfo.FileSizeBytes > 0 ? updateInfo.FileSizeBytes / (1024.0 * 1024.0) : 0;
+        SizeText.Text = sizeMb > 0 ? $"Пакет: {updateInfo.AssetName} ({sizeMb:F1} МБ)" : $"Пакет: {updateInfo.AssetName}";
+        ReleaseNotesText.Text = string.IsNullOrWhiteSpace(updateInfo.ReleaseNotes)
+            ? "Описание изменений не указано."
+            : updateInfo.ReleaseNotes;
+
+        _sound?.Play(SoundEffect.UiOpen);
+    }
+
+    private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Left) DragMove();
+    }
+
+    private async void UpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isDownloading) return;
+        _isDownloading = true;
+        _sound?.Play(SoundEffect.UiClick);
+
+        UpdateBtn.IsEnabled = false;
+        SkipBtn.IsEnabled = false;
+        LaterBtn.Content = "[ОТМЕНА]";
+        ProgressPanel.Visibility = Visibility.Visible;
+        StatusText.Text = "Загрузка обновления...";
+        DownloadProgressBar.Value = 0;
+
+        _downloadCts = new CancellationTokenSource();
+        var progress = new Progress<double>(p =>
+        {
+            double percent = p * 100.0;
+            DownloadProgressBar.Value = percent;
+            StatusText.Text = $"Загрузка обновления... {percent:F0}%";
+        });
+
+        try
+        {
+            string zipPath = await _updateService.DownloadUpdateAsync(_updateInfo, progress, _downloadCts.Token);
+            StatusText.Text = "Распаковка и перезапуск...";
+            _updateService.ApplyUpdateAndRestart(zipPath, _beforeShutdown);
+        }
+        catch (OperationCanceledException)
+        {
+            ResetAfterDownloadFailure("Загрузка отменена.");
+        }
+        catch (Exception ex)
+        {
+            ResetAfterDownloadFailure($"Ошибка: {ex.Message}");
+        }
+    }
+
+    private void ResetAfterDownloadFailure(string message)
+    {
+        _isDownloading = false;
+        _downloadCts?.Dispose();
+        _downloadCts = null;
+        UpdateBtn.IsEnabled = true;
+        SkipBtn.IsEnabled = true;
+        LaterBtn.Content = "[ПОЗЖЕ]";
+        StatusText.Text = message;
+        StatusText.Foreground = MainWindow.PaletteBrushes[2];
+    }
+
+    private void LaterButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        if (_isDownloading)
+        {
+            _downloadCts?.Cancel();
+            return;
+        }
+        Close();
+    }
+
+    private void SkipButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isDownloading) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onSkipVersion(_updateInfo.Version);
+        Close();
+    }
+}

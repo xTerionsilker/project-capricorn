@@ -35,6 +35,8 @@ public partial class SettingsWindow : Window
     private readonly Action<SpeechRecognitionEngine> _onSpeechEngineChanged;
     private readonly Action<bool, double> _onSoundSettingsChanged;
     private readonly Action<bool> _onDiscordRpcChanged;
+    private readonly Action<bool>? _onAutoCheckUpdatesChanged;
+    private readonly Func<System.Threading.Tasks.Task<string>>? _onCheckUpdatesNow;
     private readonly SoundService? _sound;
     private int _lastScaleIndex;
     private int _lastTimeoutIndex;
@@ -57,7 +59,10 @@ public partial class SettingsWindow : Window
         Action<SpeechRecognitionEngine> onSpeechEngineChanged,
         Action<bool, double> onSoundSettingsChanged,
         Action<bool> onDiscordRpcChanged,
-        SoundService? sound = null)
+        SoundService? sound = null,
+        bool currentAutoCheckUpdates = true,
+        Action<bool>? onAutoCheckUpdatesChanged = null,
+        Func<System.Threading.Tasks.Task<string>>? onCheckUpdatesNow = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -67,6 +72,8 @@ public partial class SettingsWindow : Window
         _onSpeechEngineChanged = onSpeechEngineChanged;
         _onSoundSettingsChanged = onSoundSettingsChanged;
         _onDiscordRpcChanged = onDiscordRpcChanged;
+        _onAutoCheckUpdatesChanged = onAutoCheckUpdatesChanged;
+        _onCheckUpdatesNow = onCheckUpdatesNow;
         _sound = sound;
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
@@ -96,6 +103,7 @@ public partial class SettingsWindow : Window
         SoundVolumeSlider.Value = volumePercent;
         SoundVolumeLabel.Text = currentSoundEnabled ? $"[{volumePercent}%]" : "[MUTE]";
         DiscordRpcCheckBox.IsChecked = currentDiscordRpcEnabled;
+        AutoUpdateCheckBox.IsChecked = currentAutoCheckUpdates;
 
         _lastScaleIndex = scaleIndex;
         _lastTimeoutIndex = timeoutIndex;
@@ -248,6 +256,30 @@ public partial class SettingsWindow : Window
         if (!_isInitialized) return;
         _sound?.Play(SoundEffect.UiClick);
         _onDiscordRpcChanged(DiscordRpcCheckBox.IsChecked == true);
+    }
+
+    private void AutoUpdateCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onAutoCheckUpdatesChanged?.Invoke(AutoUpdateCheckBox.IsChecked == true);
+    }
+
+    private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_onCheckUpdatesNow == null) return;
+        _sound?.Play(SoundEffect.UiClick);
+        CheckUpdatesBtn.IsEnabled = false;
+        UpdateStatusText.Visibility = Visibility.Visible;
+        UpdateStatusText.Text = "Проверка релизов GitHub...";
+        try
+        {
+            UpdateStatusText.Text = await _onCheckUpdatesNow();
+        }
+        finally
+        {
+            CheckUpdatesBtn.IsEnabled = true;
+        }
     }
 
     private void SoundVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

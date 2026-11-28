@@ -12,6 +12,7 @@
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
     <Title>Project Capricorn</Title>
     <Product>Project Capricorn</Product>
+    <Version>0.2.0-alpha</Version>
   </PropertyGroup>
 
   <ItemGroup>

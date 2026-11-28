@@ -25,4 +25,7 @@ public class AppSettings
     public bool SoundEnabled { get; set; } = true;
     public double SoundVolume { get; set; } = 0.7;
     public bool DiscordRpcEnabled { get; set; } = true;
+    public bool AutoCheckUpdates { get; set; } = true;
+    public string? SkippedUpdateVersion { get; set; }
+    public DateTime? LastUpdateCheckUtc { get; set; }
 }

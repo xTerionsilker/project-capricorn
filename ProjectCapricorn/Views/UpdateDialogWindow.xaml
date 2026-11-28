@@ -1,0 +1,80 @@
+<Window x:Class="ProjectCapricorn.Views.UpdateDialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Обновление Project Capricorn" Width="440" Height="370"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" ResizeMode="NoResize"
+        AllowsTransparency="True" Background="Transparent"
+        Topmost="True" FontFamily="Consolas, 'Cascadia Code', monospace"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Grid>
+        <Path Data="M 16,0 L 440,0 L 440,354 L 424,370 L 0,370 L 0,16 Z"
+              Fill="#040014" Stroke="#fe092b" StrokeThickness="1" />
+        <Path Data="M 16,0 L 440,0 L 440,354 L 424,370 L 0,370 L 0,16 Z"
+              Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
+        <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" />
+        <Path Data="M 412,370 L 424,370 L 440,354 L 440,342" Stroke="#0fff55" StrokeThickness="2" />
+
+        <Grid Margin="18,14,18,14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" LastChildFill="False">
+                <TextBlock FontSize="13" VerticalAlignment="Center">
+                    <Run Text="[UPDATE] " Foreground="#0fff55" FontWeight="Bold" />
+                    <Run Text="CAPRI//OTA_LINK" Foreground="#f0f1f5" FontWeight="Bold" />
+                </TextBlock>
+                <Button x:Name="CloseBtn" Content="[X]" Width="32" Height="24"
+                        Background="#040014" Foreground="#fe092b" BorderBrush="#fe092b"
+                        BorderThickness="1" Cursor="Hand" Click="LaterButton_Click"
+                        DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
+            </DockPanel>
+
+            <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,8,0,10" />
+
+            <Border Grid.Row="2" BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="10,8" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock x:Name="VersionSummaryText" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
+                    <TextBlock x:Name="SizeText" Foreground="#4280f1" FontSize="11" Margin="0,2,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Row="3" BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="10,8" Margin="0,0,0,8">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="ReleaseNotesText" Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" />
+                </ScrollViewer>
+            </Border>
+
+            <StackPanel x:Name="ProgressPanel" Grid.Row="4" Visibility="Collapsed" Margin="0,0,0,8">
+                <TextBlock x:Name="StatusText" Text="Загрузка..." Foreground="#4280f1" FontSize="11" Margin="0,0,0,4" />
+                <ProgressBar x:Name="DownloadProgressBar" Height="10" Minimum="0" Maximum="100"
+                             Background="#040014" Foreground="#0fff55" BorderBrush="#4280f1" BorderThickness="1" />
+            </StackPanel>
+
+            <Grid Grid.Row="5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="UpdateBtn" Grid.Column="0" Content="[ОБНОВИТЬ]" Height="30" Background="#040014"
+                        Foreground="#0fff55" BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold"
+                        Cursor="Hand" Click="UpdateButton_Click" />
+                <Button x:Name="LaterBtn" Grid.Column="2" Content="[ПОЗЖЕ]" Height="30" Background="#040014"
+                        Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold"
+                        Cursor="Hand" Click="LaterButton_Click" />
+                <Button x:Name="SkipBtn" Grid.Column="4" Content="[ПРОПУСТИТЬ]" Height="30" Background="#040014"
+                        Foreground="#fe092b" BorderBrush="#fe092b" BorderThickness="1" FontWeight="Bold"
+                        Cursor="Hand" Click="SkipButton_Click" />
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

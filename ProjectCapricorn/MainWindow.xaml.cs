@@ -35,6 +35,8 @@ public partial class MainWindow : Window
     private readonly TrayIconService _trayService = new();
     private readonly ScreenGlitchService _screenGlitchService = new();
     private readonly DiscordRichPresenceService _discordRpcService = new();
+    private readonly UpdateService _updateService = new();
+    private UpdateDialogWindow? _activeUpdateDialog;
 
     private readonly DispatcherTimer _idleTimer = new();
     private readonly DispatcherTimer _glitchTimer = new();
@@ -136,6 +138,7 @@ public partial class MainWindow : Window
         JitterAura();
 
         StartSpeechRecognition(_settings.SpeechEngine);
+        _ = CheckForUpdatesOnStartupAsync();
     }
     private void OnSpeechRecognized(string rawText)
     {
@@ -458,10 +461,88 @@ public partial class MainWindow : Window
             OnSpeechEngineChanged,
             OnSoundSettingsChanged,
             OnDiscordRpcChanged,
-            _soundService);
+            _soundService,
+            _settings.AutoCheckUpdates,
+            OnAutoCheckUpdatesChanged,
+            CheckForUpdatesManualAsync);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
+    }
+
+    private void OnAutoCheckUpdatesChanged(bool enabled)
+    {
+        _settings.AutoCheckUpdates = enabled;
+        _settingsService.Save(_settings);
+    }
+
+    private async Task CheckForUpdatesOnStartupAsync()
+    {
+#if !DEBUG
+        if (!UpdateService.ShouldAutoCheck(_settings, DateTime.UtcNow)) return;
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            var update = await _updateService.CheckForUpdatesAsync(App.AppVersion, _settings.SkippedUpdateVersion);
+            _settings.LastUpdateCheckUtc = DateTime.UtcNow;
+            _settingsService.Save(_settings);
+            if (update != null && !Dispatcher.HasShutdownStarted)
+            {
+                Dispatcher.Invoke(() => ShowUpdateDialog(update));
+            }
+        }
+        catch
+        {
+            // Фоновая проверка при старте не должна мешать работе приложения
+        }
+#else
+        await Task.CompletedTask;
+#endif
+    }
+
+    private async Task<string> CheckForUpdatesManualAsync()
+    {
+        try
+        {
+            var update = await _updateService.CheckForUpdatesAsync(App.AppVersion, _settings.SkippedUpdateVersion, ignoreSkipped: true);
+            _settings.LastUpdateCheckUtc = DateTime.UtcNow;
+            _settingsService.Save(_settings);
+            if (update == null) return "Установлена последняя версия";
+
+            ShowUpdateDialog(update);
+            return $"Найдено обновление: {update.TagName}";
+        }
+        catch
+        {
+            return "Не удалось проверить обновления";
+        }
+    }
+
+    private void ShowUpdateDialog(UpdateInfo update)
+    {
+        if (_activeUpdateDialog != null && _activeUpdateDialog.IsLoaded)
+        {
+            _activeUpdateDialog.Activate();
+            return;
+        }
+
+        _activeUpdateDialog = new UpdateDialogWindow(
+            update,
+            _updateService,
+            skipped =>
+            {
+                _settings.SkippedUpdateVersion = skipped;
+                _settingsService.Save(_settings);
+            },
+            beforeShutdown: () =>
+            {
+                _activeSettingsWindow?.Close();
+                _trayService.Dispose();
+            },
+            _soundService);
+        _activeUpdateDialog.Closed += (_, _) => _activeUpdateDialog = null;
+        _activeUpdateDialog.Show();
+        _activeUpdateDialog.Activate();
     }
 
     private void UpdateBubblePosition()
@@ -474,6 +555,7 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        _activeUpdateDialog?.Close();
         _idleTimer.Stop();
         _glitchTimer.Stop();
         _discordRpcTimer.Stop();
