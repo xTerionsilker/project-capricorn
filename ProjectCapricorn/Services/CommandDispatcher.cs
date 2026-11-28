@@ -11,6 +11,8 @@ public class CommandDispatcher
     private readonly Func<Task<string>>? _checkUpdates;
     private readonly RegistryAuditService _registryAudit;
     private readonly TempCleanupService _tempCleanup;
+    private readonly ISystemVolumeService _volume;
+    private readonly ISystemPowerService _power;
     private readonly Action<string>? _onDetailedOutput;
 
     private static readonly string[] PauseAliases =
@@ -40,6 +42,32 @@ public class CommandDispatcher
     private static readonly string[] CleanupAliases =
         ["отчистить", "очистить", "очистка", "очисти", "удали временные файлы", "clean", "cleanup", "clear temp"];
 
+    private static readonly string[] MuteAliases =
+        ["замуть", "замутить", "мут", "выключи звук", "без звука", "тихо", "mute"];
+
+    private static readonly string[] UnmuteAliases =
+        ["размуть", "размутить", "анмут", "включи звук", "верни звук", "unmute"];
+
+    private static readonly string[] VolumeUpExactAliases =
+        ["громче", "прибавь громкость", "увеличь громкость", "громкость больше", "громкость вверх", "volume up"];
+
+    private static readonly string[] VolumeDownExactAliases =
+        ["тише", "убавь громкость", "уменьши громкость", "громкость меньше", "громкость вниз", "volume down"];
+
+    private static readonly string[] VolumeUpPrefixes =
+        ["громче на ", "прибавь громкость на ", "увеличь громкость на ", "прибавь на ", "увеличь на ", "громкость больше на ", "больше на ", "volume up "];
+
+    private static readonly string[] VolumeDownPrefixes =
+        ["тише на ", "убавь громкость на ", "уменьши громкость на ", "убавь на ", "уменьши на ", "громкость меньше на ", "меньше на ", "volume down "];
+
+    private static readonly string[] VolumeSetPrefixes =
+        ["установи громкость на ", "установи громкость ", "поставь громкость на ", "поставь громкость ", "сделай громкость ", "громкость на ", "громкость ", "volume "];
+
+    private static readonly string[] PowerPrefixes =
+        ["питание ", "система ", "power "];
+
+    private const int DefaultVolumeStep = 10;
+
     public CommandDispatcher(
         SpotifyMediaService spotify,
         SpeechBubbleService bubble,
@@ -48,7 +76,9 @@ public class CommandDispatcher
         Func<Task<string>>? checkUpdates = null,
         RegistryAuditService? registryAudit = null,
         TempCleanupService? tempCleanup = null,
-        Action<string>? onDetailedOutput = null)
+        Action<string>? onDetailedOutput = null,
+        ISystemVolumeService? volume = null,
+        ISystemPowerService? power = null)
     {
         _spotify = spotify;
         _bubble = bubble;
@@ -58,6 +88,8 @@ public class CommandDispatcher
         _registryAudit = registryAudit ?? new RegistryAuditService();
         _tempCleanup = tempCleanup ?? new TempCleanupService();
         _onDetailedOutput = onDetailedOutput;
+        _volume = volume ?? new SystemVolumeService();
+        _power = power ?? new SystemPowerService();
     }
 
     public bool Execute(string commandText)
@@ -131,6 +163,16 @@ public class CommandDispatcher
             _bubble.Show("Очистка TEMP и %TEMP%...", "[CMD::CLEANUP]", "CLEANING", 3);
             _ = RunTempCleanupAsync();
             return true;
+        }
+
+        if (TryHandleVolumeCommand(cmd, out bool volumeHandled))
+        {
+            return volumeHandled;
+        }
+
+        if (TryHandlePowerCommand(cmd, out bool powerHandled))
+        {
+            return powerHandled;
         }
         foreach (var prefix in GoogleSearchPrefixes)
         {
@@ -268,6 +310,166 @@ public class CommandDispatcher
             _sound?.Play(SoundEffect.CmdError);
             _bubble.Show("Ошибка при очистке TEMP", "[CMD::CLEANUP]", "FAILED", 4);
             _onDetailedOutput?.Invoke($"[TEMP_CLEANUP::ERR] {ex.Message}");
+        }
+    }
+
+    private bool TryHandleVolumeCommand(string cmd, out bool result)
+    {
+        result = false;
+        try
+        {
+            if (MuteAliases.Contains(cmd))
+            {
+                _volume.SetMute(true);
+                _sound?.Play(SoundEffect.CmdOk);
+                _bubble.Show("Звук ПК отключён (MUTE)", "[CMD::VOLUME]", "MUTED", 3);
+                result = true;
+                return true;
+            }
+
+            if (UnmuteAliases.Contains(cmd))
+            {
+                _volume.SetMute(false);
+                _sound?.Play(SoundEffect.CmdOk);
+                _bubble.Show($"Звук ПК включён ({_volume.GetVolumePercent()}%)", "[CMD::VOLUME]", "UNMUTED", 3);
+                result = true;
+                return true;
+            }
+
+            if (VolumeUpExactAliases.Contains(cmd))
+            {
+                int level = _volume.ChangeVolume(DefaultVolumeStep);
+                _sound?.Play(SoundEffect.CmdOk);
+                _bubble.Show($"Громкость: {level}%", "[CMD::VOLUME]", "UP", 3);
+                result = true;
+                return true;
+            }
+
+            if (VolumeDownExactAliases.Contains(cmd))
+            {
+                int level = _volume.ChangeVolume(-DefaultVolumeStep);
+                _sound?.Play(SoundEffect.CmdOk);
+                _bubble.Show($"Громкость: {level}%", "[CMD::VOLUME]", "DOWN", 3);
+                result = true;
+                return true;
+            }
+
+            if (TryMatchVolumePercentPrefix(cmd, VolumeUpPrefixes, out int upDelta))
+            {
+                int level = _volume.ChangeVolume(upDelta);
+                _sound?.Play(SoundEffect.CmdOk);
+                _bubble.Show($"Громкость увеличена до {level}%", "[CMD::VOLUME]", "UP", 3);
+                result = true;
+                return true;
+            }
+
+            if (TryMatchVolumePercentPrefix(cmd, VolumeDownPrefixes, out int downDelta))
+            {
+                int level = _volume.ChangeVolume(-downDelta);
+                _sound?.Play(SoundEffect.CmdOk);
+                _bubble.Show($"Громкость уменьшена до {level}%", "[CMD::VOLUME]", "DOWN", 3);
+                result = true;
+                return true;
+            }
+
+            if (TryMatchVolumePercentPrefix(cmd, VolumeSetPrefixes, out int target))
+            {
+                int level = _volume.SetVolume(target);
+                _sound?.Play(SoundEffect.CmdOk);
+                _bubble.Show($"Громкость установлена: {level}%", "[CMD::VOLUME]", "SET", 3);
+                result = true;
+                return true;
+            }
+        }
+        catch
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show("Не удалось изменить громкость ПК", "[CMD::VOLUME]", "FAILED", 3);
+            result = false;
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryMatchVolumePercentPrefix(string cmd, string[] prefixes, out int percent)
+    {
+        foreach (string prefix in prefixes)
+        {
+            if (cmd.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                string arg = cmd[prefix.Length..].Trim();
+                if (SystemVolumeService.TryParsePercent(arg, out percent))
+                {
+                    return true;
+                }
+            }
+        }
+        percent = 0;
+        return false;
+    }
+
+    private bool TryHandlePowerCommand(string cmd, out bool result)
+    {
+        result = false;
+        string? arg = null;
+
+        if (cmd is "питание" or "power")
+        {
+            arg = string.Empty;
+        }
+        else
+        {
+            foreach (string prefix in PowerPrefixes)
+            {
+                if (cmd.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    arg = cmd[prefix.Length..].Trim();
+                    break;
+                }
+            }
+        }
+
+        if (arg == null) return false;
+
+        try
+        {
+            switch (arg)
+            {
+                case "выключить" or "выключи" or "выключение" or "shutdown" or "off":
+                    _sound?.Play(SoundEffect.CmdOk);
+                    _bubble.Show("Выключение ПК...", "[CMD::POWER]", "SHUTDOWN", 3);
+                    _power.Shutdown();
+                    result = true;
+                    return true;
+
+                case "перезагрузить" or "перезагрузи" or "перезагрузка" or "ребут" or "restart" or "reboot":
+                    _sound?.Play(SoundEffect.CmdOk);
+                    _bubble.Show("Перезагрузка ПК...", "[CMD::POWER]", "RESTART", 3);
+                    _power.Restart();
+                    result = true;
+                    return true;
+
+                case "блокировать" or "заблокировать" or "блокировка" or "заблокируй" or "блок" or "lock":
+                    _sound?.Play(SoundEffect.CmdOk);
+                    _bubble.Show("Блокировка ПК...", "[CMD::POWER]", "LOCK", 3);
+                    _power.Lock();
+                    result = true;
+                    return true;
+
+                default:
+                    _sound?.Play(SoundEffect.CmdError);
+                    _bubble.Show("Укажите: Выключить, Перезагрузить или Блокировать", "[CMD::POWER]", "INVALID", 4);
+                    result = false;
+                    return true;
+            }
+        }
+        catch
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show("Не удалось выполнить команду питания", "[CMD::POWER]", "FAILED", 3);
+            result = false;
+            return true;
         }
     }
 }

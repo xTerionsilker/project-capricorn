@@ -89,4 +89,76 @@ public class CommandDispatcherTests
 
         Assert.True(result);
     }
+
+    [Fact]
+    public void Execute_VolumeCommands_UpdateFakeVolumeService()
+    {
+        var fakeVolume = new FakeVolumeService { Volume = 40 };
+        var dispatcher = new CommandDispatcher(
+            new SpotifyMediaService(),
+            new SpeechBubbleService(),
+            volume: fakeVolume);
+
+        Assert.True(dispatcher.Execute("замутить"));
+        Assert.True(fakeVolume.Muted);
+
+        Assert.True(dispatcher.Execute("размутить"));
+        Assert.False(fakeVolume.Muted);
+
+        Assert.True(dispatcher.Execute("громкость 75"));
+        Assert.Equal(75, fakeVolume.Volume);
+
+        Assert.True(dispatcher.Execute("больше на 10"));
+        Assert.Equal(85, fakeVolume.Volume);
+
+        Assert.True(dispatcher.Execute("меньше на двадцать"));
+        Assert.Equal(65, fakeVolume.Volume);
+
+        Assert.True(dispatcher.Execute("громче"));
+        Assert.Equal(75, fakeVolume.Volume);
+
+        Assert.True(dispatcher.Execute("тише"));
+        Assert.Equal(65, fakeVolume.Volume);
+    }
+
+    [Fact]
+    public void Execute_PowerCommands_InvokeFakePowerServiceAndRejectInvalidArg()
+    {
+        var fakePower = new FakePowerService();
+        var dispatcher = new CommandDispatcher(
+            new SpotifyMediaService(),
+            new SpeechBubbleService(),
+            power: fakePower);
+
+        Assert.True(dispatcher.Execute("питание Выключить"));
+        Assert.Equal("shutdown", fakePower.LastAction);
+
+        Assert.True(dispatcher.Execute("питание Перезагрузить"));
+        Assert.Equal("restart", fakePower.LastAction);
+
+        Assert.True(dispatcher.Execute("питание Блокировать"));
+        Assert.Equal("lock", fakePower.LastAction);
+
+        Assert.False(dispatcher.Execute("питание неизвестно"));
+    }
+
+    private sealed class FakeVolumeService : ISystemVolumeService
+    {
+        public int Volume { get; set; }
+        public bool Muted { get; set; }
+
+        public int GetVolumePercent() => Volume;
+        public bool IsMuted() => Muted;
+        public void SetMute(bool mute) => Muted = mute;
+        public int SetVolume(int percent) => Volume = Math.Clamp(percent, 0, 100);
+        public int ChangeVolume(int deltaPercent) => Volume = Math.Clamp(Volume + deltaPercent, 0, 100);
+    }
+
+    private sealed class FakePowerService : ISystemPowerService
+    {
+        public string? LastAction { get; private set; }
+        public void Shutdown() => LastAction = "shutdown";
+        public void Restart() => LastAction = "restart";
+        public bool Lock() { LastAction = "lock"; return true; }
+    }
 }
