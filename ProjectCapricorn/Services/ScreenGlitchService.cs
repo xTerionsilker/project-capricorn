@@ -28,23 +28,56 @@ public sealed class ScreenGlitchService : IDisposable
     };
 
     private readonly DispatcherTimer _timer = new();
+    private readonly DispatcherTimer _burstTimer = new();
     private readonly Random _rand = new();
     private ScreenGlitchOverlayWindow? _overlay;
+    private ScreenGlitchLevel _baseLevel = ScreenGlitchLevel.Off;
     private ScreenGlitchLevel _currentLevel = ScreenGlitchLevel.Off;
+    private ScreenGlitchLevel? _burstLevel;
     private bool _disposed;
 
     public ScreenGlitchService()
     {
         _timer.Tick += Timer_Tick;
+        _burstTimer.Tick += BurstTimer_Tick;
     }
 
     public void SetLevel(ScreenGlitchLevel level)
     {
         if (_disposed) return;
-        _currentLevel = level;
+        _baseLevel = level;
+        if (level == ScreenGlitchLevel.Off)
+        {
+            _burstTimer.Stop();
+            _burstLevel = null;
+        }
+        ApplyEffectiveLevel();
+    }
+
+    /// <summary>
+    /// Временно усиливает экранные глитчи на заданное время, если глитчи не отключены пользователем.
+    /// </summary>
+    public void TriggerBurst(ScreenGlitchLevel burstLevel, int durationMs)
+    {
+        if (_disposed || _baseLevel == ScreenGlitchLevel.Off || burstLevel == ScreenGlitchLevel.Off || durationMs <= 0)
+        {
+            return;
+        }
+
+        _burstLevel = (ScreenGlitchLevel)Math.Max((int)_baseLevel, (int)burstLevel);
+        _burstTimer.Stop();
+        _burstTimer.Interval = TimeSpan.FromMilliseconds(durationMs);
+        _burstTimer.Start();
+        ApplyEffectiveLevel();
+    }
+
+    private void ApplyEffectiveLevel()
+    {
+        var effective = _burstLevel ?? _baseLevel;
+        _currentLevel = effective;
         _timer.Stop();
 
-        if (level == ScreenGlitchLevel.Off || !Profiles.TryGetValue(level, out var profile))
+        if (effective == ScreenGlitchLevel.Off || !Profiles.TryGetValue(effective, out var profile))
         {
             CloseOverlay();
             return;
@@ -55,11 +88,19 @@ public sealed class ScreenGlitchService : IDisposable
         _timer.Start();
     }
 
+    private void BurstTimer_Tick(object? sender, EventArgs e)
+    {
+        _burstTimer.Stop();
+        _burstLevel = null;
+        if (!_disposed) ApplyEffectiveLevel();
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
         _timer.Stop();
+        _burstTimer.Stop();
         CloseOverlay();
     }
 

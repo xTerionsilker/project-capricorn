@@ -16,6 +16,11 @@ public partial class MainWindow : Window
 {
     private const double BaseSize = 256.0;
     private const double AuraPadding = 40.0;
+    private const int DepartPreGlitchMs = 170;
+    private const int DepartLaunchMs = 200;
+    private const int ArrivePreStrikeMs = 150;
+    private const int ArriveFlyMs = 200;
+    private const int ArriveStabilizeMs = 190;
     private readonly SettingsService _settingsService = new();
     private readonly AppSettings _settings;
     private SettingsWindow? _activeSettingsWindow;
@@ -183,66 +188,88 @@ public partial class MainWindow : Window
     {
         if (_isDeparted || _isAnimating) return;
         _isAnimating = true;
+        _bubbleService.Close();
 
         ChangeToRandomSprite();
-        JitterAura();
+        SplitAura(spreadMultiplier: 2.8, opacity: 0.75);
         _soundService.Play(SoundEffect.GlitchBurst);
 
-        // Кинематографичный предстартовый глитч (140 мс)
+        // Фаза 1: Дестабилизация и срыв контура
         var glitchX = new DoubleAnimationUsingKeyFrames();
-        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-10, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(30))));
-        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(60))));
-        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-6, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90))));
-        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(12, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(120))));
-        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(140))));
+        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-12, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(35))));
+        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(10, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(70))));
+        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(105))));
+        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(14, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(140))));
+        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DepartPreGlitchMs))));
+
+        var preScaleX = new DoubleAnimationUsingKeyFrames();
+        preScaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.10, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(70))));
+        preScaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.92, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(130))));
+        preScaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DepartPreGlitchMs))));
 
         var glitchOp = new DoubleAnimationUsingKeyFrames();
-        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.3, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(30))));
-        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.9, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(70))));
-        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(110))));
-        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(140))));
+        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.35, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(35))));
+        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.95, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(85))));
+        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.25, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(130))));
+        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DepartPreGlitchMs))));
 
-        glitchOp.Completed += (_, _) =>
-        {
-            BeginAnimation(LeftProperty, null);
-            BeginAnimation(TopProperty, null);
-
-            double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
-            double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
-            double cx = Left + AuraPadding + (width / 2.0);
-            double cy = Top + AuraPadding + (height / 2.0);
-
-            Point edgePoint = FindNearestEdge(cx, cy);
-            _soundService.Play(SoundEffect.DepartLightning);
-            LightningOverlayWindow.Strike(new Point(cx, cy), edgePoint, durationMs: 320);
-
-            var fadeAnim = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(200));
-            var scaleXAnim = new DoubleAnimation(1.0, 0.1, TimeSpan.FromMilliseconds(200));
-            var scaleYAnim = new DoubleAnimation(1.0, 0.1, TimeSpan.FromMilliseconds(200));
-
-            fadeAnim.Completed += (_, _) =>
-            {
-                _isDeparted = true;
-                _isAnimating = false;
-                Visibility = Visibility.Hidden;
-                GlitchCanvas.Children.Clear();
-                _wakeWordDetector.Reset();
-                CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-                CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-                CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, null);
-                CharacterScale.ScaleX = 1.0;
-                CharacterScale.ScaleY = 1.0;
-                CharacterTranslate.X = 0;
-                _bubbleService.Close();
-            };
-
-            CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleXAnim);
-            CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleYAnim);
-            BeginAnimation(OpacityProperty, fadeAnim);
-        };
+        glitchOp.Completed += (_, _) => LaunchDepartureBolt();
 
         CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, glitchX);
+        CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, preScaleX);
         BeginAnimation(OpacityProperty, glitchOp);
+    }
+
+    private void LaunchDepartureBolt()
+    {
+        BeginAnimation(LeftProperty, null);
+        BeginAnimation(TopProperty, null);
+
+        double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+        double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+        double scale = width / BaseSize;
+        double cx = Left + AuraPadding + (width / 2.0);
+        double cy = Top + AuraPadding + (height / 2.0);
+
+        Point edgePoint = FindNearestEdge(cx, cy);
+        double edgeLeft = edgePoint.X - AuraPadding - (width / 2.0);
+        double edgeTop = edgePoint.Y - AuraPadding - (height / 2.0);
+
+        _soundService.Play(SoundEffect.DepartLightning);
+        _screenGlitchService.TriggerBurst(ScreenGlitchLevel.Strong, 240);
+        LightningOverlayWindow.StrikeCinematic(
+            new Point(cx, cy),
+            edgePoint,
+            showLockOnReticle: false,
+            preStrikeMs: 0,
+            strikeMs: 340,
+            shockwaveRadius: 110 * scale,
+            shockwaveOrigin: new Point(cx, cy));
+
+        var launchEase = new ExponentialEase { EasingMode = EasingMode.EaseIn };
+        var leftAnim = new DoubleAnimation(Left, edgeLeft, TimeSpan.FromMilliseconds(DepartLaunchMs)) { EasingFunction = launchEase };
+        var topAnim = new DoubleAnimation(Top, edgeTop, TimeSpan.FromMilliseconds(DepartLaunchMs)) { EasingFunction = launchEase };
+        var fadeAnim = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(DepartLaunchMs));
+        var scaleXAnim = new DoubleAnimation(1.0, 0.12, TimeSpan.FromMilliseconds(DepartLaunchMs));
+        var scaleYAnim = new DoubleAnimation(1.0, 0.12, TimeSpan.FromMilliseconds(DepartLaunchMs));
+
+        fadeAnim.Completed += (_, _) =>
+        {
+            _isDeparted = true;
+            _isAnimating = false;
+            Visibility = Visibility.Hidden;
+            GlitchCanvas.Children.Clear();
+            _wakeWordDetector.Reset();
+            BeginAnimation(LeftProperty, null);
+            BeginAnimation(TopProperty, null);
+            ResetCharacterTransforms();
+        };
+
+        BeginAnimation(LeftProperty, leftAnim);
+        BeginAnimation(TopProperty, topAnim);
+        CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleXAnim);
+        CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleYAnim);
+        BeginAnimation(OpacityProperty, fadeAnim);
     }
     public void ArriveWithLightning()
     {
@@ -253,6 +280,7 @@ public partial class MainWindow : Window
 
         double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
         double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+        double scale = width / BaseSize;
         double totalWidth = width + (AuraPadding * 2.0);
         double totalHeight = height + (AuraPadding * 2.0);
 
@@ -276,79 +304,112 @@ public partial class MainWindow : Window
         Visibility = Visibility.Visible;
 
         ChangeToRandomSprite();
-        JitterAura();
+        ResetCharacterTransforms();
+        SplitAura(spreadMultiplier: 3.0, opacity: 0.75);
         _soundService.Play(SoundEffect.GlitchBurst);
 
+        // Фаза 1 (наведение прицела) -> Фаза 2 (удар молнии и влёт)
+        LightningOverlayWindow.StrikeCinematic(
+            startPoint,
+            targetCenter,
+            showLockOnReticle: true,
+            preStrikeMs: ArrivePreStrikeMs,
+            strikeMs: 360,
+            shockwaveRadius: 130 * scale,
+            shockwaveOrigin: targetCenter,
+            onStrikeStart: () =>
+            {
+                _soundService.Play(SoundEffect.ArriveLightning);
+                _screenGlitchService.TriggerBurst(ScreenGlitchLevel.Horrible, 220);
+
+                var flyEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.25 };
+                var leftAnim = new DoubleAnimation(startLeft, targetLeft, TimeSpan.FromMilliseconds(ArriveFlyMs)) { EasingFunction = flyEase };
+                var topAnim = new DoubleAnimation(startTop, targetTop, TimeSpan.FromMilliseconds(ArriveFlyMs)) { EasingFunction = flyEase };
+                var opAnim = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(ArriveFlyMs));
+
+                opAnim.Completed += (_, _) => StabilizeArrival(targetLeft, targetTop);
+
+                BeginAnimation(LeftProperty, leftAnim);
+                BeginAnimation(TopProperty, topAnim);
+                BeginAnimation(OpacityProperty, opAnim);
+            });
+    }
+
+    private void StabilizeArrival(double targetLeft, double targetTop)
+    {
+        Left = targetLeft;
+        Top = targetTop;
+        BeginAnimation(LeftProperty, null);
+        BeginAnimation(TopProperty, null);
+
+        ChangeToRandomSprite();
+        JitterAura();
+
+        // Фаза 3: Ударное приземление и стабилизация контура
+        var glitchX = new DoubleAnimationUsingKeyFrames();
+        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-10, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(35))));
+        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(75))));
+        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-4, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(125))));
+        glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ArriveStabilizeMs))));
+
+        var glitchScaleX = new DoubleAnimationUsingKeyFrames();
+        glitchScaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.86, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(45))));
+        glitchScaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.12, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(105))));
+        glitchScaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ArriveStabilizeMs))));
+
+        var glitchScaleY = new DoubleAnimationUsingKeyFrames();
+        glitchScaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.18, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(45))));
+        glitchScaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.90, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(105))));
+        glitchScaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ArriveStabilizeMs))));
+
+        var glitchOp = new DoubleAnimationUsingKeyFrames();
+        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.45, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(35))));
+        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(85))));
+        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.65, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(135))));
+        glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ArriveStabilizeMs))));
+
+        glitchOp.Completed += (_, _) =>
+        {
+            ResetCharacterTransforms();
+            _isDeparted = false;
+            _isAnimating = false;
+            UpdateBubblePosition();
+            _bubbleService.Show("Капри на связи!", "[CAPRI//ONLINE]", "READY", 3);
+        };
+
+        CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, glitchX);
+        CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, glitchScaleX);
+        CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, glitchScaleY);
+        BeginAnimation(OpacityProperty, glitchOp);
+    }
+
+    private void ResetCharacterTransforms()
+    {
         CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, null);
         CharacterScale.ScaleX = 1.0;
         CharacterScale.ScaleY = 1.0;
         CharacterTranslate.X = 0;
+    }
 
-        // Мощная разветвленная молния из края экрана
-        _soundService.Play(SoundEffect.ArriveLightning);
-        LightningOverlayWindow.Strike(startPoint, targetCenter, durationMs: 320);
+    private void SplitAura(double spreadMultiplier, double opacity)
+    {
+        double scale = (CharacterImage.Width > 0 ? (CharacterImage.Width / BaseSize) : 1.0) * spreadMultiplier;
+        AuraTransform1.X = -10 * scale;
+        AuraTransform1.Y = _rand.Next(-4, 5) * scale;
+        AuraLayer1.Opacity = opacity;
+        AuraLayer1.Fill = AuraColorBrushes[2]; // Hazard Red
 
-        var ease = new ExponentialEase { EasingMode = EasingMode.EaseOut };
-        var leftAnim = new DoubleAnimation(startLeft, targetLeft, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease };
-        var topAnim = new DoubleAnimation(startTop, targetTop, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease };
-        var opAnim = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(200));
+        AuraTransform2.X = 10 * scale;
+        AuraTransform2.Y = _rand.Next(-4, 5) * scale;
+        AuraLayer2.Opacity = opacity;
+        AuraLayer2.Fill = AuraColorBrushes[0]; // Electric Blue
 
-        opAnim.Completed += (_, _) =>
-        {
-            Left = targetLeft;
-            Top = targetTop;
-            BeginAnimation(LeftProperty, null);
-            BeginAnimation(TopProperty, null);
-
-            // Кинематографичный глитч приземления и стабилизации
-            var glitchX = new DoubleAnimationUsingKeyFrames();
-            glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(30))));
-            glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(6, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(60))));
-            glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-4, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(100))));
-            glitchX.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160))));
-
-            var glitchScaleX = new DoubleAnimationUsingKeyFrames();
-            glitchScaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.9, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(40))));
-            glitchScaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90))));
-            glitchScaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160))));
-
-            var glitchScaleY = new DoubleAnimationUsingKeyFrames();
-            glitchScaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.15, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(40))));
-            glitchScaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.9, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90))));
-            glitchScaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160))));
-
-            var glitchOp = new DoubleAnimationUsingKeyFrames();
-            glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.5, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(30))));
-            glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(70))));
-            glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.7, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(110))));
-            glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160))));
-
-            glitchOp.Completed += (_, _) =>
-            {
-                CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-                CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-                CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, null);
-                CharacterScale.ScaleX = 1.0;
-                CharacterScale.ScaleY = 1.0;
-                CharacterTranslate.X = 0;
-
-                _isDeparted = false;
-                _isAnimating = false;
-                UpdateBubblePosition();
-                _bubbleService.Show("Капри на связи!", "[CAPRI//ONLINE]", "READY", 3);
-            };
-
-            CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, glitchX);
-            CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, glitchScaleX);
-            CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, glitchScaleY);
-            BeginAnimation(OpacityProperty, glitchOp);
-        };
-
-        BeginAnimation(LeftProperty, leftAnim);
-        BeginAnimation(TopProperty, topAnim);
-        BeginAnimation(OpacityProperty, opAnim);
+        AuraTransform3.X = _rand.Next(-5, 6) * scale;
+        AuraTransform3.Y = -10 * scale;
+        AuraLayer3.Opacity = opacity * 0.85;
+        AuraLayer3.Fill = AuraColorBrushes[1]; // Neon Green
     }
 
     private static Point FindNearestEdge(double x, double y)
