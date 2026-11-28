@@ -1,5 +1,12 @@
 ﻿$ErrorActionPreference = "Stop"
 
+Write-Host "===> Запуск тестов (Release, win-x64)..." -ForegroundColor Cyan
+dotnet test "tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj" -c Release
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERROR] Тесты не пройдены!" -ForegroundColor Red
+    exit $LASTEXITCODE
+}
+
 Write-Host "===> Сборка Project Capricorn (Release, win-x64, Framework-dependent)..." -ForegroundColor Cyan
 
 $projectPath = "ProjectCapricorn\ProjectCapricorn.csproj"
@@ -13,11 +20,16 @@ if (Test-Path $zipFile) {
     Remove-Item -Force $zipFile
 }
 
-dotnet publish $projectPath -c Release -r win-x64 --self-contained false -o $publishDir
+dotnet publish $projectPath -c Release -r win-x64 --self-contained false -p:DebugType=none -p:DebugSymbols=false -o $publishDir
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERROR] Ошибка при сборке проекта!" -ForegroundColor Red
     exit $LASTEXITCODE
+}
+
+$runtimesDir = Join-Path $publishDir "runtimes"
+if (Test-Path $runtimesDir) {
+    Get-ChildItem $runtimesDir -Directory | Where-Object { $_.Name -ne "win-x64" } | Remove-Item -Recurse -Force
 }
 
 Write-Host "===> Упаковка в $zipFile..." -ForegroundColor Cyan
