@@ -49,6 +49,7 @@ project-capricorn/
     │   ├── LightningOverlayWindow.xaml(.cs)   # Оверлей анимации красной молнии
     │   ├── ScreenGlitchOverlayWindow.xaml(.cs)# Полноэкранный click-through оверлей глитчей
     │   ├── CommandTerminalWindow.xaml(.cs)    # Терминал текстового ввода команд
+    │   ├── HelpWindow.xaml(.cs)               # Окно справки по всем командам и псевдонимам
     │   └── UpdateDialogWindow.xaml(.cs)       # Окно подтверждения и загрузки OTA-обновления
     ├── Models/              # Модели данных (AppSettings, UpdateInfo)
     ├── Services/            # Сервисы бизнес-логики и интеграций

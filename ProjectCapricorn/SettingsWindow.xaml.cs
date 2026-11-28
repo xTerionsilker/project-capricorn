@@ -53,6 +53,7 @@ public partial class SettingsWindow : Window
     private int _lastSoundPercent;
     private bool _isInitialized;
     private bool _isClosing;
+    private Views.HelpWindow? _activeHelpWindow;
 
     public SettingsWindow(
         double currentScale,
@@ -583,6 +584,25 @@ public partial class SettingsWindow : Window
     {
         _sound?.Play(SoundEffect.UiClick);
         Close();
+    }
+
+    private void HelpButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        if (_activeHelpWindow != null && _activeHelpWindow.IsLoaded)
+        {
+            if (_activeHelpWindow.WindowState == WindowState.Minimized)
+            {
+                _activeHelpWindow.WindowState = WindowState.Normal;
+            }
+            _activeHelpWindow.Activate();
+            return;
+        }
+
+        _activeHelpWindow = new Views.HelpWindow(_sound);
+        _activeHelpWindow.Closed += (_, _) => _activeHelpWindow = null;
+        _activeHelpWindow.Show();
+        _activeHelpWindow.Activate();
     }
 
     private void ExitAppButton_Click(object sender, RoutedEventArgs e)

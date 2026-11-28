@@ -507,10 +507,14 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="0" Content="[SYNC] Готово" Height="32" Background="#040014" Foreground="#0fff55"
                         BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="CloseButton_Click" />
-                <Button x:Name="ExitButton" Grid.Column="2" Content="[EXIT] Выход" Height="32" Background="#040014" Foreground="#fe092b"
+                <Button x:Name="HelpButton" Grid.Column="2" Content="[HELP] Справка" Height="32" Background="#040014" Foreground="#4280f1"
+                        BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="HelpButton_Click" />
+                <Button x:Name="ExitButton" Grid.Column="4" Content="[EXIT] Выход" Height="32" Background="#040014" Foreground="#fe092b"
                         BorderBrush="#fe092b" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="ExitAppButton_Click" />
             </Grid>
         </Grid>

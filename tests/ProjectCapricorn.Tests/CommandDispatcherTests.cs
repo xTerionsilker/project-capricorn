@@ -142,6 +142,25 @@ public class CommandDispatcherTests
         Assert.False(dispatcher.Execute("питание неизвестно"));
     }
 
+    [Fact]
+    public void HelpWindow_GetCategories_ContainsCategorizedCommandsWithAliasesAndDescriptions()
+    {
+        var categories = ProjectCapricorn.Views.HelpWindow.GetCategories();
+
+        Assert.Equal(5, categories.Count);
+        foreach (var category in categories)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(category.Title));
+            Assert.NotEmpty(category.Commands);
+            foreach (var cmd in category.Commands)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(cmd.Name));
+                Assert.False(string.IsNullOrWhiteSpace(cmd.Aliases));
+                Assert.False(string.IsNullOrWhiteSpace(cmd.Description));
+            }
+        }
+    }
+
     private sealed class FakeVolumeService : ISystemVolumeService
     {
         public int Volume { get; set; }
