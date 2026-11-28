@@ -33,14 +33,17 @@ project-capricorn/
 │       ├── AutoStartServiceTests.cs
 │       ├── CharacterVisualsTests.cs
 │       ├── CommandDispatcherTests.cs
+│       ├── RegistryAuditServiceTests.cs
 │       ├── SettingsTests.cs
 │       ├── SoundServiceTests.cs
+│       ├── SystemVolumeServiceTests.cs
+│       ├── TempCleanupServiceTests.cs
 │       ├── UpdateServiceTests.cs
 │       └── WakeWordDetectorTests.cs
 └── ProjectCapricorn/        # Основной проект WPF
     ├── ProjectCapricorn.csproj # Конфигурация сборки, версия и зависимости
     ├── app.manifest         # UAC-манифест (requireAdministrator)
-    ├── App.xaml(.cs)        # Точка входа, общие ресурсы (CRT-полосы) и версия сборки
+    ├── App.xaml(.cs)        # Точка входа, общие ресурсы (CRT-полосы, стиль ScrollBar) и версия сборки
     ├── MainWindow.xaml(.cs) # Главное окно (оверлей персонажа)
     ├── SettingsWindow.xaml(.cs) # Окно настроек (ПКМ по персонажу или иконке в трее)
     ├── AssemblyInfo.cs      # Атрибуты сборки и темы
@@ -115,6 +118,9 @@ project-capricorn/
 - **`Views/CommandTerminalWindow.xaml` / `Views/CommandTerminalWindow.xaml.cs`**  
   HUD-окно текстового терминала для ввода команд без микрофона: поддерживает лог вывода, команды справки `help`/`?` и очистки `clear`/`cls`, а также маршрутизацию команд в `CommandDispatcher`.
 
+- **`Views/HelpWindow.xaml` / `Views/HelpWindow.xaml.cs`**  
+  HUD-окно подробной справки (открывается кнопкой `[HELP] Справка` в `SettingsWindow`): отображает все команды, псевдонимы и описания в сворачиваемых по умолчанию категориях.
+
 - **`Services/AutoStartService.cs`**  
   Служба управления автозапуском приложения через реестр Windows (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
 
@@ -128,6 +134,18 @@ project-capricorn/
 
 - **`Services/DiscordRichPresenceService.cs`**  
   Интеграция с Discord Rich Presence: отображает текущий трек Spotify или статус ожидания, таймер прогресса трека, выбранную STT-модель, версию Капри, кнопку скачивания и иконки с возможностью выборочного включения каждого элемента.
+
+- **`Services/RegistryAuditService.cs`**  
+  Сервис аудита реестра Windows (строго только чтение): проверяет ветки автозагрузки, `App Paths`, `Uninstall`, `Services` и `SharedDLLs` на битые, аномальные и мусорные пути.
+
+- **`Services/TempCleanupService.cs`**  
+  Сервис очистки временных файлов: удаляет содержимое каталогов `TEMP` и `%TEMP%` с безопасным пропуском заблокированных системой файлов.
+
+- **`Services/SystemVolumeService.cs`**  
+  Сервис управления системной громкостью ПК через `NAudio.CoreAudioApi` (`MMDeviceEnumerator` / `AudioEndpointVolume`) с парсингом цифр и русских числительных.
+
+- **`Services/SystemPowerService.cs`**  
+  Сервис управления питанием ПК: выключение (`shutdown /s /t 0`), перезагрузка (`shutdown /r /t 0`) и блокировка сеанса (`LockWorkStation`).
 
 - **`Services/SpeechBubbleService.cs`**  
   Фасад взаимодействия с HUD-облачком, инкапсулирующий вызовы через WPF `Dispatcher`.
