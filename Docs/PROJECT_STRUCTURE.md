@@ -41,6 +41,7 @@ project-capricorn/
     ├── Models/              # Модели данных (AppSettings)
     ├── Services/            # Сервисы бизнес-логики и интеграций
     │   ├── SettingsService.cs           # Хранение настроек в AppData
+    │   ├── SoundService.cs              # Воспроизведение 16-битных звуковых эффектов (NAudio)
     │   ├── SpeechBubbleService.cs       # Управление HUD-облачком на UI-потоке
     │   ├── ScreenGlitchService.cs       # Управление полноэкранными глитчами и их интенсивностью
     │   ├── SpotifyMediaService.cs       # Управление Spotify (Win32 + URI)
@@ -49,7 +50,9 @@ project-capricorn/
     │   ├── VoskSpeechRecognitionService.cs # Локальное распознавание русской речи
     │   └── TrayIconService.cs           # Интеграция с системным треем (Shell_NotifyIcon)
     ├── Resources/           # Системные ресурсы (app.ico)
-    └── Assets/Sprites/      # Графика и спрайты персонажа
+    └── Assets/
+        ├── Sprites/         # Графика и спрайты персонажа
+        └── Sounds/          # 16-битные звуковые эффекты (.wav)
 ```
 
 ---
@@ -117,6 +120,9 @@ project-capricorn/
 
 - **`Assets/Sprites/Character/` (`1.png` - `6.png`)**  
   Набор спрайтов персонажа (512×512, PNG, 32-bit color с альфа-каналом), встроенных в сборку как `Resource`.
+
+- **`Assets/Sounds/` (`*.wav`)**  
+  Набор 16-битных звуковых эффектов (44.1 kHz, Mono, PCM 16-bit), встроенных в сборку как `Resource` (`arrive_lightning.wav`, `depart_lightning.wav`, `wake_ping.wav`, `cmd_ok.wav`, `cmd_error.wav`, `glitch_burst.wav`, `bubble_blip.wav`).
 
 ---
 

@@ -22,4 +22,6 @@ public class AppSettings
     public int IdleTimeoutSeconds { get; set; } = 5;
     public ScreenGlitchLevel ScreenGlitchLevel { get; set; } = ScreenGlitchLevel.Off;
     public SpeechRecognitionEngine SpeechEngine { get; set; } = SpeechRecognitionEngine.Vosk;
+    public bool SoundEnabled { get; set; } = true;
+    public double SoundVolume { get; set; } = 0.7;
 }

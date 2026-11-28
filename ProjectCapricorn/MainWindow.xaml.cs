@@ -20,7 +20,8 @@ public partial class MainWindow : Window
     private readonly AppSettings _settings;
     private SettingsWindow? _activeSettingsWindow;
 
-    private readonly SpeechBubbleService _bubbleService = new();
+    private readonly SoundService _soundService = new();
+    private readonly SpeechBubbleService _bubbleService;
     private readonly SpotifyMediaService _spotifyService = new();
     private readonly WakeWordDetector _wakeWordDetector = new();
     private readonly CommandDispatcher _commandDispatcher;
@@ -78,7 +79,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         InitializeSprites();
         _settings = _settingsService.Load();
-        _commandDispatcher = new CommandDispatcher(_spotifyService, _bubbleService);
+        _soundService.IsEnabled = _settings.SoundEnabled;
+        _soundService.Volume = _settings.SoundVolume;
+        _bubbleService = new SpeechBubbleService(_soundService);
+        _commandDispatcher = new CommandDispatcher(_spotifyService, _bubbleService, _soundService);
 
         ApplyScale(_settings.ScalePercent);
 
@@ -134,6 +138,7 @@ public partial class MainWindow : Window
 
             if (isWakeTriggered && string.IsNullOrEmpty(commandText))
             {
+                _soundService.Play(SoundEffect.WakePing);
                 _bubbleService.Show("Капри слушает...", "[CAPRI//LISTEN]", "ACTIVE", 5);
             }
             else if (!string.IsNullOrEmpty(commandText))
@@ -166,6 +171,7 @@ public partial class MainWindow : Window
 
         ChangeToRandomSprite();
         JitterAura();
+        _soundService.Play(SoundEffect.GlitchBurst);
 
         // Кинематографичный предстартовый глитч (140 мс)
         var glitchX = new DoubleAnimationUsingKeyFrames();
@@ -192,6 +198,7 @@ public partial class MainWindow : Window
             double cy = Top + AuraPadding + (height / 2.0);
 
             Point edgePoint = FindNearestEdge(cx, cy);
+            _soundService.Play(SoundEffect.DepartLightning);
             LightningOverlayWindow.Strike(new Point(cx, cy), edgePoint, durationMs: 320);
 
             var fadeAnim = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(200));
@@ -255,6 +262,7 @@ public partial class MainWindow : Window
 
         ChangeToRandomSprite();
         JitterAura();
+        _soundService.Play(SoundEffect.GlitchBurst);
 
         CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
         CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
@@ -264,6 +272,7 @@ public partial class MainWindow : Window
         CharacterTranslate.X = 0;
 
         // Мощная разветвленная молния из края экрана
+        _soundService.Play(SoundEffect.ArriveLightning);
         LightningOverlayWindow.Strike(startPoint, targetCenter, durationMs: 320);
 
         var ease = new ExponentialEase { EasingMode = EasingMode.EaseOut };
@@ -364,10 +373,13 @@ public partial class MainWindow : Window
             _settings.IdleTimeoutSeconds,
             _settings.ScreenGlitchLevel,
             _settings.SpeechEngine,
+            _settings.SoundEnabled,
+            _settings.SoundVolume,
             OnScaleChanged,
             OnTimeoutChanged,
             OnGlitchLevelChanged,
-            OnSpeechEngineChanged);
+            OnSpeechEngineChanged,
+            OnSoundSettingsChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -387,6 +399,7 @@ public partial class MainWindow : Window
         _glitchTimer.Stop();
         _screenGlitchService.Dispose();
         _trayService.Dispose();
+        _soundService.Dispose();
         _speechCts?.Cancel();
         _speechCts?.Dispose();
         _speechService?.Dispose();
@@ -459,6 +472,15 @@ public partial class MainWindow : Window
         _settings.SpeechEngine = engine;
         _settingsService.Save(_settings);
         StartSpeechRecognition(engine);
+    }
+
+    private void OnSoundSettingsChanged(bool enabled, double volume)
+    {
+        _settings.SoundEnabled = enabled;
+        _settings.SoundVolume = volume;
+        _soundService.IsEnabled = enabled;
+        _soundService.Volume = volume;
+        _settingsService.Save(_settings);
     }
 
     private void StartSpeechRecognition(SpeechRecognitionEngine engine)

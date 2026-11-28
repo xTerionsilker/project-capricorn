@@ -1,7 +1,7 @@
 <Window x:Class="ProjectCapricorn.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Настройки" Width="400" Height="485"
+        Title="Настройки" Width="400" Height="560"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent"
@@ -17,17 +17,17 @@
 
     <Grid>
         <!-- Срезанный корпус окна (Chamfer) -->
-        <Path Data="M 16,0 L 400,0 L 400,469 L 384,485 L 0,485 L 0,16 Z"
+        <Path Data="M 16,0 L 400,0 L 400,544 L 384,560 L 0,560 L 0,16 Z"
               Fill="#040014" Stroke="#fe092b" StrokeThickness="1" />
 
         <!-- CRT-полосы за текстом и контролами -->
-        <Path Data="M 16,0 L 400,0 L 400,469 L 384,485 L 0,485 L 0,16 Z"
+        <Path Data="M 16,0 L 400,0 L 400,544 L 384,560 L 0,560 L 0,16 Z"
               Fill="{StaticResource CrtScanlinesBrush}"
               IsHitTestVisible="False" />
 
         <!-- Технологичные неоново-зеленые скобы на срезах -->
         <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" />
-        <Path Data="M 372,485 L 384,485 L 400,469 L 400,457" Stroke="#0fff55" StrokeThickness="2" />
+        <Path Data="M 372,560 L 384,560 L 400,544 L 400,532" Stroke="#0fff55" StrokeThickness="2" />
 
         <!-- Содержимое окна -->
         <Grid Margin="18,14,18,14">
@@ -93,7 +93,7 @@
                 </Border>
 
                 <!-- Блок выбора движка речи -->
-                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8">
+                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8" Margin="0,0,0,8">
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="[VOICE_PROTOCOL] Распознавание речи" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
                         <ComboBox x:Name="SpeechEngineComboBox" Height="28" Background="#040014" Foreground="#f0f1f5"
@@ -108,6 +108,21 @@
                                 </Style>
                             </ComboBox.ItemContainerStyle>
                         </ComboBox>
+                    </StackPanel>
+                </Border>
+
+                <!-- Блок звука -->
+                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8">
+                    <StackPanel VerticalAlignment="Center">
+                        <DockPanel Margin="0,0,0,6">
+                            <CheckBox x:Name="SoundEnabledCheckBox" Content="[AUDIO_PROTOCOL] Звуки 16-bit"
+                                      Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                      Checked="SoundEnabledCheckBox_Changed" Unchecked="SoundEnabledCheckBox_Changed" />
+                            <TextBlock x:Name="SoundVolumeLabel" Text="[70%]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
+                        </DockPanel>
+                        <Slider x:Name="SoundVolumeSlider" Minimum="0" Maximum="100" TickFrequency="10"
+                                IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                ValueChanged="SoundVolumeSlider_ValueChanged" Cursor="Hand" />
                     </StackPanel>
                 </Border>
             </StackPanel>

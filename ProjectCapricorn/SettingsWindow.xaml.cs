@@ -32,6 +32,7 @@ public partial class SettingsWindow : Window
     private readonly Action<int> _onTimeoutChanged;
     private readonly Action<ScreenGlitchLevel> _onGlitchLevelChanged;
     private readonly Action<SpeechRecognitionEngine> _onSpeechEngineChanged;
+    private readonly Action<bool, double> _onSoundSettingsChanged;
     private bool _isInitialized;
     private bool _isClosing;
 
@@ -40,16 +41,20 @@ public partial class SettingsWindow : Window
         int currentTimeout,
         ScreenGlitchLevel currentGlitchLevel,
         SpeechRecognitionEngine currentSpeechEngine,
+        bool currentSoundEnabled,
+        double currentSoundVolume,
         Action<double> onScaleChanged,
         Action<int> onTimeoutChanged,
         Action<ScreenGlitchLevel> onGlitchLevelChanged,
-        Action<SpeechRecognitionEngine> onSpeechEngineChanged)
+        Action<SpeechRecognitionEngine> onSpeechEngineChanged,
+        Action<bool, double> onSoundSettingsChanged)
     {
         InitializeComponent();
         _onScaleChanged = onScaleChanged;
         _onTimeoutChanged = onTimeoutChanged;
         _onGlitchLevelChanged = onGlitchLevelChanged;
         _onSpeechEngineChanged = onSpeechEngineChanged;
+        _onSoundSettingsChanged = onSoundSettingsChanged;
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
         int scaleIndex = Array.IndexOf(AllowedScales, currentScale);
@@ -72,6 +77,11 @@ public partial class SettingsWindow : Window
         SpeechEngineComboBox.ItemsSource = SpeechEngineLabels;
         int speechIndex = Array.IndexOf(AllowedSpeechEngines, currentSpeechEngine);
         SpeechEngineComboBox.SelectedIndex = speechIndex >= 0 ? speechIndex : 0;
+
+        SoundEnabledCheckBox.IsChecked = currentSoundEnabled;
+        int volumePercent = (int)Math.Round(Math.Clamp(currentSoundVolume, 0.0, 1.0) * 100);
+        SoundVolumeSlider.Value = volumePercent;
+        SoundVolumeLabel.Text = currentSoundEnabled ? $"[{volumePercent}%]" : "[MUTE]";
 
         _isInitialized = true;
 
@@ -185,6 +195,26 @@ public partial class SettingsWindow : Window
         {
             _onSpeechEngineChanged(AllowedSpeechEngines[index]);
         }
+    }
+
+    private void SoundEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        NotifySoundChanged();
+    }
+
+    private void SoundVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_isInitialized) return;
+        NotifySoundChanged();
+    }
+
+    private void NotifySoundChanged()
+    {
+        bool enabled = SoundEnabledCheckBox.IsChecked == true;
+        int percent = (int)Math.Round(SoundVolumeSlider.Value);
+        SoundVolumeLabel.Text = enabled ? $"[{percent}%]" : "[MUTE]";
+        _onSoundSettingsChanged(enabled, percent / 100.0);
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

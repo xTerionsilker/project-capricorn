@@ -6,6 +6,12 @@ namespace ProjectCapricorn.Services;
 public class SpeechBubbleService
 {
     private SpeechBubbleWindow? _window;
+    private readonly SoundService? _sound;
+
+    public SpeechBubbleService(SoundService? sound = null)
+    {
+        _sound = sound;
+    }
 
     public Func<(double Left, double Top, double Width, double Height)>? PositionProvider { get; set; }
 
@@ -27,6 +33,7 @@ public class SpeechBubbleService
         {
             EnsureWindowCreated();
             _window?.ShowText(message, header, status, displaySeconds);
+            _sound?.Play(SoundEffect.BubbleBlip);
             if (PositionProvider != null)
             {
                 var (left, top, width, height) = PositionProvider();
