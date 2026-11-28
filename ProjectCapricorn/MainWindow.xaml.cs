@@ -22,8 +22,10 @@ public partial class MainWindow : Window
     private const int ArriveFlyMs = 200;
     private const int ArriveStabilizeMs = 190;
     private readonly SettingsService _settingsService = new();
+    private readonly AutoStartService _autoStartService = new();
     private readonly AppSettings _settings;
     private SettingsWindow? _activeSettingsWindow;
+    private CommandTerminalWindow? _activeTerminalWindow;
 
     private readonly SoundService _soundService = new();
     private readonly SpeechBubbleService _bubbleService;
@@ -474,10 +476,61 @@ public partial class MainWindow : Window
             _settings.SelectedMonitorDeviceName,
             OnMonitorChanged,
             _settings.EffectsOnSelectedMonitorOnly,
-            OnEffectsOnSelectedMonitorOnlyChanged);
+            OnEffectsOnSelectedMonitorOnlyChanged,
+            _autoStartService.IsEnabled(),
+            OnAutoStartChanged,
+            OpenCommandTerminalWindow);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
+    }
+
+    private bool OnAutoStartChanged(bool enabled)
+    {
+        if (_autoStartService.TrySetEnabled(enabled, out string? errorMessage))
+        {
+            return true;
+        }
+
+        _soundService.Play(SoundEffect.CmdError);
+        _bubbleService.Show($"Ошибка автозагрузки: {errorMessage ?? "нет доступа"}", "[SYS::ERROR]", "FAILED", 4);
+        return false;
+    }
+
+    private void OpenCommandTerminalWindow()
+    {
+        if (_activeTerminalWindow != null && _activeTerminalWindow.IsLoaded)
+        {
+            if (_activeTerminalWindow.WindowState == WindowState.Minimized)
+            {
+                _activeTerminalWindow.WindowState = WindowState.Normal;
+            }
+            _activeTerminalWindow.Activate();
+            return;
+        }
+
+        _activeTerminalWindow = new CommandTerminalWindow(ExecuteTerminalCommand, _soundService);
+        _activeTerminalWindow.Closed += (_, _) => _activeTerminalWindow = null;
+        _activeTerminalWindow.Show();
+        _activeTerminalWindow.Activate();
+    }
+
+    private bool ExecuteTerminalCommand(string rawCommand)
+    {
+        ResetIdleTimer();
+        if (_isDeparted)
+        {
+            ArriveWithLightning();
+        }
+
+        string commandToExecute = rawCommand.Trim();
+        if (_wakeWordDetector.ProcessInput(commandToExecute, out string? extracted, out _)
+            && !string.IsNullOrWhiteSpace(extracted))
+        {
+            commandToExecute = extracted;
+        }
+
+        return _commandDispatcher.Execute(commandToExecute);
     }
 
     private void OnAutoCheckUpdatesChanged(bool enabled)
@@ -547,6 +600,7 @@ public partial class MainWindow : Window
             beforeShutdown: () =>
             {
                 _activeSettingsWindow?.Close();
+                _activeTerminalWindow?.Close();
                 _trayService.Dispose();
             },
             _soundService);

@@ -40,6 +40,8 @@ public partial class SettingsWindow : Window
     private readonly Action<string?>? _onMicrophoneChanged;
     private readonly Action<string?>? _onMonitorChanged;
     private readonly Action<bool>? _onEffectsOnSelectedMonitorOnlyChanged;
+    private readonly Func<bool, bool>? _onAutoStartChanged;
+    private readonly Action? _onOpenCommandTerminal;
     private readonly SoundService? _sound;
     private readonly System.Collections.Generic.List<string?> _microphoneNames = [];
     private readonly System.Collections.Generic.List<string?> _monitorDeviceNames = [];
@@ -73,7 +75,10 @@ public partial class SettingsWindow : Window
         string? currentMonitor = null,
         Action<string?>? onMonitorChanged = null,
         bool currentEffectsOnSelectedMonitorOnly = false,
-        Action<bool>? onEffectsOnSelectedMonitorOnlyChanged = null)
+        Action<bool>? onEffectsOnSelectedMonitorOnlyChanged = null,
+        bool currentAutoStart = false,
+        Func<bool, bool>? onAutoStartChanged = null,
+        Action? onOpenCommandTerminal = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -88,6 +93,8 @@ public partial class SettingsWindow : Window
         _onMicrophoneChanged = onMicrophoneChanged;
         _onMonitorChanged = onMonitorChanged;
         _onEffectsOnSelectedMonitorOnlyChanged = onEffectsOnSelectedMonitorOnlyChanged;
+        _onAutoStartChanged = onAutoStartChanged;
+        _onOpenCommandTerminal = onOpenCommandTerminal;
         _sound = sound;
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
@@ -118,6 +125,7 @@ public partial class SettingsWindow : Window
         SoundVolumeLabel.Text = currentSoundEnabled ? $"[{volumePercent}%]" : "[MUTE]";
         DiscordRpcCheckBox.IsChecked = currentDiscordRpcEnabled;
         AutoUpdateCheckBox.IsChecked = currentAutoCheckUpdates;
+        AutoStartCheckBox.IsChecked = currentAutoStart;
         EffectsSelectedMonitorCheckBox.IsChecked = currentEffectsOnSelectedMonitorOnly;
         InitializeMicrophoneAndMonitorSelectors(currentMicrophone, currentMonitor);
 
@@ -279,6 +287,25 @@ public partial class SettingsWindow : Window
         if (!_isInitialized) return;
         _sound?.Play(SoundEffect.UiClick);
         _onAutoCheckUpdatesChanged?.Invoke(AutoUpdateCheckBox.IsChecked == true);
+    }
+
+    private void AutoStartCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        bool desired = AutoStartCheckBox.IsChecked == true;
+        if (_onAutoStartChanged != null && !_onAutoStartChanged(desired))
+        {
+            _isInitialized = false;
+            AutoStartCheckBox.IsChecked = !desired;
+            _isInitialized = true;
+        }
+    }
+
+    private void OpenTerminalButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        _onOpenCommandTerminal?.Invoke();
     }
 
     private void InitializeMicrophoneAndMonitorSelectors(string? currentMicrophone, string? currentMonitor)
