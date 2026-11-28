@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 using ProjectCapricorn.Models;
+using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn;
 
@@ -33,6 +34,11 @@ public partial class SettingsWindow : Window
     private readonly Action<ScreenGlitchLevel> _onGlitchLevelChanged;
     private readonly Action<SpeechRecognitionEngine> _onSpeechEngineChanged;
     private readonly Action<bool, double> _onSoundSettingsChanged;
+    private readonly SoundService? _sound;
+    private int _lastScaleIndex;
+    private int _lastTimeoutIndex;
+    private int _lastGlitchIndex;
+    private int _lastSoundPercent;
     private bool _isInitialized;
     private bool _isClosing;
 
@@ -47,7 +53,8 @@ public partial class SettingsWindow : Window
         Action<int> onTimeoutChanged,
         Action<ScreenGlitchLevel> onGlitchLevelChanged,
         Action<SpeechRecognitionEngine> onSpeechEngineChanged,
-        Action<bool, double> onSoundSettingsChanged)
+        Action<bool, double> onSoundSettingsChanged,
+        SoundService? sound = null)
     {
         InitializeComponent();
         _onScaleChanged = onScaleChanged;
@@ -55,6 +62,7 @@ public partial class SettingsWindow : Window
         _onGlitchLevelChanged = onGlitchLevelChanged;
         _onSpeechEngineChanged = onSpeechEngineChanged;
         _onSoundSettingsChanged = onSoundSettingsChanged;
+        _sound = sound;
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
         int scaleIndex = Array.IndexOf(AllowedScales, currentScale);
@@ -83,6 +91,10 @@ public partial class SettingsWindow : Window
         SoundVolumeSlider.Value = volumePercent;
         SoundVolumeLabel.Text = currentSoundEnabled ? $"[{volumePercent}%]" : "[MUTE]";
 
+        _lastScaleIndex = scaleIndex;
+        _lastTimeoutIndex = timeoutIndex;
+        _lastGlitchIndex = glitchIndex;
+        _lastSoundPercent = volumePercent;
         _isInitialized = true;
 
         Loaded += (_, _) => PlayGlitchOpenAnimation();
@@ -90,6 +102,7 @@ public partial class SettingsWindow : Window
 
     private void PlayGlitchOpenAnimation()
     {
+        _sound?.Play(SoundEffect.UiOpen);
         var opAnim = new DoubleAnimationUsingKeyFrames();
         opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
         opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.9, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(40))));
@@ -118,6 +131,7 @@ public partial class SettingsWindow : Window
 
     private void PlayGlitchCloseAnimation(Action onComplete)
     {
+        _sound?.Play(SoundEffect.UiClose);
         var opAnim = new DoubleAnimationUsingKeyFrames();
         opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.3, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(40))));
         opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(80))));
@@ -157,6 +171,11 @@ public partial class SettingsWindow : Window
         int index = (int)Math.Round(e.NewValue);
         if (index >= 0 && index < AllowedScales.Length)
         {
+            if (index != _lastScaleIndex)
+            {
+                _lastScaleIndex = index;
+                _sound?.Play(SoundEffect.UiTick);
+            }
             double scale = AllowedScales[index];
             ScaleLabel.Text = $"[{scale}%]";
             _onScaleChanged(scale);
@@ -169,6 +188,11 @@ public partial class SettingsWindow : Window
         int index = (int)Math.Round(e.NewValue);
         if (index >= 0 && index < AllowedTimeouts.Length)
         {
+            if (index != _lastTimeoutIndex)
+            {
+                _lastTimeoutIndex = index;
+                _sound?.Play(SoundEffect.UiTick);
+            }
             int timeout = AllowedTimeouts[index];
             TimeoutLabel.Text = $"[{timeout} сек]";
             _onTimeoutChanged(timeout);
@@ -181,6 +205,11 @@ public partial class SettingsWindow : Window
         int index = (int)Math.Round(e.NewValue);
         if (index >= 0 && index < AllowedGlitchLevels.Length)
         {
+            if (index != _lastGlitchIndex)
+            {
+                _lastGlitchIndex = index;
+                _sound?.Play(SoundEffect.UiTick);
+            }
             ScreenGlitchLevel level = AllowedGlitchLevels[index];
             GlitchLabel.Text = $"[{GlitchLevelLabels[index]}]";
             _onGlitchLevelChanged(level);
@@ -193,6 +222,7 @@ public partial class SettingsWindow : Window
         int index = SpeechEngineComboBox.SelectedIndex;
         if (index >= 0 && index < AllowedSpeechEngines.Length)
         {
+            _sound?.Play(SoundEffect.UiClick);
             _onSpeechEngineChanged(AllowedSpeechEngines[index]);
         }
     }
@@ -200,13 +230,22 @@ public partial class SettingsWindow : Window
     private void SoundEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         if (!_isInitialized) return;
+        bool enabled = SoundEnabledCheckBox.IsChecked == true;
+        if (!enabled) _sound?.Play(SoundEffect.UiClick);
         NotifySoundChanged();
+        if (enabled) _sound?.Play(SoundEffect.UiClick);
     }
 
     private void SoundVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (!_isInitialized) return;
+        int percent = (int)Math.Round(e.NewValue);
         NotifySoundChanged();
+        if (percent != _lastSoundPercent)
+        {
+            _lastSoundPercent = percent;
+            _sound?.Play(SoundEffect.UiTick);
+        }
     }
 
     private void NotifySoundChanged()
@@ -222,7 +261,15 @@ public partial class SettingsWindow : Window
         if (e.ChangedButton == MouseButton.Left) DragMove();
     }
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+    private void CloseButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        Close();
+    }
 
-    private void ExitAppButton_Click(object sender, RoutedEventArgs e) => Application.Current.Shutdown();
+    private void ExitAppButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        Application.Current.Shutdown();
+    }
 }

@@ -379,7 +379,8 @@ public partial class MainWindow : Window
             OnTimeoutChanged,
             OnGlitchLevelChanged,
             OnSpeechEngineChanged,
-            OnSoundSettingsChanged);
+            OnSoundSettingsChanged,
+            _soundService);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();

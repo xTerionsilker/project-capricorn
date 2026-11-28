@@ -8,6 +8,185 @@
         Topmost="True" FontFamily="Consolas, 'Cascadia Code', monospace"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
         RenderTransformOrigin="0.5, 0.5">
+    <Window.Resources>
+        <Style x:Key="CyberCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent">
+                            <Border x:Name="Box" Width="16" Height="16" Background="#040014"
+                                    BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center">
+                                <Rectangle x:Name="CheckMark" Width="8" Height="8" Fill="#0fff55" Visibility="Collapsed" />
+                            </Border>
+                            <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#0fff55" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="False">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#fe092b" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#f0f1f5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CyberComboBoxItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="#f0f1f5" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBorder" Background="Transparent"
+                                BorderBrush="Transparent" BorderThickness="2,0,0,0" Padding="10,6">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#184280f1" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#4280f1" />
+                                <Setter Property="Foreground" Value="#0fff55" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#0fff55" />
+                                <Setter Property="Foreground" Value="#0fff55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CyberComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="#f0f1f5" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource CyberComboBoxItemStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleButton" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Border" Background="#040014" BorderBrush="#4280f1" BorderThickness="1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="28" />
+                                                </Grid.ColumnDefinitions>
+                                                <Path x:Name="Arrow" Grid.Column="1" Data="M 0,0 L 8,0 L 4,5 Z"
+                                                      Fill="#4280f1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Border" Property="BorderBrush" Value="#0fff55" />
+                                                <Setter TargetName="Arrow" Property="Fill" Value="#0fff55" />
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Border" Property="BorderBrush" Value="#0fff55" />
+                                                <Setter TargetName="Arrow" Property="Fill" Value="#0fff55" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="ContentSite" IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              Margin="10,0,30,0" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                            <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True" Focusable="False" PopupAnimation="None">
+                                <Grid MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <Border Background="#040014" BorderBrush="#fe092b" BorderThickness="1">
+                                        <Grid>
+                                            <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
+                                            <ScrollViewer SnapsToDevicePixels="True">
+                                                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                            </ScrollViewer>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Slider">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="20" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Height="6" Background="#040014" BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center" />
+                            <Track x:Name="PART_Track" Grid.Row="0">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="4" Background="#4280f1" Margin="1,0,0,0" VerticalAlignment="Center" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Background="Transparent" Height="18" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="ThumbBorder" Width="10" Height="18" Background="#040014"
+                                                        BorderBrush="#0fff55" BorderThickness="1.5">
+                                                    <Rectangle x:Name="ThumbCore" Width="2" Height="10" Fill="#0fff55" />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="ThumbBorder" Property="BorderBrush" Value="#f0f1f5" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="ThumbBorder" Property="BorderBrush" Value="#fe092b" />
+                                                        <Setter TargetName="ThumbCore" Property="Fill" Value="#fe092b" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                            <TickBar x:Name="BottomTick" Grid.Row="1" Placement="Bottom" Height="4" Fill="#4280f1"
+                                     Margin="0,2,0,0" Visibility="Collapsed" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="TickPlacement" Value="BottomRight">
+                                <Setter TargetName="BottomTick" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <Window.RenderTransform>
         <TransformGroup>
             <ScaleTransform x:Name="WindowScale" ScaleX="1" ScaleY="1" />
@@ -96,18 +275,9 @@
                 <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8" Margin="0,0,0,8">
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="[VOICE_PROTOCOL] Распознавание речи" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
-                        <ComboBox x:Name="SpeechEngineComboBox" Height="28" Background="#040014" Foreground="#f0f1f5"
-                                  BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold" FontSize="12"
-                                  Cursor="Hand" SelectionChanged="SpeechEngineComboBox_SelectionChanged">
-                            <ComboBox.ItemContainerStyle>
-                                <Style TargetType="ComboBoxItem">
-                                    <Setter Property="Background" Value="#040014" />
-                                    <Setter Property="Foreground" Value="#f0f1f5" />
-                                    <Setter Property="BorderBrush" Value="#4280f1" />
-                                    <Setter Property="Padding" Value="8,5" />
-                                </Style>
-                            </ComboBox.ItemContainerStyle>
-                        </ComboBox>
+                        <ComboBox x:Name="SpeechEngineComboBox" Height="28" FontWeight="Bold" FontSize="12"
+                                  Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                  SelectionChanged="SpeechEngineComboBox_SelectionChanged" />
                     </StackPanel>
                 </Border>
 
@@ -116,6 +286,7 @@
                     <StackPanel VerticalAlignment="Center">
                         <DockPanel Margin="0,0,0,6">
                             <CheckBox x:Name="SoundEnabledCheckBox" Content="[AUDIO_PROTOCOL] Звуки 16-bit"
+                                      Style="{StaticResource CyberCheckBoxStyle}"
                                       Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                       Checked="SoundEnabledCheckBox_Changed" Unchecked="SoundEnabledCheckBox_Changed" />
                             <TextBlock x:Name="SoundVolumeLabel" Text="[70%]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />

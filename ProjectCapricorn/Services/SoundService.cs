@@ -13,7 +13,11 @@ public enum SoundEffect
     CmdOk,
     CmdError,
     GlitchBurst,
-    BubbleBlip
+    BubbleBlip,
+    UiOpen,
+    UiClose,
+    UiClick,
+    UiTick
 }
 
 public sealed class SoundService : IDisposable
@@ -26,7 +30,11 @@ public sealed class SoundService : IDisposable
         [SoundEffect.CmdOk] = "Assets/Sounds/cmd_ok.wav",
         [SoundEffect.CmdError] = "Assets/Sounds/cmd_error.wav",
         [SoundEffect.GlitchBurst] = "Assets/Sounds/glitch_burst.wav",
-        [SoundEffect.BubbleBlip] = "Assets/Sounds/bubble_blip.wav"
+        [SoundEffect.BubbleBlip] = "Assets/Sounds/bubble_blip.wav",
+        [SoundEffect.UiOpen] = "Assets/Sounds/ui_open.wav",
+        [SoundEffect.UiClose] = "Assets/Sounds/ui_close.wav",
+        [SoundEffect.UiClick] = "Assets/Sounds/ui_click.wav",
+        [SoundEffect.UiTick] = "Assets/Sounds/ui_tick.wav"
     };
 
     private readonly Dictionary<SoundEffect, float[]> _cachedSounds = new();

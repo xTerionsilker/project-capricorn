@@ -122,7 +122,7 @@ project-capricorn/
   Набор спрайтов персонажа (512×512, PNG, 32-bit color с альфа-каналом), встроенных в сборку как `Resource`.
 
 - **`Assets/Sounds/` (`*.wav`)**  
-  Набор 16-битных звуковых эффектов (44.1 kHz, Mono, PCM 16-bit), встроенных в сборку как `Resource` (`arrive_lightning.wav`, `depart_lightning.wav`, `wake_ping.wav`, `cmd_ok.wav`, `cmd_error.wav`, `glitch_burst.wav`, `bubble_blip.wav`).
+  Набор 16-битных звуковых эффектов (44.1 kHz, Mono, PCM 16-bit), встроенных в сборку как `Resource` (`arrive_lightning.wav`, `depart_lightning.wav`, `wake_ping.wav`, `cmd_ok.wav`, `cmd_error.wav`, `glitch_burst.wav`, `bubble_blip.wav`, `ui_open.wav`, `ui_close.wav`, `ui_click.wav`, `ui_tick.wav`).
 
 ---
 
