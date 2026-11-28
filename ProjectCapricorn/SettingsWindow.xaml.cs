@@ -348,6 +348,12 @@ public partial class SettingsWindow : Window
         _onEffectsOnSelectedMonitorOnlyChanged?.Invoke(EffectsSelectedMonitorCheckBox.IsChecked == true);
     }
 
+    private void SettingsTabControl_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_isInitialized || !ReferenceEquals(e.OriginalSource, SettingsTabControl)) return;
+        _sound?.Play(SoundEffect.UiClick);
+    }
+
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
     {
         if (_onCheckUpdatesNow == null) return;

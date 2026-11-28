@@ -18,7 +18,7 @@ public partial class App : Application
 
         if (string.IsNullOrWhiteSpace(raw))
         {
-            return "0.2.0-alpha";
+            return "0.1.0-beta";
         }
 
         int plusIndex = raw.IndexOf('+');
