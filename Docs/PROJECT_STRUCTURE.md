@@ -6,12 +6,13 @@
 
 ## 1. Общие сведения и технологический стек
 
-- **Платформа:** .NET 11 Windows (`net11.0-windows`)
+- **Платформа:** .NET 11 Windows (`net11.0-windows10.0.19041.0`, `win-x64`)
 - **UI Framework:** WPF (Windows Presentation Foundation)
 - **Язык разработки:** C# 13+
 - **Особые требования:** Обязательный запуск от имени администратора (`requireAdministrator` в UAC-манифесте)
-- **Управление зависимостями и сборкой:** .NET SDK (формат решения `.slnx`, проект в стиле SDK)
-- **Аудио и STT:** Vosk API (`Vosk` 0.3.x) + NAudio (`NAudio` 3.3.x)
+- **Управление зависимостями и сборкой:** .NET SDK (формат решения `.slnx`, проект в стиле SDK), скрипты `build.ps1` / `build.bat`
+- **Аудио и STT:** `NAudio` (3.3.x), `Vosk` (0.3.x), `Whisper.net` (1.9.x), `org.k2fsa.sherpa.onnx` (2.0.x)
+- **Интеграции и OTA:** `DiscordRichPresence` (1.6.x), GitHub Releases API (проверка и обновление с подтверждением пользователя)
 
 ---
 
@@ -20,35 +21,48 @@
 ```text
 project-capricorn/
 ├── ProjectCapricorn.slnx    # Решение .NET (XML Solution)
+├── README.md                # Описание проекта и инструкция по запуску
+├── AGENTS.md                # Правила работы и визуальный стиль
+├── build.ps1 / build.bat    # Скрипты релизной сборки и упаковки в ProjectCapricorn.zip
 ├── Docs/                    # Документация архитектуры
 │   └── PROJECT_STRUCTURE.md
-├── tests/                   # Набор автоматических тестов
+├── tests/                   # Набор автоматических тестов (xUnit)
 │   └── ProjectCapricorn.Tests/
 │       ├── ProjectCapricorn.Tests.csproj
+│       ├── CharacterVisualsTests.cs
 │       ├── SettingsTests.cs
+│       ├── SoundServiceTests.cs
+│       ├── UpdateServiceTests.cs
 │       └── WakeWordDetectorTests.cs
 └── ProjectCapricorn/        # Основной проект WPF
-    ├── ProjectCapricorn.csproj # Конфигурация сборки и зависимости (Vosk, NAudio)
+    ├── ProjectCapricorn.csproj # Конфигурация сборки, версия и зависимости
     ├── app.manifest         # UAC-манифест (requireAdministrator)
-    ├── App.xaml(.cs)        # Точка входа приложения
+    ├── App.xaml(.cs)        # Точка входа, общие ресурсы (CRT-полосы) и версия сборки
     ├── MainWindow.xaml(.cs) # Главное окно (оверлей персонажа)
-    ├── SettingsWindow.xaml(.cs) # Окно настроек размера и таймера ухода (ПКМ)
+    ├── SettingsWindow.xaml(.cs) # Окно настроек (ПКМ по персонажу или иконке в трее)
     ├── AssemblyInfo.cs      # Атрибуты сборки и темы
     ├── Views/               # Пользовательские окна и представления
-    │   ├── SpeechBubbleWindow.xaml(.cs)     # Текстовое HUD-облачко ответов
-    │   ├── LightningOverlayWindow.xaml(.cs) # Оверлей анимации красной молнии
-    │   └── ScreenGlitchOverlayWindow.xaml(.cs) # Полноэкранный click-through оверлей глитчей
-    ├── Models/              # Модели данных (AppSettings)
+    │   ├── SpeechBubbleWindow.xaml(.cs)       # Текстовое HUD-облачко ответов
+    │   ├── LightningOverlayWindow.xaml(.cs)   # Оверлей анимации красной молнии
+    │   ├── ScreenGlitchOverlayWindow.xaml(.cs)# Полноэкранный click-through оверлей глитчей
+    │   └── UpdateDialogWindow.xaml(.cs)       # Окно подтверждения и загрузки OTA-обновления
+    ├── Models/              # Модели данных (AppSettings, UpdateInfo)
     ├── Services/            # Сервисы бизнес-логики и интеграций
-    │   ├── SettingsService.cs           # Хранение настроек в AppData
-    │   ├── SoundService.cs              # Воспроизведение 16-битных звуковых эффектов (NAudio)
-    │   ├── SpeechBubbleService.cs       # Управление HUD-облачком на UI-потоке
-    │   ├── ScreenGlitchService.cs       # Управление полноэкранными глитчами и их интенсивностью
-    │   ├── SpotifyMediaService.cs       # Управление Spotify (Win32 + URI)
-    │   ├── WakeWordDetector.cs          # Детектор триггер-фраз («Капри»/«Каприкорн»)
-    │   ├── CommandDispatcher.cs         # Парсинг и диспетчеризация команд с алиасами
-    │   ├── VoskSpeechRecognitionService.cs # Локальное распознавание русской речи
-    │   └── TrayIconService.cs           # Интеграция с системным треем (Shell_NotifyIcon)
+    │   ├── SettingsService.cs                # Хранение настроек в %AppData%/ProjectCapricorn
+    │   ├── SoundService.cs                   # Воспроизведение 16-битных звуковых эффектов (NAudio)
+    │   ├── SpeechBubbleService.cs            # Управление HUD-облачком на UI-потоке
+    │   ├── ScreenGlitchService.cs            # Управление полноэкранными глитчами и их интенсивностью
+    │   ├── SpotifyMediaService.cs            # Управление Spotify (Win32 + URI)
+    │   ├── DiscordRichPresenceService.cs     # Интеграция с Discord Rich Presence
+    │   ├── WakeWordDetector.cs               # Детектор триггер-фраз («Капри»/«Каприкорн»)
+    │   ├── CommandDispatcher.cs              # Парсинг и диспетчеризация команд с алиасами
+    │   ├── ISpeechRecognitionService.cs      # Общий интерфейс движков распознавания речи
+    │   ├── ModelDownloadHelper.cs            # Загрузка и распаковка моделей STT
+    │   ├── VoskSpeechRecognitionService.cs   # Распознавание речи через Vosk
+    │   ├── WhisperSpeechRecognitionService.cs# Распознавание речи через Whisper.net
+    │   ├── SherpaSpeechRecognitionService.cs # Распознавание речи через Sherpa-ONNX
+    │   ├── TrayIconService.cs                # Интеграция с системным треем (Shell_NotifyIcon)
+    │   └── UpdateService.cs                  # Проверка релизов GitHub, загрузка и перезапуск
     ├── Resources/           # Системные ресурсы (app.ico)
     └── Assets/
         ├── Sprites/         # Графика и спрайты персонажа
@@ -60,9 +74,9 @@ project-capricorn/
 
 - **`ProjectCapricorn.csproj`**  
   Основной файл проекта .NET:
-  - Нацелен на `net11.0-windows` с включенным `<UseWPF>true</UseWPF>`.
+  - Нацелен на `net11.0-windows10.0.19041.0` (`win-x64`) с включенным `<UseWPF>true</UseWPF>` и версией сборки `<Version>`.
   - Регистрирует манифест с правами администратора и иконку приложения.
-  - Подключает NuGet-пакеты `Vosk` (оффлайн-модель речи) и `NAudio` (захват микрофона).
+  - Подключает NuGet-пакеты `NAudio`, `Vosk`, `Whisper.net`, `Whisper.net.Runtime`, `org.k2fsa.sherpa.onnx` и `DiscordRichPresence`.
 
 - **`MainWindow.xaml` / `MainWindow.xaml.cs`**  
   Главное окно приложения: прозрачный оверлей со спрайтом персонажа (`Topmost="True"`), перемещаемый по ЛКМ и открывающий окно настроек по ПКМ. Координирует службы распознавания речи, позиционирования облачка и выполнения команд.
@@ -84,7 +98,18 @@ project-capricorn/
   - Обрабатывает ЛКМ (мгновенный призыв/отзыв Капри) и ПКМ (открытие окна настроек `SettingsWindow` по центру экрана).
 
 - **`SettingsWindow.xaml` / `SettingsWindow.xaml.cs`**  
-  Окно конфигурации со скошенным корпусом и CRT-полосами: слайдер дискретного масштабирования (25% - 250%) и выбор таймера бездействия для ухода (3, 5, 10 секунд).
+  Окно конфигурации со скошенным корпусом и CRT-полосами: слайдер масштаба (25% – 250%), таймер бездействия (3, 5, 10 сек), уровень глитчей экрана, выбор движка распознавания речи (`VOSK` / `WHISPER` / `SHERPA`), управление 16-битным звуком, переключатель Discord Rich Presence и блок OTA-обновлений (`[OTA_PROTOCOL]`).
+
+- **`Views/UpdateDialogWindow.xaml` / `Views/UpdateDialogWindow.xaml.cs`**  
+  HUD-окно подтверждения обновления: отображает текущую и новую версию, changelog релиза, размер архива, прогресс загрузки и кнопки `[ОБНОВИТЬ]`, `[ПОЗЖЕ]`, `[ПРОПУСТИТЬ]`.
+
+- **`Services/UpdateService.cs`**  
+  Служба OTA-обновлений через GitHub Releases API:
+  - Проверяет теги (SemVer с поддержкой `Pre-release`) и ассет `ProjectCapricorn.zip`.
+  - Скачивает обновление только после подтверждения пользователя в `%TEMP%\ProjectCapricornUpdate\`, распаковывает и запускает скрытый PowerShell-скрипт замены файлов после завершения процесса.
+
+- **`Services/DiscordRichPresenceService.cs`**  
+  Интеграция с Discord Rich Presence: отображает текущий трек Spotify или статус ожидания и выбранную STT-модель.
 
 - **`Services/SpeechBubbleService.cs`**  
   Фасад взаимодействия с HUD-облачком, инкапсулирующий вызовы через WPF `Dispatcher`.
@@ -106,11 +131,12 @@ project-capricorn/
   - Управление воспроизведением через адресные сообщения `WM_APPCOMMAND` окну Spotify с резервным вызовом `keybd_event` (Win32).
   - Поиск и запуск композиций через протокол Windows Shell `spotify:search:`.
 
-- **`Services/VoskSpeechRecognitionService.cs`**  
-  Низкоуровневый движок распознавания русской речи:
-  - Потоковый захват звука с микрофона через `NAudio.Wave.WaveIn` (16 кГц / 16 бит / Моно).
-  - Обработка через `Vosk.VoskRecognizer`.
-  - Автоматическая загрузка компактной русской модели `vosk-model-small-ru-0.22` (~45 МБ) при первом запуске в `%AppData%/ProjectCapricorn/models/`.
+- **`Services/ISpeechRecognitionService.cs` и движки STT (`Vosk`, `Whisper`, `Sherpa`)**  
+  Локальное распознавание речи с потоковым захватом микрофона через `NAudio` (16 кГц / 16 бит / Моно):
+  - `VoskSpeechRecognitionService.cs` — движок на базе `Vosk.VoskRecognizer` (модель `vosk-model-small-ru-0.22`).
+  - `WhisperSpeechRecognitionService.cs` — движок на базе `Whisper.net`.
+  - `SherpaSpeechRecognitionService.cs` — движок на базе `org.k2fsa.sherpa.onnx`.
+  - `ModelDownloadHelper.cs` — загрузка и распаковка моделей речи в `%AppData%/ProjectCapricorn/models/`.
 
 ---
 ## 4. Ресурсы и Ассеты
@@ -137,4 +163,7 @@ dotnet test
 
 # Запуск приложения (потребует подтверждения прав администратора UAC)
 dotnet run --project ProjectCapricorn
+
+# Релизная публикация и упаковка в ProjectCapricorn.zip
+.\build.ps1
 ```
