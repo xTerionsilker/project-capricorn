@@ -14,9 +14,11 @@
         SizeToContent="WidthAndHeight"
         WindowStartupLocation="CenterScreen"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
+        MouseLeftButtonUp="Window_MouseLeftButtonUp"
         MouseRightButtonUp="Window_MouseRightButtonUp"
         MouseMove="Window_MouseMove"
-        MouseEnter="Window_MouseEnter">
+        MouseEnter="Window_MouseEnter"
+        LostMouseCapture="Window_LostMouseCapture">
     <Grid Margin="40">
         <Grid x:Name="CharacterContainer"
               Width="256" Height="256"

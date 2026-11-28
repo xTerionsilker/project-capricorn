@@ -11,6 +11,7 @@
         RenderTransformOrigin="0.5, 0.5">
     <Window.Resources>
         <Style x:Key="CyberCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -35,6 +36,7 @@
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Box" Property="BorderBrush" Value="#f0f1f5" />
+                                <Setter Property="Foreground" Value="#f0f1f5" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -70,6 +72,7 @@
             </Setter>
         </Style>
         <Style x:Key="CyberComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Foreground" Value="#f0f1f5" />
             <Setter Property="ItemContainerStyle" Value="{StaticResource CyberComboBoxItemStyle}" />
             <Setter Property="Template">
@@ -99,6 +102,10 @@
                                                 <Setter TargetName="Border" Property="BorderBrush" Value="#0fff55" />
                                                 <Setter TargetName="Arrow" Property="Fill" Value="#0fff55" />
                                             </Trigger>
+                                            <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=ComboBox}}" Value="True">
+                                                <Setter TargetName="Border" Property="BorderBrush" Value="#f0f1f5" />
+                                                <Setter TargetName="Arrow" Property="Fill" Value="#f0f1f5" />
+                                            </DataTrigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </ToggleButton.Template>
@@ -126,6 +133,7 @@
             </Setter>
         </Style>
         <Style TargetType="Slider">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
@@ -170,6 +178,10 @@
                                                         <Setter TargetName="ThumbBorder" Property="BorderBrush" Value="#fe092b" />
                                                         <Setter TargetName="ThumbCore" Property="Fill" Value="#fe092b" />
                                                     </Trigger>
+                                                    <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=Slider}}" Value="True">
+                                                        <Setter TargetName="ThumbBorder" Property="BorderBrush" Value="#f0f1f5" />
+                                                        <Setter TargetName="ThumbCore" Property="Fill" Value="#f0f1f5" />
+                                                    </DataTrigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
                                         </Thumb.Template>
@@ -189,6 +201,7 @@
             </Setter>
         </Style>
         <Style x:Key="CyberTabItemStyle" TargetType="TabItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Foreground" Value="#4280f1" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FontSize" Value="12" />
@@ -216,6 +229,38 @@
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="TabBorder" Property="BorderBrush" Value="#f0f1f5" />
+                                <Setter TargetName="TabBorder" Property="Background" Value="#184280f1" />
+                                <Setter TargetName="Indicator" Property="Fill" Value="#f0f1f5" />
+                                <Setter Property="Foreground" Value="#f0f1f5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#184280f1" />
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f0f1f5" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#184280f1" />
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f0f1f5" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#280fff55" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -426,7 +471,7 @@
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="0" Content="[SYNC] Готово" Height="32" Background="#040014" Foreground="#0fff55"
                         BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="CloseButton_Click" />
-                <Button Grid.Column="2" Content="[EXIT] Выход" Height="32" Background="#040014" Foreground="#fe092b"
+                <Button x:Name="ExitButton" Grid.Column="2" Content="[EXIT] Выход" Height="32" Background="#040014" Foreground="#fe092b"
                         BorderBrush="#fe092b" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="ExitAppButton_Click" />
             </Grid>
         </Grid>

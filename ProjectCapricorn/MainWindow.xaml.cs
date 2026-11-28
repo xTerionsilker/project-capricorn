@@ -52,6 +52,8 @@ public partial class MainWindow : Window
     private bool _isAnimating;
     private bool _isShuttingDown;
     private bool _allowImmediateClose;
+    private bool _isDragging;
+    private Point _dragAnchor;
     private readonly Random _rand = new();
 
     public static readonly SolidColorBrush[] PaletteBrushes =
@@ -965,11 +967,30 @@ public partial class MainWindow : Window
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         ResetIdleTimer();
-        if (e.ChangedButton == MouseButton.Left)
+        if (e.ChangedButton == MouseButton.Left && !_isAnimating)
         {
-            DragMove();
-            UpdateBubblePosition();
+            _isDragging = true;
+            _dragAnchor = e.GetPosition(this);
+            CaptureMouse();
         }
+    }
+
+    private void Window_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        EndDrag();
+    }
+
+    private void Window_LostMouseCapture(object sender, MouseEventArgs e)
+    {
+        EndDrag();
+    }
+
+    private void EndDrag()
+    {
+        if (!_isDragging) return;
+        _isDragging = false;
+        if (IsMouseCaptured) ReleaseMouseCapture();
+        UpdateBubblePosition();
     }
 
     private void Window_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
@@ -981,6 +1002,13 @@ public partial class MainWindow : Window
     private void Window_MouseMove(object sender, MouseEventArgs e)
     {
         ResetIdleTimer();
+        if (_isDragging && e.LeftButton == MouseButtonState.Pressed)
+        {
+            Point current = e.GetPosition(this);
+            Left += current.X - _dragAnchor.X;
+            Top += current.Y - _dragAnchor.Y;
+            UpdateBubblePosition();
+        }
     }
 
     private void Window_MouseEnter(object sender, MouseEventArgs e)

@@ -509,9 +509,22 @@ public partial class SettingsWindow : Window
             _sound?.Play(SoundEffect.UiTick);
             e.Handled = true;
         }
+        else if (e.Key == Key.Right && focused is System.Windows.Controls.Button)
+        {
+            (focused as UIElement)?.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+            _sound?.Play(SoundEffect.UiTick);
+            e.Handled = true;
+        }
         else if (e.Key == Key.Left && focused is not System.Windows.Controls.Slider)
         {
-            (SettingsTabControl.SelectedItem as UIElement)?.Focus();
+            if (focused is System.Windows.Controls.Button btn && ReferenceEquals(btn.Name, "ExitButton"))
+            {
+                (focused as UIElement)?.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous));
+            }
+            else
+            {
+                (SettingsTabControl.SelectedItem as UIElement)?.Focus();
+            }
             _sound?.Play(SoundEffect.UiTick);
             e.Handled = true;
         }
