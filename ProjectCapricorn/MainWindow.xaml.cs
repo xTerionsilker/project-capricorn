@@ -407,7 +407,7 @@ public partial class MainWindow : Window
     {
         _isAnimating = true;
         SplitAura(spreadMultiplier: 2.4, opacity: 0.75);
-        _soundService.Play(SoundEffect.GlitchBurst);
+        _soundService.Play(SoundEffect.StartupBoot);
 
         var scaleX = new DoubleAnimationUsingKeyFrames();
         scaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.35, KeyTime.FromTimeSpan(TimeSpan.Zero)));
@@ -705,7 +705,7 @@ public partial class MainWindow : Window
         }
 
         SplitAura(spreadMultiplier: 3.0, opacity: 0.85);
-        _soundService.Play(SoundEffect.GlitchBurst);
+        _soundService.Play(SoundEffect.ShutdownPowerOff);
 
         var scaleX = new DoubleAnimationUsingKeyFrames();
         scaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.45, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(85))));

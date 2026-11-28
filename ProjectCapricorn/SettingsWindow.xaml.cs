@@ -404,7 +404,7 @@ public partial class SettingsWindow : Window
     private void SettingsTabControl_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (!_isInitialized || !ReferenceEquals(e.OriginalSource, SettingsTabControl)) return;
-        _sound?.Play(SoundEffect.UiClick);
+        _sound?.Play(SoundEffect.TabSwitch);
     }
 
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)

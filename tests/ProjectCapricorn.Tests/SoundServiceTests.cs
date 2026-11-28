@@ -59,4 +59,18 @@ public class SoundServiceTests
         Assert.True(at20 < at50 && at50 < at100);
         Assert.Equal(1f, at100, precision: 4);
     }
+
+    [Fact]
+    public void PickVariantIndex_ReturnsZeroForSingleOrEmptyAndValidIndexForMultiple()
+    {
+        Assert.Equal(0, SoundService.PickVariantIndex(0));
+        Assert.Equal(0, SoundService.PickVariantIndex(1));
+
+        var rng = new Random(123);
+        for (int i = 0; i < 20; i++)
+        {
+            int idx = SoundService.PickVariantIndex(3, rng);
+            Assert.InRange(idx, 0, 2);
+        }
+    }
 }
