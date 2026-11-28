@@ -24,4 +24,5 @@ public class AppSettings
     public SpeechRecognitionEngine SpeechEngine { get; set; } = SpeechRecognitionEngine.Vosk;
     public bool SoundEnabled { get; set; } = true;
     public double SoundVolume { get; set; } = 0.7;
+    public bool DiscordRpcEnabled { get; set; } = true;
 }

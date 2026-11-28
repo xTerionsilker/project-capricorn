@@ -1,4 +1,5 @@
 using ProjectCapricorn.Models;
+using ProjectCapricorn.Services;
 using Xunit;
 
 namespace ProjectCapricorn.Tests;
@@ -61,5 +62,44 @@ public class SettingsTests
         ];
         Assert.Equal(expected, SettingsWindow.AllowedSpeechEngines);
         Assert.Equal(["VOSK", "WHISPER", "SHERPA"], SettingsWindow.SpeechEngineLabels);
+    }
+
+    [Fact]
+    public void AppSettings_DefaultDiscordRpcEnabled_IsTrue()
+    {
+        var settings = new AppSettings();
+        Assert.True(settings.DiscordRpcEnabled);
+    }
+
+    [Fact]
+    public void DiscordRichPresenceService_BuildDetails_FormatsPlayingPausedAndIdle()
+    {
+        Assert.Equal("[IDLE] Ожидание команд", DiscordRichPresenceService.BuildDetails(null));
+
+        var playing = new SpotifyTrackInfo("Daft Punk", "Veridis Quo", true, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(5));
+        Assert.Equal("♫ Daft Punk — Veridis Quo", DiscordRichPresenceService.BuildDetails(playing));
+
+        var paused = playing with { IsPlaying = false };
+        Assert.Equal("⏸ Daft Punk — Veridis Quo", DiscordRichPresenceService.BuildDetails(paused));
+    }
+
+    [Fact]
+    public void DiscordRichPresenceService_BuildDetails_TruncatesLongTrack()
+    {
+        string longTitle = new('A', 150);
+        var track = new SpotifyTrackInfo("Artist", longTitle, true, TimeSpan.Zero, TimeSpan.Zero);
+        string details = DiscordRichPresenceService.BuildDetails(track);
+
+        Assert.Equal(128, details.Length);
+        Assert.EndsWith("…", details);
+    }
+
+    [Theory]
+    [InlineData(SpeechRecognitionEngine.Vosk, "Модель STT: VOSK")]
+    [InlineData(SpeechRecognitionEngine.Whisper, "Модель STT: WHISPER")]
+    [InlineData(SpeechRecognitionEngine.Sherpa, "Модель STT: SHERPA")]
+    public void DiscordRichPresenceService_BuildState_FormatsEngine(SpeechRecognitionEngine engine, string expected)
+    {
+        Assert.Equal(expected, DiscordRichPresenceService.BuildState(engine));
     }
 }

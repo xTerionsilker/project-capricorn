@@ -1,7 +1,7 @@
 <Window x:Class="ProjectCapricorn.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Настройки" Width="400" Height="560"
+        Title="Настройки" Width="400" Height="610"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent"
@@ -196,17 +196,17 @@
 
     <Grid>
         <!-- Срезанный корпус окна (Chamfer) -->
-        <Path Data="M 16,0 L 400,0 L 400,544 L 384,560 L 0,560 L 0,16 Z"
+        <Path Data="M 16,0 L 400,0 L 400,594 L 384,610 L 0,610 L 0,16 Z"
               Fill="#040014" Stroke="#fe092b" StrokeThickness="1" />
 
         <!-- CRT-полосы за текстом и контролами -->
-        <Path Data="M 16,0 L 400,0 L 400,544 L 384,560 L 0,560 L 0,16 Z"
+        <Path Data="M 16,0 L 400,0 L 400,594 L 384,610 L 0,610 L 0,16 Z"
               Fill="{StaticResource CrtScanlinesBrush}"
               IsHitTestVisible="False" />
 
         <!-- Технологичные неоново-зеленые скобы на срезах -->
         <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" />
-        <Path Data="M 372,560 L 384,560 L 400,544 L 400,532" Stroke="#0fff55" StrokeThickness="2" />
+        <Path Data="M 372,610 L 384,610 L 400,594 L 400,582" Stroke="#0fff55" StrokeThickness="2" />
 
         <!-- Содержимое окна -->
         <Grid Margin="18,14,18,14">
@@ -283,7 +283,7 @@
                 </Border>
 
                 <!-- Блок звука -->
-                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8">
+                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8" Margin="0,0,0,8">
                     <StackPanel VerticalAlignment="Center">
                         <DockPanel Margin="0,0,0,6">
                             <CheckBox x:Name="SoundEnabledCheckBox" Content="[AUDIO_PROTOCOL] Звуки 16-bit"
@@ -296,6 +296,14 @@
                                 IsSnapToTickEnabled="True" TickPlacement="BottomRight"
                                 ValueChanged="SoundVolumeSlider_ValueChanged" Cursor="Hand" />
                     </StackPanel>
+                </Border>
+
+                <!-- Блок интеграции Discord -->
+                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8">
+                    <CheckBox x:Name="DiscordRpcCheckBox" Content="[DISCORD_PROTOCOL] Discord Rich Presence"
+                              Style="{StaticResource CyberCheckBoxStyle}"
+                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                              Checked="DiscordRpcCheckBox_Changed" Unchecked="DiscordRpcCheckBox_Changed" />
                 </Border>
             </StackPanel>
 

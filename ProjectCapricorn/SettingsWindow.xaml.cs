@@ -34,6 +34,7 @@ public partial class SettingsWindow : Window
     private readonly Action<ScreenGlitchLevel> _onGlitchLevelChanged;
     private readonly Action<SpeechRecognitionEngine> _onSpeechEngineChanged;
     private readonly Action<bool, double> _onSoundSettingsChanged;
+    private readonly Action<bool> _onDiscordRpcChanged;
     private readonly SoundService? _sound;
     private int _lastScaleIndex;
     private int _lastTimeoutIndex;
@@ -49,11 +50,13 @@ public partial class SettingsWindow : Window
         SpeechRecognitionEngine currentSpeechEngine,
         bool currentSoundEnabled,
         double currentSoundVolume,
+        bool currentDiscordRpcEnabled,
         Action<double> onScaleChanged,
         Action<int> onTimeoutChanged,
         Action<ScreenGlitchLevel> onGlitchLevelChanged,
         Action<SpeechRecognitionEngine> onSpeechEngineChanged,
         Action<bool, double> onSoundSettingsChanged,
+        Action<bool> onDiscordRpcChanged,
         SoundService? sound = null)
     {
         InitializeComponent();
@@ -63,6 +66,7 @@ public partial class SettingsWindow : Window
         _onGlitchLevelChanged = onGlitchLevelChanged;
         _onSpeechEngineChanged = onSpeechEngineChanged;
         _onSoundSettingsChanged = onSoundSettingsChanged;
+        _onDiscordRpcChanged = onDiscordRpcChanged;
         _sound = sound;
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
@@ -91,6 +95,7 @@ public partial class SettingsWindow : Window
         int volumePercent = (int)Math.Round(Math.Clamp(currentSoundVolume, 0.0, 1.0) * 100);
         SoundVolumeSlider.Value = volumePercent;
         SoundVolumeLabel.Text = currentSoundEnabled ? $"[{volumePercent}%]" : "[MUTE]";
+        DiscordRpcCheckBox.IsChecked = currentDiscordRpcEnabled;
 
         _lastScaleIndex = scaleIndex;
         _lastTimeoutIndex = timeoutIndex;
@@ -236,6 +241,13 @@ public partial class SettingsWindow : Window
         if (!enabled) _sound?.Play(SoundEffect.UiClick);
         NotifySoundChanged();
         if (enabled) _sound?.Play(SoundEffect.UiClick);
+    }
+
+    private void DiscordRpcCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onDiscordRpcChanged(DiscordRpcCheckBox.IsChecked == true);
     }
 
     private void SoundVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

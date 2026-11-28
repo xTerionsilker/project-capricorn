@@ -29,9 +29,12 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _speechCts;
     private readonly TrayIconService _trayService = new();
     private readonly ScreenGlitchService _screenGlitchService = new();
+    private readonly DiscordRichPresenceService _discordRpcService = new();
 
     private readonly DispatcherTimer _idleTimer = new();
     private readonly DispatcherTimer _glitchTimer = new();
+    private readonly DispatcherTimer _discordRpcTimer = new();
+    private bool _isDiscordRpcUpdateInFlight;
     private int _idleSecondsPassed;
     private int _glitchTicks;
     private bool _isDeparted;
@@ -115,6 +118,15 @@ public partial class MainWindow : Window
         _glitchTimer.Start();
 
         _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
+
+        _discordRpcTimer.Interval = TimeSpan.FromSeconds(2);
+        _discordRpcTimer.Tick += (_, _) => _ = RefreshDiscordPresenceAsync();
+        _discordRpcService.SetEnabled(_settings.DiscordRpcEnabled);
+        if (_settings.DiscordRpcEnabled)
+        {
+            _discordRpcTimer.Start();
+            _ = RefreshDiscordPresenceAsync();
+        }
 
         JitterAura();
 
@@ -378,11 +390,13 @@ public partial class MainWindow : Window
             _settings.SpeechEngine,
             _settings.SoundEnabled,
             _settings.SoundVolume,
+            _settings.DiscordRpcEnabled,
             OnScaleChanged,
             OnTimeoutChanged,
             OnGlitchLevelChanged,
             OnSpeechEngineChanged,
             OnSoundSettingsChanged,
+            OnDiscordRpcChanged,
             _soundService);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
@@ -401,6 +415,8 @@ public partial class MainWindow : Window
     {
         _idleTimer.Stop();
         _glitchTimer.Stop();
+        _discordRpcTimer.Stop();
+        _discordRpcService.Dispose();
         _screenGlitchService.Dispose();
         _trayService.Dispose();
         _soundService.Dispose();
@@ -494,6 +510,7 @@ public partial class MainWindow : Window
         _settings.SpeechEngine = engine;
         _settingsService.Save(_settings);
         StartSpeechRecognition(engine);
+        _ = RefreshDiscordPresenceAsync();
     }
 
     private void OnSoundSettingsChanged(bool enabled, double volume)
@@ -503,6 +520,38 @@ public partial class MainWindow : Window
         _soundService.IsEnabled = enabled;
         _soundService.Volume = volume;
         _settingsService.Save(_settings);
+    }
+
+    private void OnDiscordRpcChanged(bool enabled)
+    {
+        _settings.DiscordRpcEnabled = enabled;
+        _settingsService.Save(_settings);
+        _discordRpcService.SetEnabled(enabled);
+
+        if (enabled)
+        {
+            _discordRpcTimer.Start();
+            _ = RefreshDiscordPresenceAsync();
+        }
+        else
+        {
+            _discordRpcTimer.Stop();
+        }
+    }
+
+    private async Task RefreshDiscordPresenceAsync()
+    {
+        if (_isDiscordRpcUpdateInFlight || !_settings.DiscordRpcEnabled) return;
+        _isDiscordRpcUpdateInFlight = true;
+        try
+        {
+            SpotifyTrackInfo? track = await _spotifyService.GetCurrentTrackAsync();
+            _discordRpcService.UpdatePresence(track, _settings.SpeechEngine);
+        }
+        finally
+        {
+            _isDiscordRpcUpdateInFlight = false;
+        }
     }
 
     private void OnSpeechStatusReported(string msg, string status)

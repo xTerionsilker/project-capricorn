@@ -1,10 +1,19 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Windows.Media.Control;
 
 namespace ProjectCapricorn.Services;
 
+public sealed record SpotifyTrackInfo(
+    string Artist,
+    string Title,
+    bool IsPlaying,
+    TimeSpan Position,
+    TimeSpan Duration);
+
 public class SpotifyMediaService
 {
+    private GlobalSystemMediaTransportControlsSessionManager? _sessionManager;
     private const int WmAppCommand = 0x0319;
     private const int AppCommandMediaNextTrack = 11;
     private const int AppCommandMediaPreviousTrack = 12;
@@ -93,5 +102,74 @@ public class SpotifyMediaService
         {
             return false;
         }
+    }
+
+    public async Task<SpotifyTrackInfo?> GetCurrentTrackAsync()
+    {
+        try
+        {
+            _sessionManager ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+            var session = _sessionManager.GetSessions()
+                .FirstOrDefault(s => s.SourceAppUserModelId.Contains("Spotify", StringComparison.OrdinalIgnoreCase));
+
+            if (session != null)
+            {
+                var playback = session.GetPlaybackInfo();
+                bool isPlaying = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                var media = await session.TryGetMediaPropertiesAsync();
+                string title = media?.Title?.Trim() ?? string.Empty;
+                string artist = media?.Artist?.Trim() ?? string.Empty;
+
+                if (!string.IsNullOrWhiteSpace(title))
+                {
+                    var timeline = session.GetTimelineProperties();
+                    TimeSpan duration = timeline.EndTime > timeline.StartTime
+                        ? timeline.EndTime - timeline.StartTime
+                        : TimeSpan.Zero;
+                    TimeSpan position = timeline.Position > timeline.StartTime
+                        ? timeline.Position - timeline.StartTime
+                        : TimeSpan.Zero;
+
+                    if (isPlaying && timeline.LastUpdatedTime != DateTimeOffset.MinValue)
+                    {
+                        position += DateTimeOffset.UtcNow - timeline.LastUpdatedTime;
+                    }
+
+                    if (duration > TimeSpan.Zero)
+                    {
+                        if (position < TimeSpan.Zero) position = TimeSpan.Zero;
+                        if (position > duration) position = duration;
+                    }
+
+                    return new SpotifyTrackInfo(artist, title, isPlaying, position, duration);
+                }
+            }
+        }
+        catch
+        {
+            // Fallback на заголовок окна при сбое WinRT SMTC
+        }
+
+        return GetTrackFromWindowTitle();
+    }
+
+    private SpotifyTrackInfo? GetTrackFromWindowTitle()
+    {
+        foreach (var proc in Process.GetProcessesByName("Spotify"))
+        {
+            string title = proc.MainWindowTitle?.Trim() ?? string.Empty;
+            int separatorIndex = title.IndexOf(" - ", StringComparison.Ordinal);
+            if (separatorIndex > 0)
+            {
+                string artist = title[..separatorIndex].Trim();
+                string track = title[(separatorIndex + 3)..].Trim();
+                if (!string.IsNullOrWhiteSpace(track))
+                {
+                    return new SpotifyTrackInfo(artist, track, true, TimeSpan.Zero, TimeSpan.Zero);
+                }
+            }
+        }
+
+        return null;
     }
 }
