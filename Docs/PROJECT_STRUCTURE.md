@@ -30,7 +30,9 @@ project-capricorn/
 │   └── ProjectCapricorn.Tests/
 │       ├── ProjectCapricorn.Tests.csproj
 │       ├── AudioAndDisplayTests.cs
+│       ├── AutoStartServiceTests.cs
 │       ├── CharacterVisualsTests.cs
+│       ├── CommandDispatcherTests.cs
 │       ├── SettingsTests.cs
 │       ├── SoundServiceTests.cs
 │       ├── UpdateServiceTests.cs
@@ -46,10 +48,12 @@ project-capricorn/
     │   ├── SpeechBubbleWindow.xaml(.cs)       # Текстовое HUD-облачко ответов
     │   ├── LightningOverlayWindow.xaml(.cs)   # Оверлей анимации красной молнии
     │   ├── ScreenGlitchOverlayWindow.xaml(.cs)# Полноэкранный click-through оверлей глитчей
+    │   ├── CommandTerminalWindow.xaml(.cs)    # Терминал текстового ввода команд
     │   └── UpdateDialogWindow.xaml(.cs)       # Окно подтверждения и загрузки OTA-обновления
     ├── Models/              # Модели данных (AppSettings, UpdateInfo)
     ├── Services/            # Сервисы бизнес-логики и интеграций
     │   ├── AudioDeviceHelper.cs              # Список и выбор микрофонов (NAudio WaveIn)
+    │   ├── AutoStartService.cs               # Автозагрузка Windows через реестр (HKCU\...\Run)
     │   ├── DisplayMonitorHelper.cs           # Перечисление мониторов и DPI-границ (Win32)
     │   ├── SettingsService.cs                # Хранение настроек в %AppData%/ProjectCapricorn
     │   ├── SoundService.cs                   # Воспроизведение 16-битных звуковых эффектов (NAudio)
@@ -101,7 +105,13 @@ project-capricorn/
   - Обрабатывает ЛКМ (мгновенный призыв/отзыв Капри) и ПКМ (открытие окна настроек `SettingsWindow` по центру экрана).
 
 - **`SettingsWindow.xaml` / `SettingsWindow.xaml.cs`**  
-  Окно конфигурации со скошенным корпусом, CRT-полосами и прокруткой: масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), уровень глитчей экрана, выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`) и микрофона, звук 16-bit, Discord Rich Presence, блок OTA-обновлений (`[OTA_PROTOCOL]`), а также выбор монитора Капри и ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`).
+  Окно конфигурации с 4 вкладками (`[01] КАПРИ`, `[02] ЭКРАН`, `[03] ГОЛОС И ЗВУК`, `[04] СИСТЕМА`), скошенным корпусом и CRT-полосами: масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), уровень глитчей экрана, выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`) и микрофона, звук 16-bit, Discord Rich Presence, выбор монитора Капри и ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`), блок OTA-обновлений (`[OTA_PROTOCOL]`), автозагрузка Windows через реестр (`[STARTUP_PROTOCOL]`) и кнопка открытия текстового терминала (`[TERMINAL_PROTOCOL]`).
+
+- **`Views/CommandTerminalWindow.xaml` / `Views/CommandTerminalWindow.xaml.cs`**  
+  HUD-окно текстового терминала для ввода команд без микрофона: поддерживает лог вывода, команды справки `help`/`?` и очистки `clear`/`cls`, а также маршрутизацию команд в `CommandDispatcher`.
+
+- **`Services/AutoStartService.cs`**  
+  Служба управления автозапуском приложения через реестр Windows (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
 
 - **`Views/UpdateDialogWindow.xaml` / `Views/UpdateDialogWindow.xaml.cs`**  
   HUD-окно подтверждения обновления: отображает текущую и новую версию, changelog релиза, размер архива, прогресс загрузки и кнопки `[ОБНОВИТЬ]`, `[ПОЗЖЕ]`, `[ПРОПУСТИТЬ]`.
@@ -124,9 +134,10 @@ project-capricorn/
   - Защищает от ложных срабатываний при фоновых разговорах.
 
 - **`Services/CommandDispatcher.cs`**  
-  Маршрутизатор голосовых команд:
+  Маршрутизатор голосовых и текстовых команд:
   - Сопоставляет фразы со словарями синонимов и псевдонимов (Пауза, Играй, Следующий, Предыдущий).
-  - Выделяет поисковые запросы для команды *«Найди трек {запрос}»*.
+  - Выделяет поисковые запросы для команды *«Гугл {запрос}»* (с псевдонимами `загугли`, `погугли`, `найди в гугле`, `google` и др.) и открывает браузер по умолчанию.
+  - Выделяет поисковые запросы для команды *«Найди трек {запрос}»* (Spotify).
   - Транслирует статус выполнения в текстовое облачко.
 
 - **`Services/SpotifyMediaService.cs`**  
