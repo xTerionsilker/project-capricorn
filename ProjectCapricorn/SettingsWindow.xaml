@@ -7,6 +7,7 @@
         AllowsTransparency="True" Background="Transparent"
         Topmost="True" FontFamily="Consolas, 'Cascadia Code', monospace"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
+        PreviewKeyDown="Window_PreviewKeyDown"
         RenderTransformOrigin="0.5, 0.5">
     <Window.Resources>
         <Style x:Key="CyberCheckBoxStyle" TargetType="CheckBox">
@@ -30,6 +31,9 @@
                                 <Setter TargetName="Box" Property="BorderBrush" Value="#fe092b" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#f0f1f5" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Box" Property="BorderBrush" Value="#f0f1f5" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -210,6 +214,9 @@
                                 <Setter TargetName="TabBorder" Property="BorderBrush" Value="#f0f1f5" />
                                 <Setter Property="Foreground" Value="#f0f1f5" />
                             </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#f0f1f5" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -386,7 +393,7 @@
                                       Checked="AutoStartCheckBox_Changed" Unchecked="AutoStartCheckBox_Changed" />
                         </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,0,0,10">
                             <DockPanel LastChildFill="False">
                                 <TextBlock Text="[TERMINAL_PROTOCOL] Текстовый ввод команд" Foreground="#0fff55"
                                            FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
@@ -394,6 +401,17 @@
                                         Padding="10,4" Background="#040014" Foreground="#4280f1"
                                         BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
                                         Cursor="Hand" Click="OpenTerminalButton_Click" />
+                            </DockPanel>
+                        </Border>
+
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10">
+                            <DockPanel LastChildFill="False">
+                                <TextBlock Text="[TRELLO_PROTOCOL] Доска задач проекта" Foreground="#0fff55"
+                                           FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                <Button x:Name="OpenTrelloBtn" Content="[ОТКРЫТЬ TRELLO]" DockPanel.Dock="Right"
+                                        Padding="10,4" Background="#040014" Foreground="#4280f1"
+                                        BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                        Cursor="Hand" Click="OpenTrelloButton_Click" />
                             </DockPanel>
                         </Border>
                     </StackPanel>

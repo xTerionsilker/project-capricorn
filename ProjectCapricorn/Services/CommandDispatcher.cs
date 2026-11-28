@@ -8,6 +8,7 @@ public class CommandDispatcher
     private readonly SpeechBubbleService _bubble;
     private readonly SoundService? _sound;
     private readonly Action<string> _openUrl;
+    private readonly Func<Task<string>>? _checkUpdates;
 
     private static readonly string[] PauseAliases =
         ["пауза", "стоп", "останови", "останови музыку", "приостанови", "замолчи", "pause", "stop"];
@@ -27,16 +28,21 @@ public class CommandDispatcher
     private static readonly string[] SearchPrefixes =
         ["найди трек ", "найди песню ", "включи трек ", "включи песню ", "найди ", "search "];
 
+    private static readonly string[] UpdateAliases =
+        ["обновление", "обнови", "обновись", "проверь обновления", "проверить обновления", "update", "check updates"];
+
     public CommandDispatcher(
         SpotifyMediaService spotify,
         SpeechBubbleService bubble,
         SoundService? sound = null,
-        Action<string>? openUrl = null)
+        Action<string>? openUrl = null,
+        Func<Task<string>>? checkUpdates = null)
     {
         _spotify = spotify;
         _bubble = bubble;
         _sound = sound;
         _openUrl = openUrl ?? OpenUrlInBrowser;
+        _checkUpdates = checkUpdates;
     }
 
     public bool Execute(string commandText)
@@ -78,6 +84,21 @@ public class CommandDispatcher
             _spotify.PreviousTrack();
             _sound?.Play(SoundEffect.CmdOk);
             _bubble.Show("Предыдущий трек", "[CMD::PREV]", "DONE", 3);
+            return true;
+        }
+
+        if (UpdateAliases.Contains(cmd))
+        {
+            if (_checkUpdates == null)
+            {
+                _sound?.Play(SoundEffect.CmdError);
+                _bubble.Show("Проверка обновлений недоступна", "[CMD::UPDATE]", "UNAVAILABLE", 3);
+                return false;
+            }
+
+            _sound?.Play(SoundEffect.CmdOk);
+            _bubble.Show("Проверка обновлений...", "[CMD::UPDATE]", "CHECKING", 3);
+            _ = RunUpdateCheckAsync();
             return true;
         }
         foreach (var prefix in GoogleSearchPrefixes)
@@ -130,6 +151,21 @@ public class CommandDispatcher
         _sound?.Play(SoundEffect.CmdError);
         _bubble.Show($"Команда не распознана: \"{commandText}\"", "[CMD::UNKNOWN]", "RETRY", 3);
         return false;
+    }
+
+    private async Task RunUpdateCheckAsync()
+    {
+        if (_checkUpdates == null) return;
+        try
+        {
+            string status = await _checkUpdates();
+            _bubble.Show(status, "[CMD::UPDATE]", "DONE", 4);
+        }
+        catch
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show("Не удалось проверить обновления", "[CMD::UPDATE]", "FAILED", 4);
+        }
     }
 
     private static void OpenUrlInBrowser(string url)

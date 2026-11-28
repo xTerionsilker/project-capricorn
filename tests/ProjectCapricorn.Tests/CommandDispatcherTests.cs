@@ -46,4 +46,28 @@ public class CommandDispatcherTests
         Assert.False(result);
         Assert.Null(openedUrl);
     }
+
+    [Theory]
+    [InlineData("обновление")]
+    [InlineData("Обнови")]
+    [InlineData("проверь обновления")]
+    [InlineData("update")]
+    public void Execute_UpdateCommandWithAliases_InvokesCheckUpdatesAndReturnsTrue(string input)
+    {
+        bool invoked = false;
+        var dispatcher = new CommandDispatcher(
+            new SpotifyMediaService(),
+            new SpeechBubbleService(),
+            sound: null,
+            checkUpdates: () =>
+            {
+                invoked = true;
+                return Task.FromResult("Установлена последняя версия");
+            });
+
+        bool result = dispatcher.Execute(input);
+
+        Assert.True(result);
+        Assert.True(invoked);
+    }
 }

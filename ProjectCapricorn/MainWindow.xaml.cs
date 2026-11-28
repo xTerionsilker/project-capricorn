@@ -21,6 +21,8 @@ public partial class MainWindow : Window
     private const int ArrivePreStrikeMs = 150;
     private const int ArriveFlyMs = 200;
     private const int ArriveStabilizeMs = 190;
+    private const int StartupAnimMs = 340;
+    private const int ShutdownAnimMs = 300;
     private readonly SettingsService _settingsService = new();
     private readonly AutoStartService _autoStartService = new();
     private readonly AppSettings _settings;
@@ -48,6 +50,8 @@ public partial class MainWindow : Window
     private int _glitchTicks;
     private bool _isDeparted;
     private bool _isAnimating;
+    private bool _isShuttingDown;
+    private bool _allowImmediateClose;
     private readonly Random _rand = new();
 
     public static readonly SolidColorBrush[] PaletteBrushes =
@@ -94,13 +98,19 @@ public partial class MainWindow : Window
         _soundService.IsEnabled = _settings.SoundEnabled;
         _soundService.Volume = _settings.SoundVolume;
         _bubbleService = new SpeechBubbleService(_soundService);
-        _commandDispatcher = new CommandDispatcher(_spotifyService, _bubbleService, _soundService);
+        _commandDispatcher = new CommandDispatcher(
+            _spotifyService,
+            _bubbleService,
+            _soundService,
+            checkUpdates: CheckForUpdatesManualAsync);
 
         ApplyScale(_settings.ScalePercent);
+        Opacity = 0;
 
         Loaded += MainWindow_Loaded;
         LocationChanged += (_, _) => UpdateBubblePosition();
         SizeChanged += (_, _) => UpdateBubblePosition();
+        Closing += MainWindow_Closing;
         Closed += MainWindow_Closed;
     }
 
@@ -138,7 +148,7 @@ public partial class MainWindow : Window
             _ = RefreshDiscordPresenceAsync();
         }
 
-        JitterAura();
+        PlayStartupMaterializeAnimation();
 
         StartSpeechRecognition(_settings.SpeechEngine);
         _ = CheckForUpdatesOnStartupAsync();
@@ -393,6 +403,54 @@ public partial class MainWindow : Window
         BeginAnimation(OpacityProperty, glitchOp);
     }
 
+    private void PlayStartupMaterializeAnimation()
+    {
+        _isAnimating = true;
+        SplitAura(spreadMultiplier: 2.4, opacity: 0.75);
+        _soundService.Play(SoundEffect.GlitchBurst);
+
+        var scaleX = new DoubleAnimationUsingKeyFrames();
+        scaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.35, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        scaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.88, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90))));
+        scaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.06, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(210))));
+        scaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(StartupAnimMs))));
+
+        var scaleY = new DoubleAnimationUsingKeyFrames();
+        scaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.04, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        scaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.15, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(90))));
+        scaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.94, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(210))));
+        scaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(StartupAnimMs))));
+
+        var shiftX = new DoubleAnimationUsingKeyFrames();
+        shiftX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-10, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(50))));
+        shiftX.KeyFrames.Add(new DiscreteDoubleKeyFrame(8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(130))));
+        shiftX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-5, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(230))));
+        shiftX.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(StartupAnimMs))));
+
+        var opacityAnim = new DoubleAnimationUsingKeyFrames();
+        opacityAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        opacityAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.85, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(55))));
+        opacityAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.20, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(120))));
+        opacityAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(195))));
+        opacityAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.65, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(260))));
+        opacityAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(StartupAnimMs))));
+
+        opacityAnim.Completed += (_, _) =>
+        {
+            if (_isShuttingDown) return;
+            ResetCharacterTransforms();
+            JitterAura();
+            _isAnimating = false;
+            ResetIdleTimer();
+            _bubbleService.Show("Капри в сети!", "[CAPRI//BOOT]", "ONLINE", 3);
+        };
+
+        CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleX);
+        CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleY);
+        CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, shiftX);
+        BeginAnimation(OpacityProperty, opacityAnim);
+    }
+
     private void ResetCharacterTransforms()
     {
         CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
@@ -479,7 +537,8 @@ public partial class MainWindow : Window
             OnEffectsOnSelectedMonitorOnlyChanged,
             _autoStartService.IsEnabled(),
             OnAutoStartChanged,
-            OpenCommandTerminalWindow);
+            OpenCommandTerminalWindow,
+            ShutdownWithAnimation);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -599,6 +658,7 @@ public partial class MainWindow : Window
             },
             beforeShutdown: () =>
             {
+                _allowImmediateClose = true;
                 _activeSettingsWindow?.Close();
                 _activeTerminalWindow?.Close();
                 _trayService.Dispose();
@@ -615,6 +675,66 @@ public partial class MainWindow : Window
         double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
         double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
         _bubbleService.UpdatePosition(Left + AuraPadding, Top + AuraPadding, width, height);
+    }
+
+    private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (_allowImmediateClose) return;
+        e.Cancel = true;
+        ShutdownWithAnimation();
+    }
+
+    private void ShutdownWithAnimation()
+    {
+        if (_isShuttingDown) return;
+        _isShuttingDown = true;
+        _isAnimating = true;
+
+        _idleTimer.Stop();
+        _glitchTimer.Stop();
+        _activeSettingsWindow?.Close();
+        _activeTerminalWindow?.Close();
+        _activeUpdateDialog?.Close();
+        _bubbleService.Close();
+
+        if (_isDeparted || Visibility != Visibility.Visible)
+        {
+            _allowImmediateClose = true;
+            Application.Current.Shutdown();
+            return;
+        }
+
+        SplitAura(spreadMultiplier: 3.0, opacity: 0.85);
+        _soundService.Play(SoundEffect.GlitchBurst);
+
+        var scaleX = new DoubleAnimationUsingKeyFrames();
+        scaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.45, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(85))));
+        scaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ShutdownAnimMs))));
+
+        var scaleY = new DoubleAnimationUsingKeyFrames();
+        scaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.06, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(85))));
+        scaleY.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ShutdownAnimMs))));
+
+        var shiftX = new DoubleAnimationUsingKeyFrames();
+        shiftX.KeyFrames.Add(new DiscreteDoubleKeyFrame(12, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(45))));
+        shiftX.KeyFrames.Add(new DiscreteDoubleKeyFrame(-14, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(140))));
+        shiftX.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ShutdownAnimMs))));
+
+        var opacityAnim = new DoubleAnimationUsingKeyFrames();
+        opacityAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.85, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(60))));
+        opacityAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.25, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(170))));
+        opacityAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ShutdownAnimMs))));
+
+        opacityAnim.Completed += (_, _) =>
+        {
+            _allowImmediateClose = true;
+            Application.Current.Shutdown();
+        };
+
+        CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleX);
+        CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleY);
+        CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, shiftX);
+        BeginAnimation(OpacityProperty, opacityAnim);
     }
 
     private void MainWindow_Closed(object? sender, EventArgs e)

@@ -42,6 +42,7 @@ public partial class SettingsWindow : Window
     private readonly Action<bool>? _onEffectsOnSelectedMonitorOnlyChanged;
     private readonly Func<bool, bool>? _onAutoStartChanged;
     private readonly Action? _onOpenCommandTerminal;
+    private readonly Action? _onExitApp;
     private readonly SoundService? _sound;
     private readonly System.Collections.Generic.List<string?> _microphoneNames = [];
     private readonly System.Collections.Generic.List<string?> _monitorDeviceNames = [];
@@ -78,7 +79,8 @@ public partial class SettingsWindow : Window
         Action<bool>? onEffectsOnSelectedMonitorOnlyChanged = null,
         bool currentAutoStart = false,
         Func<bool, bool>? onAutoStartChanged = null,
-        Action? onOpenCommandTerminal = null)
+        Action? onOpenCommandTerminal = null,
+        Action? onExitApp = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -95,6 +97,7 @@ public partial class SettingsWindow : Window
         _onEffectsOnSelectedMonitorOnlyChanged = onEffectsOnSelectedMonitorOnlyChanged;
         _onAutoStartChanged = onAutoStartChanged;
         _onOpenCommandTerminal = onOpenCommandTerminal;
+        _onExitApp = onExitApp;
         _sound = sound;
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
@@ -135,7 +138,11 @@ public partial class SettingsWindow : Window
         _lastSoundPercent = volumePercent;
         _isInitialized = true;
 
-        Loaded += (_, _) => PlayGlitchOpenAnimation();
+        Loaded += (_, _) =>
+        {
+            PlayGlitchOpenAnimation();
+            (SettingsTabControl.SelectedItem as UIElement)?.Focus();
+        };
     }
 
     private void PlayGlitchOpenAnimation()
@@ -302,10 +309,29 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private const string TrelloBoardUrl = "https://trello.com/b/9HtHksWT/project-capricorn";
+
     private void OpenTerminalButton_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
         _onOpenCommandTerminal?.Invoke();
+    }
+
+    private void OpenTrelloButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(TrelloBoardUrl)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Visibility = Visibility.Visible;
+            UpdateStatusText.Text = $"Не удалось открыть Trello: {ex.Message}";
+        }
     }
 
     private void InitializeMicrophoneAndMonitorSelectors(string? currentMicrophone, string? currentMonitor)
@@ -423,6 +449,87 @@ public partial class SettingsWindow : Window
         if (e.ChangedButton == MouseButton.Left) DragMove();
     }
 
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.FocusedElement is System.Windows.Controls.ComboBox combo && combo.IsDropDownOpen)
+        {
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            _sound?.Play(SoundEffect.UiClick);
+            Close();
+            return;
+        }
+
+        if (Keyboard.FocusedElement is System.Windows.Controls.TabItem)
+        {
+            HandleTabItemKeyDown(e);
+            return;
+        }
+
+        HandleContentKeyDown(e);
+    }
+
+    private void HandleTabItemKeyDown(KeyEventArgs e)
+    {
+        int count = SettingsTabControl.Items.Count;
+        if (count == 0) return;
+
+        if (e.Key is Key.Up or Key.Down)
+        {
+            int delta = e.Key == Key.Down ? 1 : -1;
+            int nextIndex = (SettingsTabControl.SelectedIndex + delta + count) % count;
+            SettingsTabControl.SelectedIndex = nextIndex;
+            Dispatcher.BeginInvoke(() => (SettingsTabControl.SelectedItem as UIElement)?.Focus());
+            e.Handled = true;
+        }
+        else if (e.Key is Key.Right or Key.Enter)
+        {
+            if (SettingsTabControl.SelectedContent is UIElement content)
+            {
+                content.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+                _sound?.Play(SoundEffect.UiTick);
+            }
+            e.Handled = true;
+        }
+    }
+
+    private void HandleContentKeyDown(KeyEventArgs e)
+    {
+        var focused = Keyboard.FocusedElement as DependencyObject;
+        if (focused == null) return;
+
+        if (e.Key is Key.Up or Key.Down)
+        {
+            var direction = e.Key == Key.Down ? FocusNavigationDirection.Next : FocusNavigationDirection.Previous;
+            (focused as UIElement)?.MoveFocus(new TraversalRequest(direction));
+            _sound?.Play(SoundEffect.UiTick);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Left && focused is not System.Windows.Controls.Slider)
+        {
+            (SettingsTabControl.SelectedItem as UIElement)?.Focus();
+            _sound?.Play(SoundEffect.UiTick);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter)
+        {
+            if (focused is System.Windows.Controls.CheckBox checkBox)
+            {
+                checkBox.IsChecked = !(checkBox.IsChecked == true);
+                e.Handled = true;
+            }
+            else if (focused is System.Windows.Controls.ComboBox comboBox)
+            {
+                comboBox.IsDropDownOpen = true;
+                e.Handled = true;
+            }
+        }
+    }
+
     private void CloseButton_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
@@ -434,6 +541,13 @@ public partial class SettingsWindow : Window
         _sound?.Play(SoundEffect.UiClick);
         _isClosing = true;
         Close();
-        Application.Current.Shutdown();
+        if (_onExitApp != null)
+        {
+            _onExitApp();
+        }
+        else
+        {
+            Application.Current.Shutdown();
+        }
     }
 }

@@ -72,6 +72,7 @@ public partial class CommandTerminalWindow : Window
         AppendLine("  пауза / играй / следующий / предыдущий — управление Spotify");
         AppendLine("  найди <трек> — поиск трека в Spotify");
         AppendLine("  гугл <запрос> (загугли, погугли, google) — поиск в Google");
+        AppendLine("  обновление (обнови, update) — проверить обновления");
         AppendLine("  clear / cls — очистить вывод");
     }
 
