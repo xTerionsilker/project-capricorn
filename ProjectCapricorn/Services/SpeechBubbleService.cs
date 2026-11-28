@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Threading;
 using ProjectCapricorn.Views;
 
 namespace ProjectCapricorn.Services;
@@ -27,9 +28,12 @@ public class SpeechBubbleService
         }
     }
 
+    private static Dispatcher? ActiveDispatcher =>
+        Application.Current?.Dispatcher is { HasShutdownStarted: false, HasShutdownFinished: false } d ? d : null;
+
     public void Show(string message, string? header = null, string? status = null, int displaySeconds = 4)
     {
-        Application.Current?.Dispatcher.Invoke(() =>
+        ActiveDispatcher?.BeginInvoke(() =>
         {
             EnsureWindowCreated();
             _window?.ShowText(message, header, status, displaySeconds);
@@ -44,7 +48,7 @@ public class SpeechBubbleService
 
     public void UpdatePosition(double left, double top, double width, double height)
     {
-        Application.Current?.Dispatcher.Invoke(() =>
+        ActiveDispatcher?.BeginInvoke(() =>
         {
             _window?.UpdatePosition(left, top, width, height);
         });
@@ -52,7 +56,7 @@ public class SpeechBubbleService
 
     public void Close()
     {
-        Application.Current?.Dispatcher.Invoke(() =>
+        ActiveDispatcher?.Invoke(() =>
         {
             _window?.Close();
             _window = null;

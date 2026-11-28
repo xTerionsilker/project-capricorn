@@ -76,7 +76,7 @@ public class TrayIconService : IDisposable
             uFlags = NifMessage | NifIcon | NifTip,
             uCallbackMessage = WmTrayCallback,
             hIcon = _hIcon,
-            szTip = "Project Capricorn [ONLINE]"
+            szTip = $"Project Capricorn [ONLINE] {App.AppVersion}"
         };
 
         _isCreated = Shell_NotifyIcon(NimAdd, ref data);

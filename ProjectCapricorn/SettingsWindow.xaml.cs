@@ -57,6 +57,7 @@ public partial class SettingsWindow : Window
         SoundService? sound = null)
     {
         InitializeComponent();
+        VersionRun.Text = $" [{App.AppVersion}]";
         _onScaleChanged = onScaleChanged;
         _onTimeoutChanged = onTimeoutChanged;
         _onGlitchLevelChanged = onGlitchLevelChanged;
@@ -155,7 +156,8 @@ public partial class SettingsWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (!_isClosing)
+        bool isAppShuttingDown = Application.Current?.Dispatcher.HasShutdownStarted == true;
+        if (!_isClosing && !isAppShuttingDown)
         {
             e.Cancel = true;
             _isClosing = true;
@@ -270,6 +272,8 @@ public partial class SettingsWindow : Window
     private void ExitAppButton_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
+        _isClosing = true;
+        Close();
         Application.Current.Shutdown();
     }
 }

@@ -9,5 +9,6 @@ namespace ProjectCapricorn;
 /// </summary>
 public partial class App : Application
 {
+    public const string AppVersion = "ver281126";
 }
 

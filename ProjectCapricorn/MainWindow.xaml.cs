@@ -128,8 +128,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        Dispatcher.Invoke(() =>
+        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
+
+        Dispatcher.BeginInvoke(() =>
         {
+            if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
             ResetIdleTimer();
             if (_isDeparted)
             {
@@ -401,9 +404,27 @@ public partial class MainWindow : Window
         _screenGlitchService.Dispose();
         _trayService.Dispose();
         _soundService.Dispose();
+
+        var speechService = _speechService;
+        _speechService = null;
+        if (speechService != null)
+        {
+            speechService.SpeechRecognized -= OnSpeechRecognized;
+            speechService.StatusReported -= OnSpeechStatusReported;
+        }
+
         _speechCts?.Cancel();
         _speechCts?.Dispose();
-        _speechService?.Dispose();
+        _speechCts = null;
+
+        if (speechService != null)
+        {
+            _ = Task.Run(() =>
+            {
+                try { speechService.Dispose(); } catch { }
+            });
+        }
+
         _bubbleService.Close();
     }
     private void ApplyScale(double scalePercent)
@@ -484,11 +505,22 @@ public partial class MainWindow : Window
         _settingsService.Save(_settings);
     }
 
+    private void OnSpeechStatusReported(string msg, string status)
+    {
+        _bubbleService.Show(msg, "[CAPRI//VOICE]", status, 3);
+    }
+
     private void StartSpeechRecognition(SpeechRecognitionEngine engine)
     {
         _speechCts?.Cancel();
         _speechCts?.Dispose();
-        _speechService?.Dispose();
+        if (_speechService != null)
+        {
+            _speechService.SpeechRecognized -= OnSpeechRecognized;
+            _speechService.StatusReported -= OnSpeechStatusReported;
+            _speechService.Dispose();
+            _speechService = null;
+        }
 
         _speechCts = new CancellationTokenSource();
         CancellationToken ct = _speechCts.Token;
@@ -500,10 +532,7 @@ public partial class MainWindow : Window
             _ => new VoskSpeechRecognitionService()
         };
 
-        service.StatusReported += (msg, status) =>
-        {
-            _bubbleService.Show(msg, "[CAPRI//VOICE]", status, 3);
-        };
+        service.StatusReported += OnSpeechStatusReported;
         service.SpeechRecognized += OnSpeechRecognized;
         _speechService = service;
 
