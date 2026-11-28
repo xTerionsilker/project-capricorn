@@ -70,4 +70,23 @@ public class CommandDispatcherTests
         Assert.True(result);
         Assert.True(invoked);
     }
+
+    [Theory]
+    [InlineData("реестр")]
+    [InlineData("проверь реестр")]
+    [InlineData("registry")]
+    [InlineData("отчистить")]
+    [InlineData("очистить")]
+    [InlineData("cleanup")]
+    public void Execute_SystemMaintenanceCommands_ReturnTrue(string input)
+    {
+        var dispatcher = new CommandDispatcher(
+            new SpotifyMediaService(),
+            new SpeechBubbleService(),
+            sound: null);
+
+        bool result = dispatcher.Execute(input);
+
+        Assert.True(result);
+    }
 }

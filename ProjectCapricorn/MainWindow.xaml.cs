@@ -104,7 +104,8 @@ public partial class MainWindow : Window
             _spotifyService,
             _bubbleService,
             _soundService,
-            checkUpdates: CheckForUpdatesManualAsync);
+            checkUpdates: CheckForUpdatesManualAsync,
+            onDetailedOutput: WriteToCommandTerminal);
 
         ApplyScale(_settings.ScalePercent);
         Opacity = 0;
@@ -594,6 +595,15 @@ public partial class MainWindow : Window
         }
 
         return _commandDispatcher.Execute(commandToExecute);
+    }
+
+    private void WriteToCommandTerminal(string text)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            OpenCommandTerminalWindow();
+            _activeTerminalWindow?.AppendOutput(text);
+        });
     }
 
     private void OnAutoCheckUpdatesChanged(bool enabled)

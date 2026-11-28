@@ -73,7 +73,15 @@ public partial class CommandTerminalWindow : Window
         AppendLine("  найди <трек> — поиск трека в Spotify");
         AppendLine("  гугл <запрос> (загугли, погугли, google) — поиск в Google");
         AppendLine("  обновление (обнови, update) — проверить обновления");
+        AppendLine("  реестр — найти битые/аномальные/мусорные пути в реестре");
+        AppendLine("  отчистить — удалить временные файлы из TEMP и %TEMP%");
         AppendLine("  clear / cls — очистить вывод");
+    }
+
+    public void AppendOutput(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        Dispatcher.Invoke(() => AppendLine(text));
     }
 
     private void AppendLine(string line)
