@@ -9,9 +9,17 @@ public enum ScreenGlitchLevel
     Horrible = 4
 }
 
+public enum SpeechRecognitionEngine
+{
+    Vosk = 0,
+    Whisper = 1,
+    Sherpa = 2
+}
+
 public class AppSettings
 {
     public double ScalePercent { get; set; } = 100;
     public int IdleTimeoutSeconds { get; set; } = 5;
     public ScreenGlitchLevel ScreenGlitchLevel { get; set; } = ScreenGlitchLevel.Off;
+    public SpeechRecognitionEngine SpeechEngine { get; set; } = SpeechRecognitionEngine.Vosk;
 }

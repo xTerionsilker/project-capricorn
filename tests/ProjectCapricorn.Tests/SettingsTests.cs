@@ -42,4 +42,24 @@ public class SettingsTests
         Assert.Equal(expected, SettingsWindow.AllowedGlitchLevels);
         Assert.Equal(["Выкл", "Слабые", "Средние", "Сильные", "Ужасные"], SettingsWindow.GlitchLevelLabels);
     }
+
+    [Fact]
+    public void AppSettings_DefaultSpeechEngine_IsVosk()
+    {
+        var settings = new AppSettings();
+        Assert.Equal(SpeechRecognitionEngine.Vosk, settings.SpeechEngine);
+    }
+
+    [Fact]
+    public void SettingsWindow_AllowedSpeechEngines_ContainsAllThreeInOrder()
+    {
+        SpeechRecognitionEngine[] expected =
+        [
+            SpeechRecognitionEngine.Vosk,
+            SpeechRecognitionEngine.Whisper,
+            SpeechRecognitionEngine.Sherpa
+        ];
+        Assert.Equal(expected, SettingsWindow.AllowedSpeechEngines);
+        Assert.Equal(["VOSK", "WHISPER", "SHERPA"], SettingsWindow.SpeechEngineLabels);
+    }
 }

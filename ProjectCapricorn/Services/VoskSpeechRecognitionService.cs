@@ -1,13 +1,11 @@
 using System.IO;
-using System.IO.Compression;
-using System.Net.Http;
 using System.Text.Json;
 using NAudio.Wave;
 using Vosk;
 
 namespace ProjectCapricorn.Services;
 
-public class VoskSpeechRecognitionService : IDisposable
+public class VoskSpeechRecognitionService : ISpeechRecognitionService
 {
     private const string ModelDownloadUrl = "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip";
     private const string ModelFolderName = "vosk-model-small-ru-0.22";
@@ -20,11 +18,7 @@ public class VoskSpeechRecognitionService : IDisposable
     public event Action<string>? SpeechRecognized;
     public event Action<string, string>? StatusReported;
 
-    public string GetModelDirectory()
-    {
-        string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        return Path.Combine(appData, "ProjectCapricorn", "models", ModelFolderName);
-    }
+    public string GetModelDirectory() => Path.Combine(ModelDownloadHelper.GetModelsRoot(), ModelFolderName);
 
     public async Task InitializeAndStartAsync(CancellationToken ct = default)
     {
@@ -99,22 +93,9 @@ public class VoskSpeechRecognitionService : IDisposable
     private async Task DownloadAndExtractModelAsync(string targetDir, CancellationToken ct)
     {
         string parentDir = Path.GetDirectoryName(targetDir)!;
-        Directory.CreateDirectory(parentDir);
-        string zipPath = Path.Combine(parentDir, "model.zip");
-
         try
         {
-            using var client = new HttpClient();
-            var response = await client.GetAsync(ModelDownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
-            response.EnsureSuccessStatusCode();
-
-            await using (var fileStream = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                await response.Content.CopyToAsync(fileStream, ct);
-            }
-
-            ZipFile.ExtractToDirectory(zipPath, parentDir, overwriteFiles: true);
-            File.Delete(zipPath);
+            await ModelDownloadHelper.DownloadAndExtractZipAsync(ModelDownloadUrl, parentDir, ct);
         }
         catch (Exception ex)
         {

@@ -24,7 +24,8 @@ public partial class MainWindow : Window
     private readonly SpotifyMediaService _spotifyService = new();
     private readonly WakeWordDetector _wakeWordDetector = new();
     private readonly CommandDispatcher _commandDispatcher;
-    private readonly VoskSpeechRecognitionService _speechService = new();
+    private ISpeechRecognitionService? _speechService;
+    private CancellationTokenSource? _speechCts;
     private readonly TrayIconService _trayService = new();
     private readonly ScreenGlitchService _screenGlitchService = new();
 
@@ -113,17 +114,7 @@ public partial class MainWindow : Window
 
         JitterAura();
 
-        _speechService.StatusReported += (msg, status) =>
-        {
-            _bubbleService.Show(msg, "[CAPRI//VOICE]", status, 3);
-        };
-        _speechService.SpeechRecognized += OnSpeechRecognized;
-
-        _ = Task.Run(async () =>
-        {
-            try { await _speechService.InitializeAndStartAsync(); }
-            catch (Exception ex) { _bubbleService.Show($"Ошибка голосового модуля: {ex.Message}", "[CAPRI//ERROR]", "FAIL", 4); }
-        });
+        StartSpeechRecognition(_settings.SpeechEngine);
     }
     private void OnSpeechRecognized(string rawText)
     {
@@ -372,9 +363,11 @@ public partial class MainWindow : Window
             _settings.ScalePercent,
             _settings.IdleTimeoutSeconds,
             _settings.ScreenGlitchLevel,
+            _settings.SpeechEngine,
             OnScaleChanged,
             OnTimeoutChanged,
-            OnGlitchLevelChanged);
+            OnGlitchLevelChanged,
+            OnSpeechEngineChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -394,7 +387,9 @@ public partial class MainWindow : Window
         _glitchTimer.Stop();
         _screenGlitchService.Dispose();
         _trayService.Dispose();
-        _speechService.Dispose();
+        _speechCts?.Cancel();
+        _speechCts?.Dispose();
+        _speechService?.Dispose();
         _bubbleService.Close();
     }
     private void ApplyScale(double scalePercent)
@@ -456,6 +451,45 @@ public partial class MainWindow : Window
         _settings.ScreenGlitchLevel = glitchLevel;
         _settingsService.Save(_settings);
         _screenGlitchService.SetLevel(glitchLevel);
+    }
+
+    private void OnSpeechEngineChanged(SpeechRecognitionEngine engine)
+    {
+        if (_settings.SpeechEngine == engine) return;
+        _settings.SpeechEngine = engine;
+        _settingsService.Save(_settings);
+        StartSpeechRecognition(engine);
+    }
+
+    private void StartSpeechRecognition(SpeechRecognitionEngine engine)
+    {
+        _speechCts?.Cancel();
+        _speechCts?.Dispose();
+        _speechService?.Dispose();
+
+        _speechCts = new CancellationTokenSource();
+        CancellationToken ct = _speechCts.Token;
+
+        ISpeechRecognitionService service = engine switch
+        {
+            SpeechRecognitionEngine.Whisper => new WhisperSpeechRecognitionService(),
+            SpeechRecognitionEngine.Sherpa => new SherpaSpeechRecognitionService(),
+            _ => new VoskSpeechRecognitionService()
+        };
+
+        service.StatusReported += (msg, status) =>
+        {
+            _bubbleService.Show(msg, "[CAPRI//VOICE]", status, 3);
+        };
+        service.SpeechRecognized += OnSpeechRecognized;
+        _speechService = service;
+
+        _ = Task.Run(async () =>
+        {
+            try { await service.InitializeAndStartAsync(ct); }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { _bubbleService.Show($"Ошибка голосового модуля: {ex.Message}", "[CAPRI//ERROR]", "FAIL", 4); }
+        }, ct);
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

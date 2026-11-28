@@ -20,10 +20,18 @@ public partial class SettingsWindow : Window
         ScreenGlitchLevel.Horrible
     ];
     public static readonly string[] GlitchLevelLabels = ["Выкл", "Слабые", "Средние", "Сильные", "Ужасные"];
+    public static readonly SpeechRecognitionEngine[] AllowedSpeechEngines =
+    [
+        SpeechRecognitionEngine.Vosk,
+        SpeechRecognitionEngine.Whisper,
+        SpeechRecognitionEngine.Sherpa
+    ];
+    public static readonly string[] SpeechEngineLabels = ["VOSK", "WHISPER", "SHERPA"];
 
     private readonly Action<double> _onScaleChanged;
     private readonly Action<int> _onTimeoutChanged;
     private readonly Action<ScreenGlitchLevel> _onGlitchLevelChanged;
+    private readonly Action<SpeechRecognitionEngine> _onSpeechEngineChanged;
     private bool _isInitialized;
     private bool _isClosing;
 
@@ -31,14 +39,17 @@ public partial class SettingsWindow : Window
         double currentScale,
         int currentTimeout,
         ScreenGlitchLevel currentGlitchLevel,
+        SpeechRecognitionEngine currentSpeechEngine,
         Action<double> onScaleChanged,
         Action<int> onTimeoutChanged,
-        Action<ScreenGlitchLevel> onGlitchLevelChanged)
+        Action<ScreenGlitchLevel> onGlitchLevelChanged,
+        Action<SpeechRecognitionEngine> onSpeechEngineChanged)
     {
         InitializeComponent();
         _onScaleChanged = onScaleChanged;
         _onTimeoutChanged = onTimeoutChanged;
         _onGlitchLevelChanged = onGlitchLevelChanged;
+        _onSpeechEngineChanged = onSpeechEngineChanged;
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
         int scaleIndex = Array.IndexOf(AllowedScales, currentScale);
@@ -57,6 +68,10 @@ public partial class SettingsWindow : Window
         if (glitchIndex < 0) glitchIndex = 0;
         GlitchSlider.Value = glitchIndex;
         GlitchLabel.Text = $"[{GlitchLevelLabels[glitchIndex]}]";
+
+        SpeechEngineComboBox.ItemsSource = SpeechEngineLabels;
+        int speechIndex = Array.IndexOf(AllowedSpeechEngines, currentSpeechEngine);
+        SpeechEngineComboBox.SelectedIndex = speechIndex >= 0 ? speechIndex : 0;
 
         _isInitialized = true;
 
@@ -159,6 +174,16 @@ public partial class SettingsWindow : Window
             ScreenGlitchLevel level = AllowedGlitchLevels[index];
             GlitchLabel.Text = $"[{GlitchLevelLabels[index]}]";
             _onGlitchLevelChanged(level);
+        }
+    }
+
+    private void SpeechEngineComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        int index = SpeechEngineComboBox.SelectedIndex;
+        if (index >= 0 && index < AllowedSpeechEngines.Length)
+        {
+            _onSpeechEngineChanged(AllowedSpeechEngines[index]);
         }
     }
 
