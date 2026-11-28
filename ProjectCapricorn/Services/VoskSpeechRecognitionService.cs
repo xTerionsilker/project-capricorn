@@ -13,7 +13,13 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
     private Model? _model;
     private VoskRecognizer? _recognizer;
     private WaveIn? _waveIn;
+    private readonly int _deviceNumber;
     private bool _isDisposed;
+
+    public VoskSpeechRecognitionService(int deviceNumber = 0)
+    {
+        _deviceNumber = deviceNumber;
+    }
 
     public event Action<string>? SpeechRecognized;
     public event Action<string, string>? StatusReported;
@@ -50,8 +56,10 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
             return;
         }
 
+        int deviceIndex = _deviceNumber >= 0 && _deviceNumber < WaveIn.DeviceCount ? _deviceNumber : 0;
         _waveIn = new WaveIn
         {
+            DeviceNumber = deviceIndex,
             WaveFormat = new WaveFormat(16000, 16, 1)
         };
         _waveIn.DataAvailable += OnAudioDataAvailable;

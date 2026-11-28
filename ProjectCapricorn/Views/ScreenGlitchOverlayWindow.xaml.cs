@@ -32,8 +32,18 @@ public partial class ScreenGlitchOverlayWindow : Window
         SyncBounds();
     }
 
-    public void SyncBounds()
+    public void SyncBounds(Rect? targetMonitorBounds = null)
     {
+        if (targetMonitorBounds.HasValue)
+        {
+            var b = targetMonitorBounds.Value;
+            Left = b.Left;
+            Top = b.Top;
+            Width = b.Width;
+            Height = b.Height;
+            return;
+        }
+
         Left = SystemParameters.VirtualScreenLeft;
         Top = SystemParameters.VirtualScreenTop;
         Width = SystemParameters.VirtualScreenWidth;

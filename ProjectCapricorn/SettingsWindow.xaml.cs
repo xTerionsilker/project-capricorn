@@ -37,7 +37,12 @@ public partial class SettingsWindow : Window
     private readonly Action<bool> _onDiscordRpcChanged;
     private readonly Action<bool>? _onAutoCheckUpdatesChanged;
     private readonly Func<System.Threading.Tasks.Task<string>>? _onCheckUpdatesNow;
+    private readonly Action<string?>? _onMicrophoneChanged;
+    private readonly Action<string?>? _onMonitorChanged;
+    private readonly Action<bool>? _onEffectsOnSelectedMonitorOnlyChanged;
     private readonly SoundService? _sound;
+    private readonly System.Collections.Generic.List<string?> _microphoneNames = [];
+    private readonly System.Collections.Generic.List<string?> _monitorDeviceNames = [];
     private int _lastScaleIndex;
     private int _lastTimeoutIndex;
     private int _lastGlitchIndex;
@@ -62,7 +67,13 @@ public partial class SettingsWindow : Window
         SoundService? sound = null,
         bool currentAutoCheckUpdates = true,
         Action<bool>? onAutoCheckUpdatesChanged = null,
-        Func<System.Threading.Tasks.Task<string>>? onCheckUpdatesNow = null)
+        Func<System.Threading.Tasks.Task<string>>? onCheckUpdatesNow = null,
+        string? currentMicrophone = null,
+        Action<string?>? onMicrophoneChanged = null,
+        string? currentMonitor = null,
+        Action<string?>? onMonitorChanged = null,
+        bool currentEffectsOnSelectedMonitorOnly = false,
+        Action<bool>? onEffectsOnSelectedMonitorOnlyChanged = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -74,6 +85,9 @@ public partial class SettingsWindow : Window
         _onDiscordRpcChanged = onDiscordRpcChanged;
         _onAutoCheckUpdatesChanged = onAutoCheckUpdatesChanged;
         _onCheckUpdatesNow = onCheckUpdatesNow;
+        _onMicrophoneChanged = onMicrophoneChanged;
+        _onMonitorChanged = onMonitorChanged;
+        _onEffectsOnSelectedMonitorOnlyChanged = onEffectsOnSelectedMonitorOnlyChanged;
         _sound = sound;
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
@@ -104,6 +118,8 @@ public partial class SettingsWindow : Window
         SoundVolumeLabel.Text = currentSoundEnabled ? $"[{volumePercent}%]" : "[MUTE]";
         DiscordRpcCheckBox.IsChecked = currentDiscordRpcEnabled;
         AutoUpdateCheckBox.IsChecked = currentAutoCheckUpdates;
+        EffectsSelectedMonitorCheckBox.IsChecked = currentEffectsOnSelectedMonitorOnly;
+        InitializeMicrophoneAndMonitorSelectors(currentMicrophone, currentMonitor);
 
         _lastScaleIndex = scaleIndex;
         _lastTimeoutIndex = timeoutIndex;
@@ -263,6 +279,73 @@ public partial class SettingsWindow : Window
         if (!_isInitialized) return;
         _sound?.Play(SoundEffect.UiClick);
         _onAutoCheckUpdatesChanged?.Invoke(AutoUpdateCheckBox.IsChecked == true);
+    }
+
+    private void InitializeMicrophoneAndMonitorSelectors(string? currentMicrophone, string? currentMonitor)
+    {
+        var micLabels = new System.Collections.Generic.List<string> { "По умолчанию" };
+        _microphoneNames.Clear();
+        _microphoneNames.Add(null);
+
+        int selectedMicIdx = 0;
+        foreach (var dev in AudioDeviceHelper.GetInputDevices())
+        {
+            _microphoneNames.Add(dev.ProductName);
+            micLabels.Add(dev.ProductName);
+            if (!string.IsNullOrWhiteSpace(currentMicrophone)
+                && string.Equals(dev.ProductName, currentMicrophone, StringComparison.OrdinalIgnoreCase))
+            {
+                selectedMicIdx = micLabels.Count - 1;
+            }
+        }
+        MicrophoneComboBox.ItemsSource = micLabels;
+        MicrophoneComboBox.SelectedIndex = selectedMicIdx;
+
+        var monitors = DisplayMonitorHelper.GetMonitors();
+        var monLabels = new System.Collections.Generic.List<string>(monitors.Count);
+        _monitorDeviceNames.Clear();
+        int selectedMonIdx = 0;
+        var resolved = DisplayMonitorHelper.ResolveMonitor(currentMonitor, monitors);
+        for (int i = 0; i < monitors.Count; i++)
+        {
+            _monitorDeviceNames.Add(monitors[i].DeviceName);
+            monLabels.Add(monitors[i].DisplayLabel);
+            if (string.Equals(monitors[i].DeviceName, resolved.DeviceName, StringComparison.OrdinalIgnoreCase))
+            {
+                selectedMonIdx = i;
+            }
+        }
+        MonitorComboBox.ItemsSource = monLabels;
+        if (monLabels.Count > 0) MonitorComboBox.SelectedIndex = selectedMonIdx;
+    }
+
+    private void MicrophoneComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        int idx = MicrophoneComboBox.SelectedIndex;
+        if (idx >= 0 && idx < _microphoneNames.Count)
+        {
+            _sound?.Play(SoundEffect.UiClick);
+            _onMicrophoneChanged?.Invoke(_microphoneNames[idx]);
+        }
+    }
+
+    private void MonitorComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        int idx = MonitorComboBox.SelectedIndex;
+        if (idx >= 0 && idx < _monitorDeviceNames.Count)
+        {
+            _sound?.Play(SoundEffect.UiClick);
+            _onMonitorChanged?.Invoke(_monitorDeviceNames[idx]);
+        }
+    }
+
+    private void EffectsSelectedMonitorCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onEffectsOnSelectedMonitorOnlyChanged?.Invoke(EffectsSelectedMonitorCheckBox.IsChecked == true);
     }
 
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)

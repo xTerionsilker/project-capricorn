@@ -23,9 +23,15 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
     private Task? _workerTask;
 
     private readonly List<float> _speechBuffer = new();
+    private readonly int _deviceNumber;
     private bool _isSpeaking;
     private int _silenceMs;
     private bool _isDisposed;
+
+    public WhisperSpeechRecognitionService(int deviceNumber = 0)
+    {
+        _deviceNumber = deviceNumber;
+    }
 
     public event Action<string>? SpeechRecognized;
     public event Action<string, string>? StatusReported;
@@ -66,7 +72,8 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
         _workerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _workerTask = Task.Run(() => ProcessSegmentsLoop(_workerCts.Token), _workerCts.Token);
 
-        _waveIn = new WaveIn { WaveFormat = new WaveFormat(SampleRate, 16, 1) };
+        int deviceIndex = _deviceNumber >= 0 && _deviceNumber < WaveIn.DeviceCount ? _deviceNumber : 0;
+        _waveIn = new WaveIn { DeviceNumber = deviceIndex, WaveFormat = new WaveFormat(SampleRate, 16, 1) };
         _waveIn.DataAvailable += OnAudioDataAvailable;
         _waveIn.StartRecording();
 

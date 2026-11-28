@@ -28,4 +28,7 @@ public class AppSettings
     public bool AutoCheckUpdates { get; set; } = true;
     public string? SkippedUpdateVersion { get; set; }
     public DateTime? LastUpdateCheckUtc { get; set; }
+    public string? MicrophoneDeviceName { get; set; }
+    public string? SelectedMonitorDeviceName { get; set; }
+    public bool EffectsOnSelectedMonitorOnly { get; set; }
 }

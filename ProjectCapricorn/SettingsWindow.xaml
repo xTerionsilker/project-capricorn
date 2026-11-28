@@ -232,7 +232,8 @@
             <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,8,0,10" />
 
             <!-- Блоки настроек -->
-            <StackPanel Grid.Row="2" Margin="0,0,0,12">
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
+                <StackPanel>
                 <!-- Блок масштаба -->
                 <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8" Margin="0,0,0,8">
                     <StackPanel VerticalAlignment="Center">
@@ -272,13 +273,17 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Блок выбора движка речи -->
+                <!-- Блок выбора движка речи и микрофона -->
                 <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8" Margin="0,0,0,8">
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="[VOICE_PROTOCOL] Распознавание речи" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
                         <ComboBox x:Name="SpeechEngineComboBox" Height="28" FontWeight="Bold" FontSize="12"
                                   Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                  SelectionChanged="SpeechEngineComboBox_SelectionChanged" />
+                                  SelectionChanged="SpeechEngineComboBox_SelectionChanged" Margin="0,0,0,6" />
+                        <TextBlock Text="Микрофон" Foreground="#4280f1" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
+                        <ComboBox x:Name="MicrophoneComboBox" Height="28" FontWeight="Bold" FontSize="12"
+                                  Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                  SelectionChanged="MicrophoneComboBox_SelectionChanged" />
                     </StackPanel>
                 </Border>
 
@@ -307,7 +312,7 @@
                 </Border>
 
                 <!-- Блок обновлений -->
-                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8">
+                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8" Margin="0,0,0,8">
                     <StackPanel>
                         <DockPanel LastChildFill="False">
                             <CheckBox x:Name="AutoUpdateCheckBox" Content="[OTA_PROTOCOL] Автопроверка"
@@ -323,7 +328,22 @@
                                    Margin="0,4,0,0" Visibility="Collapsed" />
                     </StackPanel>
                 </Border>
-            </StackPanel>
+
+                <!-- Блок монитора и области эффектов -->
+                <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="12,8">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="[DISPLAY_PROTOCOL] Монитор Капри" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
+                        <ComboBox x:Name="MonitorComboBox" Height="28" FontWeight="Bold" FontSize="12"
+                                  Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                  SelectionChanged="MonitorComboBox_SelectionChanged" Margin="0,0,0,8" />
+                        <CheckBox x:Name="EffectsSelectedMonitorCheckBox" Content="Эффекты только на выбранном мониторе"
+                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                  Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" Cursor="Hand"
+                                  Checked="EffectsSelectedMonitorCheckBox_Changed" Unchecked="EffectsSelectedMonitorCheckBox_Changed" />
+                    </StackPanel>
+                </Border>
+                </StackPanel>
+            </ScrollViewer>
 
             <!-- Кнопки управления -->
             <Grid Grid.Row="3">

@@ -34,12 +34,20 @@ public sealed class ScreenGlitchService : IDisposable
     private ScreenGlitchLevel _baseLevel = ScreenGlitchLevel.Off;
     private ScreenGlitchLevel _currentLevel = ScreenGlitchLevel.Off;
     private ScreenGlitchLevel? _burstLevel;
+    private System.Windows.Rect? _targetMonitorBounds;
     private bool _disposed;
 
     public ScreenGlitchService()
     {
         _timer.Tick += Timer_Tick;
         _burstTimer.Tick += BurstTimer_Tick;
+    }
+
+    public void SetTargetMonitorBounds(System.Windows.Rect? bounds)
+    {
+        if (_disposed) return;
+        _targetMonitorBounds = bounds;
+        _overlay?.SyncBounds(_targetMonitorBounds);
     }
 
     public void SetLevel(ScreenGlitchLevel level)
@@ -108,6 +116,7 @@ public sealed class ScreenGlitchService : IDisposable
     {
         if (_overlay != null) return;
         _overlay = new ScreenGlitchOverlayWindow();
+        _overlay.SyncBounds(_targetMonitorBounds);
         _overlay.Show();
     }
 
@@ -133,7 +142,7 @@ public sealed class ScreenGlitchService : IDisposable
     private void RenderFrame(GlitchProfile profile)
     {
         if (_overlay == null) return;
-        _overlay.SyncBounds();
+        _overlay.SyncBounds(_targetMonitorBounds);
         _overlay.RenderArtifacts(
             profile.MinCount,
             profile.MaxCount,

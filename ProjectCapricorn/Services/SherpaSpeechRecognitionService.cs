@@ -14,7 +14,13 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
     private OnlineStream? _stream;
     private WaveIn? _waveIn;
     private readonly object _sync = new();
+    private readonly int _deviceNumber;
     private bool _isDisposed;
+
+    public SherpaSpeechRecognitionService(int deviceNumber = 0)
+    {
+        _deviceNumber = deviceNumber;
+    }
 
     public event Action<string>? SpeechRecognized;
     public event Action<string, string>? StatusReported;
@@ -91,7 +97,8 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
             return;
         }
 
-        _waveIn = new WaveIn { WaveFormat = new WaveFormat(16000, 16, 1) };
+        int deviceIndex = _deviceNumber >= 0 && _deviceNumber < WaveIn.DeviceCount ? _deviceNumber : 0;
+        _waveIn = new WaveIn { DeviceNumber = deviceIndex, WaveFormat = new WaveFormat(16000, 16, 1) };
         _waveIn.DataAvailable += OnAudioDataAvailable;
         _waveIn.StartRecording();
 

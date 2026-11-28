@@ -29,6 +29,7 @@ project-capricorn/
 ├── tests/                   # Набор автоматических тестов (xUnit)
 │   └── ProjectCapricorn.Tests/
 │       ├── ProjectCapricorn.Tests.csproj
+│       ├── AudioAndDisplayTests.cs
 │       ├── CharacterVisualsTests.cs
 │       ├── SettingsTests.cs
 │       ├── SoundServiceTests.cs
@@ -48,6 +49,8 @@ project-capricorn/
     │   └── UpdateDialogWindow.xaml(.cs)       # Окно подтверждения и загрузки OTA-обновления
     ├── Models/              # Модели данных (AppSettings, UpdateInfo)
     ├── Services/            # Сервисы бизнес-логики и интеграций
+    │   ├── AudioDeviceHelper.cs              # Список и выбор микрофонов (NAudio WaveIn)
+    │   ├── DisplayMonitorHelper.cs           # Перечисление мониторов и DPI-границ (Win32)
     │   ├── SettingsService.cs                # Хранение настроек в %AppData%/ProjectCapricorn
     │   ├── SoundService.cs                   # Воспроизведение 16-битных звуковых эффектов (NAudio)
     │   ├── SpeechBubbleService.cs            # Управление HUD-облачком на UI-потоке
@@ -98,7 +101,7 @@ project-capricorn/
   - Обрабатывает ЛКМ (мгновенный призыв/отзыв Капри) и ПКМ (открытие окна настроек `SettingsWindow` по центру экрана).
 
 - **`SettingsWindow.xaml` / `SettingsWindow.xaml.cs`**  
-  Окно конфигурации со скошенным корпусом и CRT-полосами: слайдер масштаба (25% – 250%), таймер бездействия (3, 5, 10 сек), уровень глитчей экрана, выбор движка распознавания речи (`VOSK` / `WHISPER` / `SHERPA`), управление 16-битным звуком, переключатель Discord Rich Presence и блок OTA-обновлений (`[OTA_PROTOCOL]`).
+  Окно конфигурации со скошенным корпусом, CRT-полосами и прокруткой: масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), уровень глитчей экрана, выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`) и микрофона, звук 16-bit, Discord Rich Presence, блок OTA-обновлений (`[OTA_PROTOCOL]`), а также выбор монитора Капри и ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`).
 
 - **`Views/UpdateDialogWindow.xaml` / `Views/UpdateDialogWindow.xaml.cs`**  
   HUD-окно подтверждения обновления: отображает текущую и новую версию, changelog релиза, размер архива, прогресс загрузки и кнопки `[ОБНОВИТЬ]`, `[ПОЗЖЕ]`, `[ПРОПУСТИТЬ]`.

@@ -124,6 +124,7 @@ public partial class MainWindow : Window
         _glitchTimer.Tick += GlitchTimer_Tick;
         _glitchTimer.Start();
 
+        _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
         _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
 
         _discordRpcTimer.Interval = TimeSpan.FromSeconds(2);
@@ -234,7 +235,8 @@ public partial class MainWindow : Window
         double cx = Left + AuraPadding + (width / 2.0);
         double cy = Top + AuraPadding + (height / 2.0);
 
-        Point edgePoint = FindNearestEdge(cx, cy);
+        var monitor = GetSelectedMonitor();
+        Point edgePoint = FindNearestEdge(cx, cy, monitor.WorkAreaDip);
         double edgeLeft = edgePoint.X - AuraPadding - (width / 2.0);
         double edgeTop = edgePoint.Y - AuraPadding - (height / 2.0);
 
@@ -247,7 +249,8 @@ public partial class MainWindow : Window
             preStrikeMs: 0,
             strikeMs: 340,
             shockwaveRadius: 110 * scale,
-            shockwaveOrigin: new Point(cx, cy));
+            shockwaveOrigin: new Point(cx, cy),
+            targetBounds: monitor.WorkAreaDip);
 
         var launchEase = new ExponentialEase { EasingMode = EasingMode.EaseIn };
         var leftAnim = new DoubleAnimation(Left, edgeLeft, TimeSpan.FromMilliseconds(DepartLaunchMs)) { EasingFunction = launchEase };
@@ -287,7 +290,8 @@ public partial class MainWindow : Window
         double totalWidth = width + (AuraPadding * 2.0);
         double totalHeight = height + (AuraPadding * 2.0);
 
-        var work = SystemParameters.WorkArea;
+        var monitor = GetSelectedMonitor();
+        var work = monitor.WorkAreaDip;
         double minX = work.Left + 40;
         double maxX = Math.Max(minX, work.Right - totalWidth - 40);
         double minY = work.Top + 40;
@@ -297,7 +301,7 @@ public partial class MainWindow : Window
         double targetTop = minY + (_rand.NextDouble() * (maxY - minY));
         Point targetCenter = new(targetLeft + AuraPadding + (width / 2.0), targetTop + AuraPadding + (height / 2.0));
 
-        Point startPoint = FindNearestEdge(targetCenter.X, targetCenter.Y);
+        Point startPoint = FindNearestEdge(targetCenter.X, targetCenter.Y, work);
         double startLeft = startPoint.X - AuraPadding - (width / 2.0);
         double startTop = startPoint.Y - AuraPadding - (height / 2.0);
 
@@ -335,7 +339,8 @@ public partial class MainWindow : Window
                 BeginAnimation(LeftProperty, leftAnim);
                 BeginAnimation(TopProperty, topAnim);
                 BeginAnimation(OpacityProperty, opAnim);
-            });
+            },
+            targetBounds: work);
     }
 
     private void StabilizeArrival(double targetLeft, double targetTop)
@@ -415,9 +420,8 @@ public partial class MainWindow : Window
         AuraLayer3.Fill = AuraColorBrushes[1]; // Neon Green
     }
 
-    private static Point FindNearestEdge(double x, double y)
+    private static Point FindNearestEdge(double x, double y, Rect work)
     {
-        var work = SystemParameters.WorkArea;
         double distTop = Math.Abs(y - work.Top);
         double distBottom = Math.Abs(work.Bottom - y);
         double distLeft = Math.Abs(x - work.Left);
@@ -464,7 +468,13 @@ public partial class MainWindow : Window
             _soundService,
             _settings.AutoCheckUpdates,
             OnAutoCheckUpdatesChanged,
-            CheckForUpdatesManualAsync);
+            CheckForUpdatesManualAsync,
+            _settings.MicrophoneDeviceName,
+            OnMicrophoneChanged,
+            _settings.SelectedMonitorDeviceName,
+            OnMonitorChanged,
+            _settings.EffectsOnSelectedMonitorOnly,
+            OnEffectsOnSelectedMonitorOnlyChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -656,6 +666,47 @@ public partial class MainWindow : Window
         _ = RefreshDiscordPresenceAsync();
     }
 
+    private void OnMicrophoneChanged(string? deviceName)
+    {
+        if (string.Equals(_settings.MicrophoneDeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) return;
+        _settings.MicrophoneDeviceName = deviceName;
+        _settingsService.Save(_settings);
+        StartSpeechRecognition(_settings.SpeechEngine);
+    }
+
+    private void OnMonitorChanged(string? deviceName)
+    {
+        if (string.Equals(_settings.SelectedMonitorDeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) return;
+        _settings.SelectedMonitorDeviceName = deviceName;
+        _settingsService.Save(_settings);
+        _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
+
+        if (!_isDeparted && !_isAnimating)
+        {
+            var work = GetSelectedMonitor().WorkAreaDip;
+            double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+            double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+            double totalW = width + (AuraPadding * 2.0);
+            double totalH = height + (AuraPadding * 2.0);
+            Left = work.Left + Math.Max(40, (work.Width - totalW) / 2.0);
+            Top = work.Top + Math.Max(40, (work.Height - totalH) / 2.0);
+            UpdateBubblePosition();
+        }
+    }
+
+    private void OnEffectsOnSelectedMonitorOnlyChanged(bool onlySelected)
+    {
+        _settings.EffectsOnSelectedMonitorOnly = onlySelected;
+        _settingsService.Save(_settings);
+        _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
+    }
+
+    private DisplayMonitorInfo GetSelectedMonitor() =>
+        DisplayMonitorHelper.ResolveMonitor(_settings.SelectedMonitorDeviceName);
+
+    private Rect? GetGlitchTargetBounds() =>
+        _settings.EffectsOnSelectedMonitorOnly ? GetSelectedMonitor().BoundsDip : null;
+
     private void OnSoundSettingsChanged(bool enabled, double volume)
     {
         _settings.SoundEnabled = enabled;
@@ -717,11 +768,12 @@ public partial class MainWindow : Window
         _speechCts = new CancellationTokenSource();
         CancellationToken ct = _speechCts.Token;
 
+        int deviceNumber = AudioDeviceHelper.ResolveDeviceIndex(_settings.MicrophoneDeviceName);
         ISpeechRecognitionService service = engine switch
         {
-            SpeechRecognitionEngine.Whisper => new WhisperSpeechRecognitionService(),
-            SpeechRecognitionEngine.Sherpa => new SherpaSpeechRecognitionService(),
-            _ => new VoskSpeechRecognitionService()
+            SpeechRecognitionEngine.Whisper => new WhisperSpeechRecognitionService(deviceNumber),
+            SpeechRecognitionEngine.Sherpa => new SherpaSpeechRecognitionService(deviceNumber),
+            _ => new VoskSpeechRecognitionService(deviceNumber)
         };
 
         service.StatusReported += OnSpeechStatusReported;

@@ -21,19 +21,19 @@ public partial class LightningOverlayWindow : Window
         return brush;
     }
 
-    public LightningOverlayWindow()
+    public LightningOverlayWindow(Rect? targetBounds = null)
     {
         InitializeComponent();
-        var work = SystemParameters.WorkArea;
+        var work = targetBounds ?? SystemParameters.WorkArea;
         Left = work.Left;
         Top = work.Top;
         Width = work.Width;
         Height = work.Height;
     }
 
-    public static void Strike(Point from, Point to, int durationMs = 320, Action? onCompleted = null)
+    public static void Strike(Point from, Point to, int durationMs = 320, Action? onCompleted = null, Rect? targetBounds = null)
     {
-        StrikeCinematic(from, to, showLockOnReticle: false, preStrikeMs: 0, strikeMs: durationMs, onCompleted: onCompleted);
+        StrikeCinematic(from, to, showLockOnReticle: false, preStrikeMs: 0, strikeMs: durationMs, onCompleted: onCompleted, targetBounds: targetBounds);
     }
 
     /// <summary>
@@ -48,9 +48,10 @@ public partial class LightningOverlayWindow : Window
         double shockwaveRadius = 120,
         Point? shockwaveOrigin = null,
         Action? onStrikeStart = null,
-        Action? onCompleted = null)
+        Action? onCompleted = null,
+        Rect? targetBounds = null)
     {
-        var overlay = new LightningOverlayWindow();
+        var overlay = new LightningOverlayWindow(targetBounds);
         overlay.Show();
         overlay.RenderCinematicSequence(
             from,
