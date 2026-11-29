@@ -42,11 +42,15 @@ public partial class MainWindow : Window
     private readonly UpdateService _updateService = new();
     private UpdateDialogWindow? _activeUpdateDialog;
     private MusicIslandWindow? _musicIslandWindow;
+    private readonly DeviceBatteryService _batteryService = new();
+    private BatteryIslandWindow? _batteryIslandWindow;
 
     private readonly DispatcherTimer _idleTimer = new();
     private readonly DispatcherTimer _glitchTimer = new();
     private readonly DispatcherTimer _mediaPollTimer = new();
+    private readonly DispatcherTimer _batteryPollTimer = new();
     private bool _isMediaPollInFlight;
+    private bool _isBatteryPollInFlight;
     private int _idleSecondsPassed;
     private int _glitchTicks;
     private bool _isDeparted;
@@ -148,6 +152,11 @@ public partial class MainWindow : Window
         _mediaPollTimer.Tick += (_, _) => _ = RefreshMediaStateAsync();
         _discordRpcService.SetEnabled(_settings.DiscordRpcEnabled);
         UpdateMediaPollingState();
+
+        _batteryIslandWindow = new BatteryIslandWindow();
+        _batteryPollTimer.Interval = TimeSpan.FromSeconds(30);
+        _batteryPollTimer.Tick += (_, _) => _ = RefreshBatteryStateAsync();
+        UpdateBatteryPollingState();
 
         PlayStartupMaterializeAnimation();
 
@@ -543,7 +552,10 @@ public partial class MainWindow : Window
             DiscordPresenceOptions.FromSettings(_settings),
             OnDiscordOptionsChanged,
             _settings.MusicIslandEnabled,
-            OnMusicIslandChanged);
+            OnMusicIslandChanged,
+            _settings.BatteryIslandEnabled,
+            _settings.BatteryLowThresholdPercent,
+            OnBatteryIslandChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -710,6 +722,7 @@ public partial class MainWindow : Window
         _activeTerminalWindow?.Close();
         _activeUpdateDialog?.Close();
         _musicIslandWindow?.Close();
+        _batteryIslandWindow?.Close();
         _bubbleService.Close();
 
         if (_isDeparted || Visibility != Visibility.Visible)
@@ -756,9 +769,11 @@ public partial class MainWindow : Window
     {
         _activeUpdateDialog?.Close();
         _musicIslandWindow?.Close();
+        _batteryIslandWindow?.Close();
         _idleTimer.Stop();
         _glitchTimer.Stop();
         _mediaPollTimer.Stop();
+        _batteryPollTimer.Stop();
         _discordRpcService.Dispose();
         _screenGlitchService.Dispose();
         _trayService.Dispose();
@@ -871,6 +886,7 @@ public partial class MainWindow : Window
         _settingsService.Save(_settings);
         _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
         _musicIslandWindow?.UpdatePosition(_settings.SelectedMonitorDeviceName);
+        _batteryIslandWindow?.UpdatePosition(_settings.SelectedMonitorDeviceName);
 
         if (!_isDeparted && !_isAnimating)
         {
@@ -924,6 +940,53 @@ public partial class MainWindow : Window
             _musicIslandWindow?.HideIsland();
         }
         UpdateMediaPollingState();
+    }
+
+    private void OnBatteryIslandChanged(bool enabled, int thresholdPercent)
+    {
+        _settings.BatteryIslandEnabled = enabled;
+        _settings.BatteryLowThresholdPercent = thresholdPercent;
+        _settingsService.Save(_settings);
+        if (!enabled)
+        {
+            _batteryIslandWindow?.HideIsland();
+        }
+        UpdateBatteryPollingState();
+    }
+
+    private void UpdateBatteryPollingState()
+    {
+        if (_settings.BatteryIslandEnabled)
+        {
+            if (!_batteryPollTimer.IsEnabled) _batteryPollTimer.Start();
+            _ = RefreshBatteryStateAsync();
+        }
+        else
+        {
+            _batteryPollTimer.Stop();
+        }
+    }
+
+    private async Task RefreshBatteryStateAsync()
+    {
+        if (_isBatteryPollInFlight || !_settings.BatteryIslandEnabled) return;
+        _isBatteryPollInFlight = true;
+        try
+        {
+            var devices = await _batteryService.GetConnectedDevicesAsync(_settings.BatteryLowThresholdPercent);
+            if (_settings.BatteryIslandEnabled)
+            {
+                _batteryIslandWindow?.UpdateDevices(devices, _settings.SelectedMonitorDeviceName);
+            }
+            else
+            {
+                _batteryIslandWindow?.HideIsland();
+            }
+        }
+        finally
+        {
+            _isBatteryPollInFlight = false;
+        }
     }
 
     private void UpdateMediaPollingState()

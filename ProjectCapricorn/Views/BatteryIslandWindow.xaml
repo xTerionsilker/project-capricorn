@@ -1,0 +1,132 @@
+<Window x:Class="ProjectCapricorn.Views.BatteryIslandWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Capri Battery Island"
+        Width="236"
+        Height="36"
+        SizeToContent="Manual"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowActivated="False"
+        Focusable="False"
+        ShowInTaskbar="False"
+        FontFamily="Consolas, 'Cascadia Code', monospace"
+        RenderTransformOrigin="0.5, 0.5"
+        MouseEnter="Window_MouseEnter"
+        MouseLeave="Window_MouseLeave">
+    <Window.RenderTransform>
+        <TransformGroup>
+            <ScaleTransform x:Name="WindowScale" />
+            <TranslateTransform x:Name="WindowTranslate" />
+        </TransformGroup>
+    </Window.RenderTransform>
+    <Grid x:Name="IslandContainer"
+          SnapsToDevicePixels="True"
+          UseLayoutRounding="True"
+          SizeChanged="IslandContainer_SizeChanged">
+        <Canvas IsHitTestVisible="False">
+            <Path x:Name="IslandFrame" Fill="#040014" Stroke="#4280f1" StrokeThickness="1" />
+        </Canvas>
+        <Grid x:Name="IslandContentClip">
+            <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
+
+            <!-- Компактный режим (по умолчанию) -->
+            <Grid x:Name="CompactPanel" Visibility="Visible" Margin="10,6,10,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="CompactAlertBadge"
+                           Grid.Column="0"
+                           Text="[!]"
+                           Foreground="#fe092b"
+                           FontSize="11"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center"
+                           Margin="0,0,6,0"
+                           Visibility="Collapsed" />
+                <ItemsControl x:Name="CompactDevicesItems" Grid.Column="1" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+                                <TextBlock Text="{Binding ShortTag}" Foreground="#4280f1" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,3,0" />
+                                <TextBlock Text="{Binding PercentText}" Foreground="{Binding StatusBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock x:Name="CompactEmptyText"
+                           Grid.Column="1"
+                           Text="[BT//NO_DEVICES]"
+                           Foreground="#4280f1"
+                           FontSize="10"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Visibility="Collapsed" />
+            </Grid>
+
+            <!-- Полный режим (при наведении курсора) -->
+            <Grid x:Name="ExpandedPanel" Visibility="Collapsed" Margin="12,8,12,8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,6">
+                    <TextBlock Text="[POWER//BT_LINK]" Foreground="#4280f1" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" />
+                    <TextBlock x:Name="ExpandedStatusBadge"
+                               Text="[OK]"
+                               Foreground="#0fff55"
+                               FontSize="10"
+                               FontWeight="Bold"
+                               DockPanel.Dock="Right"
+                               VerticalAlignment="Center" />
+                </DockPanel>
+
+                <ItemsControl x:Name="ExpandedDevicesItems" Grid.Row="1">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="34" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="48" />
+                                    <ColumnDefinition Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding BracketTag}" Foreground="#4280f1" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="#f0f1f5" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="4,0,6,0" />
+                                <Grid Grid.Column="2" Height="5" Background="#121629" VerticalAlignment="Center" ClipToBounds="True">
+                                    <Border HorizontalAlignment="Left" Width="{Binding BarWidth}" Background="{Binding StatusBrush}" />
+                                </Grid>
+                                <TextBlock Grid.Column="3" Text="{Binding PercentText}" Foreground="{Binding StatusBrush}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock x:Name="ExpandedEmptyText"
+                           Grid.Row="1"
+                           Text="Bluetooth-девайсы не обнаружены"
+                           Foreground="#4280f1"
+                           FontSize="11"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Visibility="Collapsed" />
+            </Grid>
+        </Grid>
+
+        <Canvas IsHitTestVisible="False">
+            <Path x:Name="TopLeftBracket" Stroke="#0fff55" StrokeThickness="2" />
+            <Path x:Name="BottomRightBracket" Stroke="#0fff55" StrokeThickness="2" />
+        </Canvas>
+    </Grid>
+</Window>

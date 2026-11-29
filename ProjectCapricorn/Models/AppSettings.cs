@@ -38,6 +38,8 @@ public class AppSettings
     public string? SelectedMonitorDeviceName { get; set; }
     public bool EffectsOnSelectedMonitorOnly { get; set; }
     public bool MusicIslandEnabled { get; set; } = true;
+    public bool BatteryIslandEnabled { get; set; } = true;
+    public int BatteryLowThresholdPercent { get; set; } = 20;
 }
 
 public readonly record struct DiscordPresenceOptions(

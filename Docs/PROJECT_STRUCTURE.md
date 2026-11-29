@@ -33,6 +33,7 @@ project-capricorn/
 │       ├── AutoStartServiceTests.cs
 │       ├── CharacterVisualsTests.cs
 │       ├── CommandDispatcherTests.cs
+│       ├── DeviceBatteryServiceTests.cs
 │       ├── RegistryAuditServiceTests.cs
 │       ├── SettingsTests.cs
 │       ├── SoundServiceTests.cs
@@ -51,6 +52,7 @@ project-capricorn/
     │   ├── SpeechBubbleWindow.xaml(.cs)       # Текстовое HUD-облачко ответов
     │   ├── LightningOverlayWindow.xaml(.cs)   # Оверлей анимации красной молнии
     │   ├── ScreenGlitchOverlayWindow.xaml(.cs)# Полноэкранный click-through оверлей глитчей
+    │   ├── BatteryIslandWindow.xaml(.cs)      # Островок заряда Bluetooth-девайсов в правом верхнем углу
     │   ├── CommandTerminalWindow.xaml(.cs)    # Терминал текстового ввода команд
     │   ├── HelpWindow.xaml(.cs)               # Окно справки по всем командам и псевдонимам
     │   ├── MusicIslandWindow.xaml(.cs)        # Фиксированный музыкальный островок вверху экрана
@@ -72,6 +74,7 @@ project-capricorn/
     │   ├── SystemPowerService.cs             # Управление питанием ПК (выключение, перезагрузка, блокировка)
     │   ├── WakeWordDetector.cs               # Детектор триггер-фраз («Капри»/«Каприкорн»)
     │   ├── CommandDispatcher.cs              # Парсинг и диспетчеризация команд с алиасами
+    │   ├── DeviceBatteryService.cs           # Опрос заряда Bluetooth-устройств (SetupAPI + WinRT)
     │   ├── ISpeechRecognitionService.cs      # Общий интерфейс движков распознавания речи
     │   ├── ModelDownloadHelper.cs            # Загрузка и распаковка моделей STT
     │   ├── VoskSpeechRecognitionService.cs   # Распознавание речи через Vosk
@@ -115,10 +118,16 @@ project-capricorn/
   - Обрабатывает ЛКМ (мгновенный призыв/отзыв Капри) и ПКМ (открытие окна настроек `SettingsWindow` по центру экрана).
 
 - **`SettingsWindow.xaml` / `SettingsWindow.xaml.cs`**  
-  Окно конфигурации с 5 вкладками (`[01] КАПРИ`, `[02] ЭКРАН`, `[03] ГОЛОС И ЗВУК`, `[04] СИСТЕМА`, `[05] DISCORD`), скошенным корпусом, CRT-полосами и клавиатурной навигацией (стрелки, `Enter`, `Esc`): масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), уровень глитчей экрана, выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`) и микрофона, звук 16-bit, детальные настройки Discord Rich Presence (общий тумблер и отдельные чекбоксы для трека, таймера, STT-модели, версии Капри, кнопки скачивания и иконок), выбор монитора Капри, ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`), тумблер музыкального островка (`[HUD_MUSIC_ISLAND]`), блок OTA-обновлений (`[OTA_PROTOCOL]`), автозагрузка Windows через реестр (`[STARTUP_PROTOCOL]`), кнопка открытия текстового терминала (`[TERMINAL_PROTOCOL]`) и кнопка открытия доски Trello (`[TRELLO_PROTOCOL]`).
+  Окно конфигурации с 5 вкладками (`[01] КАПРИ`, `[02] ЭКРАН`, `[03] ГОЛОС И ЗВУК`, `[04] СИСТЕМА`, `[05] DISCORD`), скошенным корпусом, CRT-полосами и клавиатурной навигацией (стрелки, `Enter`, `Esc`): масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), уровень глитчей экрана, выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`) и микрофона, звук 16-bit, детальные настройки Discord Rich Presence (общий тумблер и отдельные чекбоксы для трека, таймера, STT-модели, версии Капри, кнопки скачивания и иконок), выбор монитора Капри, ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`), тумблер музыкального островка (`[HUD_MUSIC_ISLAND]`), тумблер и порог островка заряда (`[HUD_BATTERY_ISLAND]`), блок OTA-обновлений (`[OTA_PROTOCOL]`), автозагрузка Windows через реестр (`[STARTUP_PROTOCOL]`), кнопка открытия текстового терминала (`[TERMINAL_PROTOCOL]`) и кнопка открытия доски Trello (`[TRELLO_PROTOCOL]`).
 
 - **`Views/MusicIslandWindow.xaml` / `Views/MusicIslandWindow.xaml.cs`**  
   Фиксированный HUD-островок по центру вверху выбранного монитора (`ShowActivated="False"`, скошенные углы, угловые скобы и CRT-полосы): поддерживает компактный режим по умолчанию и плавный переход в полный режим при наведении курсора (обложка, название, исполнитель, статус воспроизведения/паузы, прогресс-бар, таймер и мини-кнопки `⏮`/`⏯`/`⏭`).
+
+- **`Views/BatteryIslandWindow.xaml` / `Views/BatteryIslandWindow.xaml.cs`**  
+  Фиксированный HUD-островок заряда Bluetooth-устройств (мышь, клавиатура, наушники) в правом верхнем углу выбранного монитора: компактный режим по умолчанию, плавное раскрытие в полный режим при наведении курсора и пульсирующая индикация `#fe092b` при падении заряда ниже заданного порога.
+
+- **`Services/DeviceBatteryService.cs`**  
+  Служба опроса заряда подключённых Bluetooth-устройств через нативный Win32 `setupapi.dll` (`DEVPKEY_Device_BatteryPercentage`, `DEVPKEY_Device_Class`) и WinRT `DeviceInformation` с классификацией по категориям (`Mouse`, `Keyboard`, `Headphones`) и дедупликацией.
 
 - **`Services/WindowAnimationHelper.cs`**  
   Общий хелпер глитч-анимаций открытия и закрытия окон (`Opacity`, `TranslateTransform.X`, `ScaleTransform.ScaleY`, звуки `UiOpen`/`UiClose`), используемый в `SettingsWindow`, `HelpWindow`, `CommandTerminalWindow`, `UpdateDialogWindow`, `SpeechBubbleWindow` и `MusicIslandWindow`.

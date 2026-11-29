@@ -29,6 +29,7 @@ public partial class SettingsWindow : Window
     ];
     public static readonly string[] SpeechEngineLabels = ["VOSK", "WHISPER", "SHERPA"];
 
+    public static readonly int[] AllowedBatteryThresholds = [10, 15, 20, 30];
     private readonly Action<double> _onScaleChanged;
     private readonly Action<int> _onTimeoutChanged;
     private readonly Action<ScreenGlitchLevel> _onGlitchLevelChanged;
@@ -42,6 +43,7 @@ public partial class SettingsWindow : Window
     private readonly Action<string?>? _onMonitorChanged;
     private readonly Action<bool>? _onEffectsOnSelectedMonitorOnlyChanged;
     private readonly Action<bool>? _onMusicIslandChanged;
+    private readonly Action<bool, int>? _onBatteryIslandChanged;
     private readonly Func<bool, bool>? _onAutoStartChanged;
     private readonly Action? _onOpenCommandTerminal;
     private readonly Action? _onExitApp;
@@ -87,7 +89,10 @@ public partial class SettingsWindow : Window
         DiscordPresenceOptions? currentDiscordOptions = null,
         Action<DiscordPresenceOptions>? onDiscordOptionsChanged = null,
         bool currentMusicIslandEnabled = true,
-        Action<bool>? onMusicIslandChanged = null)
+        Action<bool>? onMusicIslandChanged = null,
+        bool currentBatteryIslandEnabled = true,
+        int currentBatteryLowThreshold = 20,
+        Action<bool, int>? onBatteryIslandChanged = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -104,6 +109,7 @@ public partial class SettingsWindow : Window
         _onMonitorChanged = onMonitorChanged;
         _onEffectsOnSelectedMonitorOnlyChanged = onEffectsOnSelectedMonitorOnlyChanged;
         _onMusicIslandChanged = onMusicIslandChanged;
+        _onBatteryIslandChanged = onBatteryIslandChanged;
         _onAutoStartChanged = onAutoStartChanged;
         _onOpenCommandTerminal = onOpenCommandTerminal;
         _onExitApp = onExitApp;
@@ -148,6 +154,11 @@ public partial class SettingsWindow : Window
         AutoStartCheckBox.IsChecked = currentAutoStart;
         EffectsSelectedMonitorCheckBox.IsChecked = currentEffectsOnSelectedMonitorOnly;
         MusicIslandEnabledCheckBox.IsChecked = currentMusicIslandEnabled;
+        BatteryIslandEnabledCheckBox.IsChecked = currentBatteryIslandEnabled;
+        BatteryThresholdComboBox.ItemsSource = AllowedBatteryThresholds.Select(t => $"{t}%").ToArray();
+        int thresholdIndex = Array.IndexOf(AllowedBatteryThresholds, currentBatteryLowThreshold);
+        BatteryThresholdComboBox.SelectedIndex = thresholdIndex >= 0 ? thresholdIndex : 2;
+        BatteryThresholdComboBox.IsEnabled = currentBatteryIslandEnabled;
         InitializeMicrophoneAndMonitorSelectors(currentMicrophone, currentMonitor);
 
         _lastScaleIndex = scaleIndex;
@@ -384,6 +395,30 @@ public partial class SettingsWindow : Window
         if (!_isInitialized) return;
         _sound?.Play(SoundEffect.UiClick);
         _onMusicIslandChanged?.Invoke(MusicIslandEnabledCheckBox.IsChecked == true);
+    }
+
+    private void BatteryIslandEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        bool enabled = BatteryIslandEnabledCheckBox.IsChecked == true;
+        BatteryThresholdComboBox.IsEnabled = enabled;
+        int threshold = GetSelectedBatteryThreshold();
+        _onBatteryIslandChanged?.Invoke(enabled, threshold);
+    }
+
+    private void BatteryThresholdComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        bool enabled = BatteryIslandEnabledCheckBox.IsChecked == true;
+        _onBatteryIslandChanged?.Invoke(enabled, GetSelectedBatteryThreshold());
+    }
+
+    private int GetSelectedBatteryThreshold()
+    {
+        int idx = BatteryThresholdComboBox.SelectedIndex;
+        return idx >= 0 && idx < AllowedBatteryThresholds.Length ? AllowedBatteryThresholds[idx] : 20;
     }
 
     private void SettingsTabControl_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)

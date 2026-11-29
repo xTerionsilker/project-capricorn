@@ -374,10 +374,25 @@
                         </Border>
 
                         <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,10,0,0">
-                            <CheckBox x:Name="MusicIslandEnabledCheckBox" Content="[HUD_MUSIC_ISLAND] Музыкальный островок вверху экрана"
-                                      Style="{StaticResource CyberCheckBoxStyle}"
-                                      Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                      Checked="MusicIslandEnabledCheckBox_Changed" Unchecked="MusicIslandEnabledCheckBox_Changed" />
+                            <StackPanel>
+                                <CheckBox x:Name="MusicIslandEnabledCheckBox" Content="[HUD_MUSIC_ISLAND] Музыкальный островок вверху экрана"
+                                          Style="{StaticResource CyberCheckBoxStyle}"
+                                          Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                          Checked="MusicIslandEnabledCheckBox_Changed" Unchecked="MusicIslandEnabledCheckBox_Changed"
+                                          Margin="0,0,0,8" />
+                                <DockPanel LastChildFill="False">
+                                    <CheckBox x:Name="BatteryIslandEnabledCheckBox" Content="[HUD_BATTERY_ISLAND] Островок заряда BT-девайсов"
+                                              Style="{StaticResource CyberCheckBoxStyle}"
+                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="BatteryIslandEnabledCheckBox_Changed" Unchecked="BatteryIslandEnabledCheckBox_Changed" />
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="Порог:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <ComboBox x:Name="BatteryThresholdComboBox" Width="72" Height="24" FontWeight="Bold" FontSize="11"
+                                                  Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                                  SelectionChanged="BatteryThresholdComboBox_SelectionChanged" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
                 </TabItem>
