@@ -316,52 +316,54 @@
                     </Style>
                 </TabControl.Resources>
 
-                <!-- Вкладка 1: Капри -->
+                <!-- Вкладка 1: Капри и экран -->
                 <TabItem Header="[01] КАПРИ" Style="{StaticResource CyberTabItemStyle}">
-                    <StackPanel>
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                            <StackPanel>
-                                <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="[SCALE_PROTOCOL] Размер" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
-                                    <TextBlock x:Name="ScaleLabel" Text="[100%]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
-                                </DockPanel>
-                                <Slider x:Name="ScaleSlider" Minimum="0" Maximum="7" TickFrequency="1"
-                                        IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                                        ValueChanged="ScaleSlider_ValueChanged" Cursor="Hand" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
-                            <StackPanel>
-                                <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="[IDLE_PROTOCOL] Таймер ухода" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
-                                    <TextBlock x:Name="TimeoutLabel" Text="[5 сек]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
-                                </DockPanel>
-                                <Slider x:Name="TimeoutSlider" Minimum="0" Maximum="2" TickFrequency="1"
-                                        IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                                        ValueChanged="TimeoutSlider_ValueChanged" Cursor="Hand" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </TabItem>
-
-                <!-- Вкладка 2: Экран и эффекты -->
-                <TabItem Header="[02] ЭКРАН" Style="{StaticResource CyberTabItemStyle}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                         <StackPanel>
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                            <StackPanel>
-                                <TextBlock Text="[DISPLAY_PROTOCOL] Монитор Капри" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
-                                <ComboBox x:Name="MonitorComboBox" Height="28" FontWeight="Bold" FontSize="12"
-                                          Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                          SelectionChanged="MonitorComboBox_SelectionChanged" Margin="0,0,0,10" />
-                                <CheckBox x:Name="EffectsSelectedMonitorCheckBox" Content="Эффекты только на выбранном мониторе"
-                                          Style="{StaticResource CyberCheckBoxStyle}"
-                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="EffectsSelectedMonitorCheckBox_Changed" Unchecked="EffectsSelectedMonitorCheckBox_Changed" />
-                            </StackPanel>
-                        </Border>
+                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock Text="[SCALE_PROTOCOL] Размер" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
+                                        <TextBlock x:Name="ScaleLabel" Text="[100%]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
+                                    </DockPanel>
+                                    <Slider x:Name="ScaleSlider" Minimum="0" Maximum="7" TickFrequency="1"
+                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                            ValueChanged="ScaleSlider_ValueChanged" Cursor="Hand" />
+                                </StackPanel>
+                            </Border>
 
+                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock Text="[IDLE_PROTOCOL] Таймер ухода" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
+                                        <TextBlock x:Name="TimeoutLabel" Text="[5 сек]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
+                                    </DockPanel>
+                                    <Slider x:Name="TimeoutSlider" Minimum="0" Maximum="2" TickFrequency="1"
+                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                            ValueChanged="TimeoutSlider_ValueChanged" Cursor="Hand" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
+                                <StackPanel>
+                                    <TextBlock Text="[DISPLAY_PROTOCOL] Монитор Капри" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
+                                    <ComboBox x:Name="MonitorComboBox" Height="28" FontWeight="Bold" FontSize="12"
+                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                              SelectionChanged="MonitorComboBox_SelectionChanged" Margin="0,0,0,10" />
+                                    <CheckBox x:Name="EffectsSelectedMonitorCheckBox" Content="Эффекты только на выбранном мониторе"
+                                              Style="{StaticResource CyberCheckBoxStyle}"
+                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="EffectsSelectedMonitorCheckBox_Changed" Unchecked="EffectsSelectedMonitorCheckBox_Changed" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- Вкладка 2: Интерфейс и эффекты -->
+                <TabItem Header="[02] ИНТЕРФЕЙС" Style="{StaticResource CyberTabItemStyle}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                        <StackPanel>
                         <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,6">
@@ -376,22 +378,16 @@
 
                         <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,10,0,0">
                             <StackPanel>
-                                <DockPanel LastChildFill="False" Margin="0,0,0,8">
-                                    <CheckBox x:Name="MusicIslandEnabledCheckBox" Content="[HUD_MUSIC_ISLAND] Музыкальный островок"
-                                              Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="MusicIslandEnabledCheckBox_Changed" Unchecked="MusicIslandEnabledCheckBox_Changed" />
-                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                                        <TextBlock Text="Сервис:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                        <ComboBox x:Name="MusicProviderComboBox" Width="132" Height="24" FontWeight="Bold" FontSize="11"
-                                                  Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                                  SelectionChanged="MusicProviderComboBox_SelectionChanged" />
-                                    </StackPanel>
-                                </DockPanel>
+                                <TextBlock Text="[HUD_ISLANDS] Островки на экране" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+                                <CheckBox x:Name="MusicIslandEnabledCheckBox" Content="Музыкальный островок вверху экрана"
+                                          Style="{StaticResource CyberCheckBoxStyle}"
+                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                          Checked="MusicIslandEnabledCheckBox_Changed" Unchecked="MusicIslandEnabledCheckBox_Changed"
+                                          Margin="0,0,0,8" />
                                 <DockPanel LastChildFill="False">
-                                    <CheckBox x:Name="BatteryIslandEnabledCheckBox" Content="[HUD_BATTERY_ISLAND] Островок заряда BT-девайсов"
+                                    <CheckBox x:Name="BatteryIslandEnabledCheckBox" Content="Островок заряда BT-девайсов"
                                               Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                               Checked="BatteryIslandEnabledCheckBox_Changed" Unchecked="BatteryIslandEnabledCheckBox_Changed" />
                                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
                                         <TextBlock Text="Порог:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -453,8 +449,62 @@
                     </StackPanel>
                 </TabItem>
 
-                <!-- Вкладка 4: Система и обновления -->
-                <TabItem Header="[04] СИСТЕМА" Style="{StaticResource CyberTabItemStyle}">
+                <!-- Вкладка 4: Медиа и Discord -->
+                <TabItem Header="[04] МЕДИА" Style="{StaticResource CyberTabItemStyle}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                        <StackPanel>
+                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="[MUSIC_PROTOCOL] Музыкальный сервис" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
+                                    <ComboBox x:Name="MusicProviderComboBox" Height="28" FontWeight="Bold" FontSize="12"
+                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                              SelectionChanged="MusicProviderComboBox_SelectionChanged" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                                <CheckBox x:Name="DiscordRpcCheckBox" Content="[DISCORD_PROTOCOL] Включить Discord Rich Presence"
+                                          Style="{StaticResource CyberCheckBoxStyle}"
+                                          Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                          Checked="DiscordRpcCheckBox_Changed" Unchecked="DiscordRpcCheckBox_Changed" />
+                            </Border>
+
+                            <Border x:Name="DiscordElementsPanel" BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
+                                <StackPanel>
+                                    <TextBlock Text="[PRESENCE_ELEMENTS] Отображаемые элементы" Foreground="#0fff55"
+                                               FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+                                    <CheckBox x:Name="DiscordShowTrackCheckBox" Content="Текущий трек / статус ожидания"
+                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
+                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                    <CheckBox x:Name="DiscordShowTimestampsCheckBox" Content="Таймер прогресса трека"
+                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
+                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                    <CheckBox x:Name="DiscordShowSpeechEngineCheckBox" Content="Модель распознавания речи (STT)"
+                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
+                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                    <CheckBox x:Name="DiscordShowVersionCheckBox" Content="Версия Капри"
+                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
+                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                    <CheckBox x:Name="DiscordShowDownloadButtonCheckBox" Content="Кнопка «Скачать Capricorn»"
+                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
+                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                    <CheckBox x:Name="DiscordShowAssetsCheckBox" Content="Иконки и логотип приложения"
+                                              Style="{StaticResource CyberCheckBoxStyle}"
+                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- Вкладка 5: Система и инструменты -->
+                <TabItem Header="[05] СИСТЕМА" Style="{StaticResource CyberTabItemStyle}">
                     <StackPanel>
                         <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
                             <StackPanel>
@@ -480,68 +530,25 @@
                                       Checked="AutoStartCheckBox_Changed" Unchecked="AutoStartCheckBox_Changed" />
                         </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                            <DockPanel LastChildFill="False">
-                                <TextBlock Text="[TERMINAL_PROTOCOL] Текстовый ввод команд" Foreground="#0fff55"
-                                           FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
-                                <Button x:Name="OpenTerminalBtn" Content="[ОТКРЫТЬ ТЕРМИНАЛ]" DockPanel.Dock="Right"
-                                        Padding="10,4" Background="#040014" Foreground="#4280f1"
-                                        BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                        Cursor="Hand" Click="OpenTerminalButton_Click" />
-                            </DockPanel>
-                        </Border>
-
                         <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
-                            <DockPanel LastChildFill="False">
-                                <TextBlock Text="[TRELLO_PROTOCOL] Доска задач проекта" Foreground="#0fff55"
-                                           FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
-                                <Button x:Name="OpenTrelloBtn" Content="[ОТКРЫТЬ TRELLO]" DockPanel.Dock="Right"
-                                        Padding="10,4" Background="#040014" Foreground="#4280f1"
-                                        BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                        Cursor="Hand" Click="OpenTrelloButton_Click" />
-                            </DockPanel>
-                        </Border>
-                    </StackPanel>
-                </TabItem>
-
-                <!-- Вкладка 5: Discord Rich Presence -->
-                <TabItem Header="[05] DISCORD" Style="{StaticResource CyberTabItemStyle}">
-                    <StackPanel>
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                            <CheckBox x:Name="DiscordRpcCheckBox" Content="[DISCORD_PROTOCOL] Включить Discord Rich Presence"
-                                      Style="{StaticResource CyberCheckBoxStyle}"
-                                      Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                      Checked="DiscordRpcCheckBox_Changed" Unchecked="DiscordRpcCheckBox_Changed" />
-                        </Border>
-
-                        <Border x:Name="DiscordElementsPanel" BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
                             <StackPanel>
-                                <TextBlock Text="[PRESENCE_ELEMENTS] Отображаемые элементы" Foreground="#0fff55"
-                                           FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
-                                <CheckBox x:Name="DiscordShowTrackCheckBox" Content="Текущий трек Spotify / статус ожидания"
-                                          Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
-                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                <CheckBox x:Name="DiscordShowTimestampsCheckBox" Content="Таймер прогресса трека"
-                                          Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
-                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                <CheckBox x:Name="DiscordShowSpeechEngineCheckBox" Content="Модель распознавания речи (STT)"
-                                          Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
-                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                <CheckBox x:Name="DiscordShowVersionCheckBox" Content="Версия Капри"
-                                          Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
-                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                <CheckBox x:Name="DiscordShowDownloadButtonCheckBox" Content="Кнопка «Скачать Capricorn»"
-                                          Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
-                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                <CheckBox x:Name="DiscordShowAssetsCheckBox" Content="Иконки и логотип приложения"
-                                          Style="{StaticResource CyberCheckBoxStyle}"
-                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                <TextBlock Text="[TOOLS_PROTOCOL] Инструменты" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+                                <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                                    <TextBlock Text="Текстовый ввод команд" Foreground="#f0f1f5"
+                                               FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <Button x:Name="OpenTerminalBtn" Content="[ОТКРЫТЬ ТЕРМИНАЛ]" DockPanel.Dock="Right"
+                                            Padding="10,4" Background="#040014" Foreground="#4280f1"
+                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                            Cursor="Hand" Click="OpenTerminalButton_Click" />
+                                </DockPanel>
+                                <DockPanel LastChildFill="False">
+                                    <TextBlock Text="Доска задач проекта" Foreground="#f0f1f5"
+                                               FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <Button x:Name="OpenTrelloBtn" Content="[ОТКРЫТЬ TRELLO]" DockPanel.Dock="Right"
+                                            Padding="10,4" Background="#040014" Foreground="#4280f1"
+                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                            Cursor="Hand" Click="OpenTrelloButton_Click" />
+                                </DockPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>
