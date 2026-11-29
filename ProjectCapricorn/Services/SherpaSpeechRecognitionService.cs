@@ -38,7 +38,7 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
                 Directory.Delete(modelDir, recursive: true);
             }
 
-            StatusReported?.Invoke("Загрузка модели Sherpa-ONNX (RU)...", "DOWNLOAD");
+            StatusReported?.Invoke(CapriPhrases.SherpaDownloading, "DOWNLOAD");
             try
             {
                 await ModelDownloadHelper.DownloadAndExtractTarBz2Async(
@@ -53,7 +53,7 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
                     Directory.Delete(modelDir, recursive: true);
                 }
 
-                StatusReported?.Invoke($"Сбой загрузки модели Sherpa: {ex.Message}", "ERROR");
+                StatusReported?.Invoke(CapriPhrases.SherpaDownloadFailed(ex.Message), "ERROR");
                 return;
             }
         }
@@ -67,11 +67,11 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
 
         if (encoder == null || decoder == null || joiner == null || !File.Exists(tokens))
         {
-            StatusReported?.Invoke("Файлы модели Sherpa-ONNX не найдены.", "ERROR");
+            StatusReported?.Invoke(CapriPhrases.SherpaModelMissing, "ERROR");
             return;
         }
 
-        StatusReported?.Invoke("Инициализация Sherpa-ONNX...", "INIT");
+        StatusReported?.Invoke(CapriPhrases.SherpaInitializing, "INIT");
         var config = new OnlineRecognizerConfig();
         config.FeatConfig.SampleRate = 16000;
         config.FeatConfig.FeatureDim = 80;
@@ -93,7 +93,7 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
 
         if (WaveIn.DeviceCount == 0)
         {
-            StatusReported?.Invoke("Микрофон не обнаружен. Голосовой ввод недоступен.", "WARN");
+            StatusReported?.Invoke(CapriPhrases.NoMicrophone, "WARN");
             return;
         }
 
@@ -102,7 +102,7 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
         _waveIn.DataAvailable += OnAudioDataAvailable;
         _waveIn.StartRecording();
 
-        StatusReported?.Invoke("Sherpa-ONNX готов. Скажите «Капри»...", "READY");
+        StatusReported?.Invoke(CapriPhrases.SherpaReady, "READY");
     }
 
     private void OnAudioDataAvailable(object? sender, WaveInEventArgs e)

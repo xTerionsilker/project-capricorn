@@ -32,17 +32,17 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
 
         if (!Directory.Exists(modelDir))
         {
-            StatusReported?.Invoke("Загрузка модели русской речи (~45 МБ)...", "DOWNLOAD");
+            StatusReported?.Invoke(CapriPhrases.VoskDownloading, "DOWNLOAD");
             await DownloadAndExtractModelAsync(modelDir, ct);
         }
 
         if (!Directory.Exists(modelDir))
         {
-            StatusReported?.Invoke("Модель речи не найдена. Распознавание отключено.", "ERROR");
+            StatusReported?.Invoke(CapriPhrases.VoskModelMissing, "ERROR");
             return;
         }
 
-        StatusReported?.Invoke("Инициализация распознавателя...", "INIT");
+        StatusReported?.Invoke(CapriPhrases.VoskInitializing, "INIT");
         Vosk.Vosk.SetLogLevel(-1);
 
         _model = new Model(modelDir);
@@ -52,7 +52,7 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
 
         if (WaveIn.DeviceCount == 0)
         {
-            StatusReported?.Invoke("Микрофон не обнаружен. Голосовой ввод недоступен.", "WARN");
+            StatusReported?.Invoke(CapriPhrases.NoMicrophone, "WARN");
             return;
         }
 
@@ -65,7 +65,7 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
         _waveIn.DataAvailable += OnAudioDataAvailable;
         _waveIn.StartRecording();
 
-        StatusReported?.Invoke("Голосовой модуль готов. Скажите «Капри»...", "READY");
+        StatusReported?.Invoke(CapriPhrases.VoskReady, "READY");
     }
     private void OnAudioDataAvailable(object? sender, WaveInEventArgs e)
     {
@@ -107,7 +107,7 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
         }
         catch (Exception ex)
         {
-            StatusReported?.Invoke($"Сбой загрузки модели: {ex.Message}", "ERROR");
+            StatusReported?.Invoke(CapriPhrases.VoskDownloadFailed(ex.Message), "ERROR");
         }
     }
 

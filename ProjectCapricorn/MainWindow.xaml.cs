@@ -178,7 +178,7 @@ public partial class MainWindow : Window
             if (isWakeTriggered && string.IsNullOrEmpty(commandText))
             {
                 _soundService.Play(SoundEffect.WakePing);
-                _bubbleService.Show("Капри слушает...", "[CAPRI//LISTEN]", "ACTIVE", 5);
+                _bubbleService.Show(CapriPhrases.Listening, "[CAPRI//LISTEN]", "ACTIVE", 5);
             }
             else if (!string.IsNullOrEmpty(commandText))
             {
@@ -397,7 +397,7 @@ public partial class MainWindow : Window
             _isDeparted = false;
             _isAnimating = false;
             UpdateBubblePosition();
-            _bubbleService.Show("Капри на связи!", "[CAPRI//ONLINE]", "READY", 3);
+            _bubbleService.Show(CapriPhrases.ArriveOnline, "[CAPRI//ONLINE]", "READY", 3);
         };
 
         CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, glitchX);
@@ -445,7 +445,7 @@ public partial class MainWindow : Window
             JitterAura();
             _isAnimating = false;
             ResetIdleTimer();
-            _bubbleService.Show("Капри в сети!", "[CAPRI//BOOT]", "ONLINE", 3);
+            _bubbleService.Show(CapriPhrases.BootOnline, "[CAPRI//BOOT]", "ONLINE", 3);
         };
 
         CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleX);
@@ -557,7 +557,7 @@ public partial class MainWindow : Window
         }
 
         _soundService.Play(SoundEffect.CmdError);
-        _bubbleService.Show($"Ошибка автозагрузки: {errorMessage ?? "нет доступа"}", "[SYS::ERROR]", "FAILED", 4);
+        _bubbleService.Show(CapriPhrases.AutoStartError(errorMessage), "[SYS::ERROR]", "FAILED", 4);
         return false;
     }
 
@@ -643,14 +643,14 @@ public partial class MainWindow : Window
             var update = await _updateService.CheckForUpdatesAsync(App.AppVersion, _settings.SkippedUpdateVersion, ignoreSkipped: true);
             _settings.LastUpdateCheckUtc = DateTime.UtcNow;
             _settingsService.Save(_settings);
-            if (update == null) return "Установлена последняя версия";
+            if (update == null) return CapriPhrases.UpdateLatestVersion;
 
             ShowUpdateDialog(update);
-            return $"Найдено обновление: {update.TagName}";
+            return CapriPhrases.UpdateFound(update.TagName);
         }
         catch
         {
-            return "Не удалось проверить обновления";
+            return CapriPhrases.UpdateCheckFailed;
         }
     }
 
@@ -992,7 +992,7 @@ public partial class MainWindow : Window
         {
             try { await service.InitializeAndStartAsync(ct); }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { _bubbleService.Show($"Ошибка голосового модуля: {ex.Message}", "[CAPRI//ERROR]", "FAIL", 4); }
+            catch (Exception ex) { _bubbleService.Show(CapriPhrases.VoiceModuleError(ex.Message), "[CAPRI//ERROR]", "FAIL", 4); }
         }, ct);
     }
 

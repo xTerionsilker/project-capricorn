@@ -44,7 +44,7 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
         string modelPath = GetModelPath();
         if (!File.Exists(modelPath))
         {
-            StatusReported?.Invoke("Загрузка модели Whisper (~57 МБ)...", "DOWNLOAD");
+            StatusReported?.Invoke(CapriPhrases.WhisperDownloading, "DOWNLOAD");
             await DownloadModelAsync(modelPath, ct);
         }
 
@@ -52,11 +52,11 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
 
         if (!File.Exists(modelPath))
         {
-            StatusReported?.Invoke("Модель Whisper не найдена. Распознавание отключено.", "ERROR");
+            StatusReported?.Invoke(CapriPhrases.WhisperModelMissing, "ERROR");
             return;
         }
 
-        StatusReported?.Invoke("Инициализация Whisper...", "INIT");
+        StatusReported?.Invoke(CapriPhrases.WhisperInitializing, "INIT");
         _factory = WhisperFactory.FromPath(modelPath);
         _processor = _factory.CreateBuilder()
             .WithLanguage("ru")
@@ -64,7 +64,7 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
 
         if (WaveIn.DeviceCount == 0)
         {
-            StatusReported?.Invoke("Микрофон не обнаружен. Голосовой ввод недоступен.", "WARN");
+            StatusReported?.Invoke(CapriPhrases.NoMicrophone, "WARN");
             return;
         }
 
@@ -77,7 +77,7 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
         _waveIn.DataAvailable += OnAudioDataAvailable;
         _waveIn.StartRecording();
 
-        StatusReported?.Invoke("Whisper готов. Скажите «Капри»...", "READY");
+        StatusReported?.Invoke(CapriPhrases.WhisperReady, "READY");
     }
 
     private void OnAudioDataAvailable(object? sender, WaveInEventArgs e)
@@ -159,7 +159,7 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
             }
             catch (Exception ex)
             {
-                StatusReported?.Invoke($"Ошибка Whisper: {ex.Message}", "ERROR");
+                StatusReported?.Invoke(CapriPhrases.WhisperError(ex.Message), "ERROR");
             }
         }
     }
@@ -182,7 +182,7 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
         catch (Exception ex)
         {
             if (File.Exists(tempPath)) File.Delete(tempPath);
-            StatusReported?.Invoke($"Сбой загрузки Whisper: {ex.Message}", "ERROR");
+            StatusReported?.Invoke(CapriPhrases.WhisperDownloadFailed(ex.Message), "ERROR");
         }
     }
 

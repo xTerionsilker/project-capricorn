@@ -106,7 +106,7 @@ public class CommandDispatcher
         {
             _spotify.Pause();
             _sound?.Play(SoundEffect.CmdOk);
-            _bubble.Show("Воспроизведение приостановлено", "[CMD::PAUSE]", "DONE", 3);
+            _bubble.Show(CapriPhrases.MediaPaused, "[CMD::PAUSE]", "DONE", 3);
             return true;
         }
 
@@ -114,7 +114,7 @@ public class CommandDispatcher
         {
             _spotify.Play();
             _sound?.Play(SoundEffect.CmdOk);
-            _bubble.Show("Воспроизведение запущено", "[CMD::PLAY]", "DONE", 3);
+            _bubble.Show(CapriPhrases.MediaPlayed, "[CMD::PLAY]", "DONE", 3);
             return true;
         }
 
@@ -122,7 +122,7 @@ public class CommandDispatcher
         {
             _spotify.NextTrack();
             _sound?.Play(SoundEffect.CmdOk);
-            _bubble.Show("Следующий трек", "[CMD::NEXT]", "DONE", 3);
+            _bubble.Show(CapriPhrases.MediaNext, "[CMD::NEXT]", "DONE", 3);
             return true;
         }
 
@@ -130,7 +130,7 @@ public class CommandDispatcher
         {
             _spotify.PreviousTrack();
             _sound?.Play(SoundEffect.CmdOk);
-            _bubble.Show("Предыдущий трек", "[CMD::PREV]", "DONE", 3);
+            _bubble.Show(CapriPhrases.MediaPrev, "[CMD::PREV]", "DONE", 3);
             return true;
         }
 
@@ -139,12 +139,12 @@ public class CommandDispatcher
             if (_checkUpdates == null)
             {
                 _sound?.Play(SoundEffect.CmdError);
-                _bubble.Show("Проверка обновлений недоступна", "[CMD::UPDATE]", "UNAVAILABLE", 3);
+                _bubble.Show(CapriPhrases.UpdateUnavailable, "[CMD::UPDATE]", "UNAVAILABLE", 3);
                 return false;
             }
 
             _sound?.Play(SoundEffect.CmdOk);
-            _bubble.Show("Проверка обновлений...", "[CMD::UPDATE]", "CHECKING", 3);
+            _bubble.Show(CapriPhrases.UpdateChecking, "[CMD::UPDATE]", "CHECKING", 3);
             _ = RunUpdateCheckAsync();
             return true;
         }
@@ -152,7 +152,7 @@ public class CommandDispatcher
         if (RegistryAliases.Contains(cmd))
         {
             _sound?.Play(SoundEffect.CmdOk);
-            _bubble.Show("Сканирование реестра...", "[CMD::REGISTRY]", "SCANNING", 3);
+            _bubble.Show(CapriPhrases.RegistryScanning, "[CMD::REGISTRY]", "SCANNING", 3);
             _ = RunRegistryAuditAsync();
             return true;
         }
@@ -160,7 +160,7 @@ public class CommandDispatcher
         if (CleanupAliases.Contains(cmd))
         {
             _sound?.Play(SoundEffect.CmdOk);
-            _bubble.Show("Очистка TEMP и %TEMP%...", "[CMD::CLEANUP]", "CLEANING", 3);
+            _bubble.Show(CapriPhrases.TempCleaning, "[CMD::CLEANUP]", "CLEANING", 3);
             _ = RunTempCleanupAsync();
             return true;
         }
@@ -186,12 +186,12 @@ public class CommandDispatcher
                     {
                         _openUrl(url);
                         _sound?.Play(SoundEffect.CmdOk);
-                        _bubble.Show($"Поиск в Google: \"{query}\"", "[CMD::GOOGLE]", "BROWSER", 4);
+                        _bubble.Show(CapriPhrases.GoogleSearch(query), "[CMD::GOOGLE]", "BROWSER", 4);
                     }
                     catch
                     {
                         _sound?.Play(SoundEffect.CmdError);
-                        _bubble.Show($"Не удалось открыть Google: \"{query}\"", "[CMD::ERROR]", "FAILED", 4);
+                        _bubble.Show(CapriPhrases.GoogleSearchFailed(query), "[CMD::ERROR]", "FAILED", 4);
                     }
                     return true;
                 }
@@ -209,12 +209,12 @@ public class CommandDispatcher
                     if (ok)
                     {
                         _sound?.Play(SoundEffect.CmdOk);
-                        _bubble.Show($"Поиск: \"{query}\"", "[CMD::SEARCH]", "SPOTIFY", 4);
+                        _bubble.Show(CapriPhrases.SpotifySearch(query), "[CMD::SEARCH]", "SPOTIFY", 4);
                     }
                     else
                     {
                         _sound?.Play(SoundEffect.CmdError);
-                        _bubble.Show($"Не удалось запустить поиск: \"{query}\"", "[CMD::ERROR]", "FAILED", 4);
+                        _bubble.Show(CapriPhrases.SpotifySearchFailed(query), "[CMD::ERROR]", "FAILED", 4);
                     }
                     return true;
                 }
@@ -222,7 +222,7 @@ public class CommandDispatcher
         }
 
         _sound?.Play(SoundEffect.CmdError);
-        _bubble.Show($"Команда не распознана: \"{commandText}\"", "[CMD::UNKNOWN]", "RETRY", 3);
+        _bubble.Show(CapriPhrases.UnknownCommand(commandText), "[CMD::UNKNOWN]", "RETRY", 3);
         return false;
     }
 
@@ -237,7 +237,7 @@ public class CommandDispatcher
         catch
         {
             _sound?.Play(SoundEffect.CmdError);
-            _bubble.Show("Не удалось проверить обновления", "[CMD::UPDATE]", "FAILED", 4);
+            _bubble.Show(CapriPhrases.UpdateCheckFailed, "[CMD::UPDATE]", "FAILED", 4);
         }
     }
 
@@ -253,12 +253,12 @@ public class CommandDispatcher
             var issues = await _registryAudit.ScanAsync();
             if (issues.Count == 0)
             {
-                _bubble.Show("Битых и мусорных путей в реестре не найдено", "[CMD::REGISTRY]", "CLEAN", 4);
+                _bubble.Show(CapriPhrases.RegistryClean, "[CMD::REGISTRY]", "CLEAN", 4);
                 _onDetailedOutput?.Invoke("[REGISTRY_AUDIT] Проблемных путей не обнаружено.");
                 return;
             }
 
-            _bubble.Show($"Найдено проблемных путей: {issues.Count}. Подробности в терминале", "[CMD::REGISTRY]", "FOUND", 5);
+            _bubble.Show(CapriPhrases.RegistryIssuesFound(issues.Count), "[CMD::REGISTRY]", "FOUND", 5);
 
             var sb = new System.Text.StringBuilder();
             sb.AppendLine($"[REGISTRY_AUDIT] Найдено записей: {issues.Count}");
@@ -279,7 +279,7 @@ public class CommandDispatcher
         catch (Exception ex)
         {
             _sound?.Play(SoundEffect.CmdError);
-            _bubble.Show("Ошибка при сканировании реестра", "[CMD::REGISTRY]", "FAILED", 4);
+            _bubble.Show(CapriPhrases.RegistryFailed, "[CMD::REGISTRY]", "FAILED", 4);
             _onDetailedOutput?.Invoke($"[REGISTRY_AUDIT::ERR] {ex.Message}");
         }
     }
@@ -291,7 +291,7 @@ public class CommandDispatcher
             var result = await _tempCleanup.CleanAsync();
             string freed = TempCleanupService.FormatSize(result.FreedBytes);
             _bubble.Show(
-                $"Удалено файлов: {result.DeletedFiles}, освобождено: {freed}",
+                CapriPhrases.TempCleanupDone(result.DeletedFiles, freed),
                 "[CMD::CLEANUP]",
                 "DONE",
                 5);
@@ -308,7 +308,7 @@ public class CommandDispatcher
         catch (Exception ex)
         {
             _sound?.Play(SoundEffect.CmdError);
-            _bubble.Show("Ошибка при очистке TEMP", "[CMD::CLEANUP]", "FAILED", 4);
+            _bubble.Show(CapriPhrases.TempCleanupFailed, "[CMD::CLEANUP]", "FAILED", 4);
             _onDetailedOutput?.Invoke($"[TEMP_CLEANUP::ERR] {ex.Message}");
         }
     }
@@ -322,7 +322,7 @@ public class CommandDispatcher
             {
                 _volume.SetMute(true);
                 _sound?.Play(SoundEffect.CmdOk);
-                _bubble.Show("Звук ПК отключён (MUTE)", "[CMD::VOLUME]", "MUTED", 3);
+                _bubble.Show(CapriPhrases.VolumeMuted, "[CMD::VOLUME]", "MUTED", 3);
                 result = true;
                 return true;
             }
@@ -331,7 +331,7 @@ public class CommandDispatcher
             {
                 _volume.SetMute(false);
                 _sound?.Play(SoundEffect.CmdOk);
-                _bubble.Show($"Звук ПК включён ({_volume.GetVolumePercent()}%)", "[CMD::VOLUME]", "UNMUTED", 3);
+                _bubble.Show(CapriPhrases.VolumeUnmuted(_volume.GetVolumePercent()), "[CMD::VOLUME]", "UNMUTED", 3);
                 result = true;
                 return true;
             }
@@ -340,7 +340,7 @@ public class CommandDispatcher
             {
                 int level = _volume.ChangeVolume(DefaultVolumeStep);
                 _sound?.Play(SoundEffect.CmdOk);
-                _bubble.Show($"Громкость: {level}%", "[CMD::VOLUME]", "UP", 3);
+                _bubble.Show(CapriPhrases.VolumeLevel(level), "[CMD::VOLUME]", "UP", 3);
                 result = true;
                 return true;
             }
@@ -349,7 +349,7 @@ public class CommandDispatcher
             {
                 int level = _volume.ChangeVolume(-DefaultVolumeStep);
                 _sound?.Play(SoundEffect.CmdOk);
-                _bubble.Show($"Громкость: {level}%", "[CMD::VOLUME]", "DOWN", 3);
+                _bubble.Show(CapriPhrases.VolumeLevel(level), "[CMD::VOLUME]", "DOWN", 3);
                 result = true;
                 return true;
             }
@@ -358,7 +358,7 @@ public class CommandDispatcher
             {
                 int level = _volume.ChangeVolume(upDelta);
                 _sound?.Play(SoundEffect.CmdOk);
-                _bubble.Show($"Громкость увеличена до {level}%", "[CMD::VOLUME]", "UP", 3);
+                _bubble.Show(CapriPhrases.VolumeIncreased(level), "[CMD::VOLUME]", "UP", 3);
                 result = true;
                 return true;
             }
@@ -367,7 +367,7 @@ public class CommandDispatcher
             {
                 int level = _volume.ChangeVolume(-downDelta);
                 _sound?.Play(SoundEffect.CmdOk);
-                _bubble.Show($"Громкость уменьшена до {level}%", "[CMD::VOLUME]", "DOWN", 3);
+                _bubble.Show(CapriPhrases.VolumeDecreased(level), "[CMD::VOLUME]", "DOWN", 3);
                 result = true;
                 return true;
             }
@@ -376,7 +376,7 @@ public class CommandDispatcher
             {
                 int level = _volume.SetVolume(target);
                 _sound?.Play(SoundEffect.CmdOk);
-                _bubble.Show($"Громкость установлена: {level}%", "[CMD::VOLUME]", "SET", 3);
+                _bubble.Show(CapriPhrases.VolumeSet(level), "[CMD::VOLUME]", "SET", 3);
                 result = true;
                 return true;
             }
@@ -384,7 +384,7 @@ public class CommandDispatcher
         catch
         {
             _sound?.Play(SoundEffect.CmdError);
-            _bubble.Show("Не удалось изменить громкость ПК", "[CMD::VOLUME]", "FAILED", 3);
+            _bubble.Show(CapriPhrases.VolumeFailed, "[CMD::VOLUME]", "FAILED", 3);
             result = false;
             return true;
         }
@@ -438,28 +438,28 @@ public class CommandDispatcher
             {
                 case "выключить" or "выключи" or "выключение" or "shutdown" or "off":
                     _sound?.Play(SoundEffect.CmdOk);
-                    _bubble.Show("Выключение ПК...", "[CMD::POWER]", "SHUTDOWN", 3);
+                    _bubble.Show(CapriPhrases.PowerShutdown, "[CMD::POWER]", "SHUTDOWN", 3);
                     _power.Shutdown();
                     result = true;
                     return true;
 
                 case "перезагрузить" or "перезагрузи" or "перезагрузка" or "ребут" or "restart" or "reboot":
                     _sound?.Play(SoundEffect.CmdOk);
-                    _bubble.Show("Перезагрузка ПК...", "[CMD::POWER]", "RESTART", 3);
+                    _bubble.Show(CapriPhrases.PowerRestart, "[CMD::POWER]", "RESTART", 3);
                     _power.Restart();
                     result = true;
                     return true;
 
                 case "блокировать" or "заблокировать" or "блокировка" or "заблокируй" or "блок" or "lock":
                     _sound?.Play(SoundEffect.CmdOk);
-                    _bubble.Show("Блокировка ПК...", "[CMD::POWER]", "LOCK", 3);
+                    _bubble.Show(CapriPhrases.PowerLock, "[CMD::POWER]", "LOCK", 3);
                     _power.Lock();
                     result = true;
                     return true;
 
                 default:
                     _sound?.Play(SoundEffect.CmdError);
-                    _bubble.Show("Укажите: Выключить, Перезагрузить или Блокировать", "[CMD::POWER]", "INVALID", 4);
+                    _bubble.Show(CapriPhrases.PowerInvalid, "[CMD::POWER]", "INVALID", 4);
                     result = false;
                     return true;
             }
@@ -467,7 +467,7 @@ public class CommandDispatcher
         catch
         {
             _sound?.Play(SoundEffect.CmdError);
-            _bubble.Show("Не удалось выполнить команду питания", "[CMD::POWER]", "FAILED", 3);
+            _bubble.Show(CapriPhrases.PowerFailed, "[CMD::POWER]", "FAILED", 3);
             result = false;
             return true;
         }
