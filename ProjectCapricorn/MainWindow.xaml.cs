@@ -46,6 +46,7 @@ public partial class MainWindow : Window, IDisposable
     private MusicIslandWindow? _musicIslandWindow;
     private readonly DeviceBatteryService _batteryService = new();
     private BatteryIslandWindow? _batteryIslandWindow;
+    private readonly CapriPrankService _prankService = new();
 
     private readonly DispatcherTimer _idleTimer = new();
     private readonly DispatcherTimer _glitchTimer = new();
@@ -198,6 +199,7 @@ public partial class MainWindow : Window, IDisposable
                         if (_commandDispatcher.TryHandlePendingSelectionInput(trimmedRaw))
                         {
                             ResetIdleTimer();
+                            ScheduleNextSelfReminder();
                         }
                     });
                 }
@@ -211,6 +213,7 @@ public partial class MainWindow : Window, IDisposable
         {
             if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
             ResetIdleTimer();
+            ScheduleNextSelfReminder();
             if (_isDeparted)
             {
                 ArriveWithLightning();
@@ -623,7 +626,8 @@ public partial class MainWindow : Window, IDisposable
             _settings.SelfReminderEnabled,
             _settings.SelfReminderMinMinutes,
             _settings.SelfReminderMaxMinutes,
-            OnSelfReminderChanged);
+            OnSelfReminderChanged,
+            _prankService);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -662,6 +666,7 @@ public partial class MainWindow : Window, IDisposable
     private bool ExecuteTerminalCommand(string rawCommand)
     {
         ResetIdleTimer();
+        ScheduleNextSelfReminder();
         if (_isDeparted)
         {
             ArriveWithLightning();
@@ -788,6 +793,7 @@ public partial class MainWindow : Window, IDisposable
         _idleTimer.Stop();
         _glitchTimer.Stop();
         _selfReminderTimer.Stop();
+        _prankService.RestoreAll();
         _activeSettingsWindow?.Close();
         _activeTerminalWindow?.Close();
         _activeUpdateDialog?.Close();
@@ -846,6 +852,7 @@ public partial class MainWindow : Window, IDisposable
         _idleTimer.Stop();
         _glitchTimer.Stop();
         _selfReminderTimer.Stop();
+        _prankService.Dispose();
         _mediaPollTimer.Stop();
         _batteryPollTimer.Stop();
 
@@ -975,8 +982,18 @@ public partial class MainWindow : Window, IDisposable
             return;
         }
 
-        string phrase = CapriPhrases.SelfReminderPhrases[_rand.Next(CapriPhrases.SelfReminderPhrases.Length)];
-        ArriveWithLightning(phrase, "[CAPRI//REMIND]", "PING", 5);
+        string? monitorDeviceName = GetSelectedMonitor().DeviceName;
+        if (_prankService.TryTriggerRandomPrank(monitorDeviceName, out PrankTriggerResult prankResult))
+        {
+            string prankPhrase = CapriPhrases.GetPrankPhrase(prankResult.Type, _rand);
+            ArriveWithLightning(prankPhrase, "[CAPRI//PRANK]", "TRICK", 5);
+        }
+        else
+        {
+            string phrase = CapriPhrases.SelfReminderPhrases[_rand.Next(CapriPhrases.SelfReminderPhrases.Length)];
+            ArriveWithLightning(phrase, "[CAPRI//REMIND]", "PING", 5);
+        }
+
         ScheduleNextSelfReminder();
     }
 
@@ -1245,6 +1262,7 @@ public partial class MainWindow : Window, IDisposable
     {
         StopGlide();
         ResetIdleTimer();
+        ScheduleNextSelfReminder();
         if (e.ChangedButton == MouseButton.Left && !_isAnimating)
         {
             _isDragging = true;

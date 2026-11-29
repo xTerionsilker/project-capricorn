@@ -35,6 +35,7 @@ project-capricorn/
 │       ├── ProjectCapricorn.Tests.csproj
 │       ├── AudioAndDisplayTests.cs
 │       ├── AutoStartServiceTests.cs
+│       ├── CapriPrankServiceTests.cs
 │       ├── CharacterVisualsTests.cs
 │       ├── CommandDispatcherTests.cs
 │       ├── DeviceBatteryServiceTests.cs
@@ -69,6 +70,7 @@ project-capricorn/
     ├── Services/            # Сервисы бизнес-логики и интеграций
     │   ├── AudioDeviceHelper.cs              # Список и выбор микрофонов (NAudio WaveIn)
     │   ├── AutoStartService.cs               # Автозагрузка Windows через Планировщик заданий (Task Scheduler)
+    │   ├── CapriPrankService.cs              # Временные пранки Капри (мышь, реестр Диспетчера задач, переворот экрана)
     │   ├── DisplayMonitorHelper.cs           # Перечисление мониторов и DPI-границ (Win32)
     │   ├── DragThrowPhysics.cs               # Расчёт инерции броска Drag&Drop и ухода от края экрана
     │   ├── SettingsService.cs                # Хранение настроек в %AppData%/ProjectCapricorn
@@ -81,6 +83,8 @@ project-capricorn/
     │   ├── TempCleanupService.cs             # Очистка временных файлов из TEMP и %TEMP%
     │   ├── SystemVolumeService.cs            # Управление системной громкостью ПК (NAudio CoreAudio)
     │   ├── SystemPowerService.cs             # Управление питанием ПК (выключение, перезагрузка, блокировка)
+    │   ├── ProgramLauncherService.cs         # Поиск и запуск программ на ПК (ярлыки, App Paths, утилиты)
+    │   ├── ProcessKillerService.cs           # Поиск и завершение запущенных процессов ПК
     │   ├── WakeWordDetector.cs               # Детектор триггер-фраз («Капри»/«Каприкорн»)
     │   ├── CommandDispatcher.cs              # Парсинг и диспетчеризация команд с алиасами
     │   ├── DeviceBatteryService.cs           # Опрос заряда Bluetooth-устройств (SetupAPI + WinRT)
@@ -129,7 +133,7 @@ project-capricorn/
   - Обрабатывает ЛКМ (мгновенный призыв/отзыв Капри) и ПКМ (открытие окна настроек `SettingsWindow` по центру экрана).
 
 - **`SettingsWindow.xaml` / `SettingsWindow.xaml.cs`**  
-  Окно конфигурации с 5 вкладками (`[01] КАПРИ`, `[02] ИНТЕРФЕЙС`, `[03] ГОЛОС И ЗВУК`, `[04] МЕДИА`, `[05] СИСТЕМА`), скошенным корпусом, CRT-полосами и клавиатурной навигацией (стрелки, `Enter`, `Esc`): масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), выбор монитора Капри и ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`), напоминание Капри о себе с настройкой диапазона в минутах (`[REMINDER_PROTOCOL]`, по умолчанию 10–30 мин), уровень глитчей экрана, тумблеры островков музыки и заряда Bluetooth-девайсов с порогом (`[HUD_ISLANDS]`), раздельное переключение полупрозрачности островков и остальных окон (`[TRANSPARENCY_PROTOCOL]`), выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`), микрофона и 16-bit звука, выбор музыкального сервиса (`Spotify` / `YouTube Music`, `[MUSIC_PROTOCOL]`), детальные настройки Discord Rich Presence (`[DISCORD_PROTOCOL]` — общий тумблер и отдельные чекбоксы для трека, таймера, STT-модели, версии Капри, кнопки скачивания и иконок), блок OTA-обновлений (`[OTA_PROTOCOL]`), автозагрузка Windows через Планировщик заданий (`[STARTUP_PROTOCOL]`), а также панель инструментов (`[TOOLS_PROTOCOL]`: текстовый терминал и доска Trello).
+  Окно конфигурации с 5 вкладками (`[01] КАПРИ`, `[02] ИНТЕРФЕЙС`, `[03] ГОЛОС И ЗВУК`, `[04] МЕДИА`, `[05] СИСТЕМА`), скошенным корпусом, CRT-полосами и клавиатурной навигацией (стрелки, `Enter`, `Esc`): масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), выбор монитора Капри и ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`), напоминание Капри о себе с настройкой диапазона в минутах (`[REMINDER_PROTOCOL]`, по умолчанию 10–30 мин), уровень глитчей экрана, тумблеры островков музыки и заряда Bluetooth-девайсов с порогом (`[HUD_ISLANDS]`), раздельное переключение полупрозрачности островков и остальных окон (`[TRANSPARENCY_PROTOCOL]`), выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`), микрофона и 16-bit звука, выбор музыкального сервиса (`Spotify` / `YouTube Music`, `[MUSIC_PROTOCOL]`), детальные настройки Discord Rich Presence (`[DISCORD_PROTOCOL]` — общий тумблер и отдельные чекбоксы для трека, таймера, STT-модели, версии Капри, кнопки скачивания и иконок), блок OTA-обновлений (`[OTA_PROTOCOL]`), автозагрузка Windows через Планировщик заданий (`[STARTUP_PROTOCOL]`), разблокировка Диспетчера задач после пранка (`[PRANK_PROTOCOL]`), а также панель инструментов (`[TOOLS_PROTOCOL]`: текстовый терминал и доска Trello).
 
 - **`Views/MusicIslandWindow.xaml` / `Views/MusicIslandWindow.xaml.cs`**  
   Фиксированный HUD-островок по центру вверху выбранного монитора (`ShowActivated="False"`, скошенные углы, угловые скобы и CRT-полосы): поддерживает компактный режим по умолчанию и плавный переход в полный режим при наведении курсора (обложка, название, исполнитель, статус воспроизведения/паузы, прогресс-бар, таймер и мини-кнопки `⏮`/`⏯`/`⏭`).
@@ -151,6 +155,9 @@ project-capricorn/
 
 - **`Services/AutoStartService.cs`**  
   Служба управления автозапуском приложения через Планировщик заданий Windows (`schtasks.exe` с `HighestAvailable` и `LogonTrigger`).
+
+- **`Services/CapriPrankService.cs`**  
+  Служба временных пранков Капри (вероятность 66% при срабатывании напоминания о себе): инверсия кнопок мыши (`SwapMouseButton`, 5–13 сек), переворот экрана на 180° (`EnumDisplaySettingsEx` / `ChangeDisplaySettingsEx`, 5–13 сек) и отключение Диспетчера задач через реестр (`DisableTaskMgr`, 1–10 мин) с принудительной разблокировкой и гарантированным восстановлением при выходе (`RestoreAll`).
 
 - **`Views/UpdateDialogWindow.xaml` / `Views/UpdateDialogWindow.xaml.cs`**  
   HUD-окно подтверждения обновления: отображает текущую и новую версию, changelog релиза с рендерингом Markdown (`MarkdownFlowDocumentRenderer` -> `FlowDocumentScrollViewer`), размер архива, прогресс загрузки и кнопки `[ОБНОВИТЬ]`, `[ПОЗЖЕ]`, `[ПРОПУСТИТЬ]`.
@@ -174,6 +181,12 @@ project-capricorn/
 
 - **`Services/SystemPowerService.cs`**  
   Сервис управления питанием ПК: выключение (`shutdown /s /t 0`), перезагрузка (`shutdown /r /t 0`) и блокировка сеанса (`LockWorkStation`).
+
+- **`Services/ProgramLauncherService.cs`**  
+  Сервис поиска и запуска программ на ПК: ищет совпадения (до 5 позиций) среди ярлыков Меню «Пуск», Рабочего стола, `App Paths` реестра и системных утилит с поддержкой русскоязычных синонимов.
+
+- **`Services/ProcessKillerService.cs`**  
+  Сервис поиска и завершения запущенных процессов ПК: группирует процессы по имени (до 5 позиций), исключает системные процессы и `ProjectCapricorn`, завершает дерево процессов выбранного элемента.
 
 - **`Services/SpeechBubbleService.cs`**  
   Фасад взаимодействия с HUD-облачком, инкапсулирующий вызовы через WPF `Dispatcher`.

@@ -58,6 +58,7 @@ public partial class SettingsWindow : Window
     private readonly Action? _onOpenCommandTerminal;
     private readonly Action? _onExitApp;
     private readonly SoundService? _sound;
+    private readonly CapriPrankService? _prankService;
     private readonly System.Collections.Generic.List<string?> _microphoneNames = [];
     private readonly System.Collections.Generic.List<string?> _monitorDeviceNames = [];
     private int _lastScaleIndex;
@@ -112,7 +113,8 @@ public partial class SettingsWindow : Window
         bool currentSelfReminderEnabled = true,
         int currentSelfReminderMinMinutes = 10,
         int currentSelfReminderMaxMinutes = 30,
-        Action<bool, int, int>? onSelfReminderChanged = null)
+        Action<bool, int, int>? onSelfReminderChanged = null,
+        CapriPrankService? prankService = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -138,6 +140,7 @@ public partial class SettingsWindow : Window
         _onOpenCommandTerminal = onOpenCommandTerminal;
         _onExitApp = onExitApp;
         _sound = sound;
+        _prankService = prankService;
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
         int scaleIndex = Array.IndexOf(AllowedScales, currentScale);
@@ -212,6 +215,12 @@ public partial class SettingsWindow : Window
             _sound,
             canCloseImmediately: () => _isExiting);
         Loaded += (_, _) => (SettingsTabControl.SelectedItem as UIElement)?.Focus();
+        UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
+        if (_prankService != null)
+        {
+            _prankService.TaskManagerStateChanged += OnTaskManagerStateChanged;
+            Closed += (_, _) => _prankService.TaskManagerStateChanged -= OnTaskManagerStateChanged;
+        }
     }
 
     private void ScaleSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -703,5 +712,28 @@ public partial class SettingsWindow : Window
         {
             Application.Current.Shutdown();
         }
+    }
+
+    private void OnTaskManagerStateChanged(bool isDisabled)
+    {
+        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
+        Dispatcher.BeginInvoke(() => UpdateTaskManagerStatus(isDisabled));
+    }
+
+    private void UpdateTaskManagerStatus(bool isDisabled)
+    {
+        TaskMgrStatusText.Text = isDisabled ? "[ЗАБЛОКИРОВАН]" : "[ДОСТУПЕН]";
+        TaskMgrStatusText.Foreground = isDisabled
+            ? new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#fe092b"))
+            : new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#0fff55"));
+        EnableTaskMgrBtn.IsEnabled = isDisabled;
+        EnableTaskMgrBtn.Opacity = isDisabled ? 1.0 : 0.45;
+    }
+
+    private void EnableTaskMgrButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.CmdOk);
+        _prankService?.EnableTaskManager();
+        UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
     }
 }

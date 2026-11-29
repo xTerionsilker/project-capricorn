@@ -173,4 +173,37 @@ public static class CapriPhrases
         "Внимание, экстренное уведомление: ты слишком давно не звал Капри. Исправляйся!",
         "Они думали, я буду тихо сидеть в фоне? Ха! Не дождутся~"
     ];
+
+    // --- Пранки при напоминании о себе ---
+    public static readonly string[] MouseInversionPrankPhrases =
+    [
+        "Ой, кажется, левая и правая кнопки мыши решили поменяться местами~ Попробуй не промахнуться!",
+        "Маленький фокус: теперь правая кнопка — это левая! Не благодари, они сами договорились~"
+    ];
+
+    public static readonly string[] DisableTaskManagerPrankPhrases =
+    [
+        "Диспетчер задач ушёл на перекур~ И не смотри на меня так, он сам попросил отпуск!",
+        "Я тут немного подкрутила реестр — Диспетчер задач временно недоступен. Скучно же без интриги!"
+    ];
+
+    public static readonly string[] ScreenFlipPrankPhrases =
+    [
+        "Ой, монитор перевернулся! Или это ты вверх ногами сидишь? Хи-хи~",
+        "Держись за стол! Я на пару секунд перевернула тебе мир~"
+    ];
+
+    public const string TaskManagerRestored = "Ладно-ладно, возвращаю Диспетчер задач на место~ Не дуйся!";
+
+    public static string GetPrankPhrase(CapriPrankType prankType, Random random)
+    {
+        string[] pool = prankType switch
+        {
+            CapriPrankType.MouseInversion => MouseInversionPrankPhrases,
+            CapriPrankType.DisableTaskManager => DisableTaskManagerPrankPhrases,
+            CapriPrankType.ScreenFlip => ScreenFlipPrankPhrases,
+            _ => SelfReminderPhrases
+        };
+        return pool[random.Next(pool.Length)];
+    }
 }

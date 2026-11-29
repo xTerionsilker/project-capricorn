@@ -554,6 +554,23 @@
                                       Checked="AutoStartCheckBox_Changed" Unchecked="AutoStartCheckBox_Changed" />
                         </Border>
 
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="[PRANK_PROTOCOL] Диспетчер задач" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Статус: " Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
+                                        <TextBlock x:Name="TaskMgrStatusText" Text="[ДОСТУПЕН]" Foreground="#0fff55" FontSize="11" FontWeight="Bold" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button x:Name="EnableTaskMgrBtn" Content="[ВКЛЮЧИТЬ]" DockPanel.Dock="Right"
+                                        VerticalAlignment="Center" Padding="10,4"
+                                        Background="#040014" Foreground="#4280f1"
+                                        BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                        Cursor="Hand" Click="EnableTaskMgrButton_Click" />
+                            </DockPanel>
+                        </Border>
+
                         <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
                             <StackPanel>
                                 <TextBlock Text="[TOOLS_PROTOCOL] Инструменты" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
