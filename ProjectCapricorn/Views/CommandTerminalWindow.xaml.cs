@@ -70,8 +70,8 @@ public partial class CommandTerminalWindow : Window
     private void PrintHelp()
     {
         AppendLine("Доступные команды:");
-        AppendLine("  пауза / играй / следующий / предыдущий — управление Spotify");
-        AppendLine("  найди <трек> — поиск трека в Spotify");
+        AppendLine("  пауза / играй / следующий / предыдущий — управление музыкой");
+        AppendLine("  найди <трек> — поиск трека в Spotify / YouTube Music");
         AppendLine("  гугл <запрос> (загугли, погугли, google) — поиск в Google");
         AppendLine("  обновление (обнови, update) — проверить обновления");
         AppendLine("  реестр — найти битые/аномальные/мусорные пути в реестре");

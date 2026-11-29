@@ -28,6 +28,12 @@ public partial class SettingsWindow : Window
         SpeechRecognitionEngine.Sherpa
     ];
     public static readonly string[] SpeechEngineLabels = ["VOSK", "WHISPER", "SHERPA"];
+    public static readonly MusicProvider[] AllowedMusicProviders =
+    [
+        MusicProvider.Spotify,
+        MusicProvider.YouTubeMusic
+    ];
+    public static readonly string[] MusicProviderLabels = ["Spotify", "YouTube Music"];
 
     public static readonly int[] AllowedBatteryThresholds = [10, 15, 20, 30];
     private readonly Action<double> _onScaleChanged;
@@ -43,6 +49,7 @@ public partial class SettingsWindow : Window
     private readonly Action<string?>? _onMonitorChanged;
     private readonly Action<bool>? _onEffectsOnSelectedMonitorOnlyChanged;
     private readonly Action<bool>? _onMusicIslandChanged;
+    private readonly Action<MusicProvider>? _onMusicProviderChanged;
     private readonly Action<bool, int>? _onBatteryIslandChanged;
     private readonly Action<bool>? _onIslandsTransparentChanged;
     private readonly Action<bool>? _onWindowsTransparentChanged;
@@ -98,7 +105,9 @@ public partial class SettingsWindow : Window
         bool currentIslandsTransparent = false,
         Action<bool>? onIslandsTransparentChanged = null,
         bool currentWindowsTransparent = false,
-        Action<bool>? onWindowsTransparentChanged = null)
+        Action<bool>? onWindowsTransparentChanged = null,
+        MusicProvider currentMusicProvider = MusicProvider.Spotify,
+        Action<MusicProvider>? onMusicProviderChanged = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -115,6 +124,7 @@ public partial class SettingsWindow : Window
         _onMonitorChanged = onMonitorChanged;
         _onEffectsOnSelectedMonitorOnlyChanged = onEffectsOnSelectedMonitorOnlyChanged;
         _onMusicIslandChanged = onMusicIslandChanged;
+        _onMusicProviderChanged = onMusicProviderChanged;
         _onBatteryIslandChanged = onBatteryIslandChanged;
         _onIslandsTransparentChanged = onIslandsTransparentChanged;
         _onWindowsTransparentChanged = onWindowsTransparentChanged;
@@ -162,6 +172,9 @@ public partial class SettingsWindow : Window
         AutoStartCheckBox.IsChecked = currentAutoStart;
         EffectsSelectedMonitorCheckBox.IsChecked = currentEffectsOnSelectedMonitorOnly;
         MusicIslandEnabledCheckBox.IsChecked = currentMusicIslandEnabled;
+        MusicProviderComboBox.ItemsSource = MusicProviderLabels;
+        int musicProviderIndex = Array.IndexOf(AllowedMusicProviders, currentMusicProvider);
+        MusicProviderComboBox.SelectedIndex = musicProviderIndex >= 0 ? musicProviderIndex : 0;
         BatteryIslandEnabledCheckBox.IsChecked = currentBatteryIslandEnabled;
         BatteryThresholdComboBox.ItemsSource = AllowedBatteryThresholds.Select(t => $"{t}%").ToArray();
         int thresholdIndex = Array.IndexOf(AllowedBatteryThresholds, currentBatteryLowThreshold);
@@ -405,6 +418,15 @@ public partial class SettingsWindow : Window
         if (!_isInitialized) return;
         _sound?.Play(SoundEffect.UiClick);
         _onMusicIslandChanged?.Invoke(MusicIslandEnabledCheckBox.IsChecked == true);
+    }
+
+    private void MusicProviderComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        int idx = MusicProviderComboBox.SelectedIndex;
+        if (idx < 0 || idx >= AllowedMusicProviders.Length) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onMusicProviderChanged?.Invoke(AllowedMusicProviders[idx]);
     }
 
     private void BatteryIslandEnabledCheckBox_Changed(object sender, RoutedEventArgs e)

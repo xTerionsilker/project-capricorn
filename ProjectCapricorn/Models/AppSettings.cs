@@ -16,6 +16,12 @@ public enum SpeechRecognitionEngine
     Sherpa = 2
 }
 
+public enum MusicProvider
+{
+    Spotify = 0,
+    YouTubeMusic = 1
+}
+
 public class AppSettings
 {
     public double ScalePercent { get; set; } = 100;
@@ -38,6 +44,7 @@ public class AppSettings
     public string? SelectedMonitorDeviceName { get; set; }
     public bool EffectsOnSelectedMonitorOnly { get; set; }
     public bool MusicIslandEnabled { get; set; } = true;
+    public MusicProvider MusicProvider { get; set; } = MusicProvider.Spotify;
     public bool BatteryIslandEnabled { get; set; } = true;
     public int BatteryLowThresholdPercent { get; set; } = 20;
     public bool IslandsTransparent { get; set; }

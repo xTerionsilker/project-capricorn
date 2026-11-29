@@ -142,6 +142,40 @@ public class CommandDispatcherTests
         Assert.False(dispatcher.Execute("питание неизвестно"));
     }
 
+    [Theory]
+    [InlineData("Spotify.exe", ProjectCapricorn.Models.MusicProvider.Spotify, true)]
+    [InlineData("chrome.exe", ProjectCapricorn.Models.MusicProvider.Spotify, false)]
+    [InlineData("chrome.exe", ProjectCapricorn.Models.MusicProvider.YouTubeMusic, true)]
+    [InlineData("msedge.exe", ProjectCapricorn.Models.MusicProvider.YouTubeMusic, true)]
+    [InlineData("Chrome._crx_cinhimbnkkaeohfgghhklpknlkffjgod", ProjectCapricorn.Models.MusicProvider.YouTubeMusic, true)]
+    [InlineData("Spotify.exe", ProjectCapricorn.Models.MusicProvider.YouTubeMusic, false)]
+    [InlineData(null, ProjectCapricorn.Models.MusicProvider.YouTubeMusic, false)]
+    public void SpotifyMediaService_IsSessionForProvider_MatchesExpectedSessions(
+        string? appId,
+        ProjectCapricorn.Models.MusicProvider provider,
+        bool expected)
+    {
+        Assert.Equal(expected, SpotifyMediaService.IsSessionForProvider(appId, provider));
+    }
+
+    [Theory]
+    [InlineData(ProjectCapricorn.Models.MusicProvider.Spotify, "найди трек Daft Punk", "spotify:search:daft%20punk")]
+    [InlineData(ProjectCapricorn.Models.MusicProvider.YouTubeMusic, "найди трек Daft Punk", "https://music.youtube.com/search?q=daft%20punk")]
+    public void Execute_MusicSearchCommand_UsesSelectedMusicProvider(
+        ProjectCapricorn.Models.MusicProvider provider,
+        string input,
+        string expectedUri)
+    {
+        string? openedUri = null;
+        var mediaService = new SpotifyMediaService(uri => openedUri = uri) { Provider = provider };
+        var dispatcher = new CommandDispatcher(mediaService, new SpeechBubbleService());
+
+        bool result = dispatcher.Execute(input);
+
+        Assert.True(result);
+        Assert.Equal(expectedUri, openedUri);
+    }
+
     [Fact]
     public void HelpWindow_GetCategories_ContainsCategorizedCommandsWithAliasesAndDescriptions()
     {

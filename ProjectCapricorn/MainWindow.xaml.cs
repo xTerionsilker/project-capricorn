@@ -109,6 +109,7 @@ public partial class MainWindow : Window, IDisposable
         InitializeComponent();
         InitializeSprites();
         _settings = _settingsService.Load();
+        _spotifyService.Provider = _settings.MusicProvider;
         _soundService.IsEnabled = _settings.SoundEnabled;
         _soundService.Volume = _settings.SoundVolume;
         _bubbleService = new SpeechBubbleService(_soundService);
@@ -570,7 +571,9 @@ public partial class MainWindow : Window, IDisposable
             _settings.IslandsTransparent,
             OnIslandsTransparentChanged,
             _settings.WindowsTransparent,
-            OnWindowsTransparentChanged);
+            OnWindowsTransparentChanged,
+            _settings.MusicProvider,
+            OnMusicProviderChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -972,6 +975,17 @@ public partial class MainWindow : Window, IDisposable
             _musicIslandWindow?.HideIsland();
         }
         UpdateMediaPollingState();
+    }
+
+    private void OnMusicProviderChanged(MusicProvider provider)
+    {
+        _settings.MusicProvider = provider;
+        _spotifyService.Provider = provider;
+        _settingsService.Save(_settings);
+        if (_settings.DiscordRpcEnabled || _settings.MusicIslandEnabled)
+        {
+            _ = RefreshMediaStateAsync();
+        }
     }
 
     private void OnBatteryIslandChanged(bool enabled, int thresholdPercent)

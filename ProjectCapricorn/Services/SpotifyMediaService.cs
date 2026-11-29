@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using ProjectCapricorn.Models;
 using Windows.Media.Control;
 
 namespace ProjectCapricorn.Services;
@@ -15,9 +16,20 @@ public sealed record SpotifyTrackInfo(
 
 public class SpotifyMediaService
 {
+    private static readonly string[] BrowserSessionTokens =
+        ["chrome", "msedge", "edge", "brave", "opera", "vivaldi", "firefox", "yandex", "browser.exe", "arc", "youtube", "ytmusic", "_crx_"];
+
+    private readonly Action<string>? _openUri;
     private GlobalSystemMediaTransportControlsSessionManager? _sessionManager;
     private string? _cachedThumbnailKey;
     private byte[]? _cachedThumbnailBytes;
+
+    public MusicProvider Provider { get; set; } = MusicProvider.Spotify;
+
+    public SpotifyMediaService(Action<string>? openUri = null)
+    {
+        _openUri = openUri;
+    }
     private const int WmAppCommand = 0x0319;
     private const int AppCommandMediaNextTrack = 11;
     private const int AppCommandMediaPreviousTrack = 12;
@@ -62,26 +74,125 @@ public class SpotifyMediaService
             return;
         }
 
+        SendMediaKey(fallbackVk);
+    }
+
+    private static void SendMediaKey(byte fallbackVk)
+    {
         keybd_event(fallbackVk, 0, 0, UIntPtr.Zero);
         keybd_event(fallbackVk, 0, KeyEventFKeyUp, UIntPtr.Zero);
     }
+
+    public static bool IsSessionForProvider(string? sourceAppUserModelId, MusicProvider provider)
+    {
+        if (string.IsNullOrWhiteSpace(sourceAppUserModelId))
+        {
+            return false;
+        }
+
+        if (provider == MusicProvider.Spotify)
+        {
+            return sourceAppUserModelId.Contains("Spotify", StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (sourceAppUserModelId.Contains("Spotify", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return BrowserSessionTokens.Any(token =>
+            sourceAppUserModelId.Contains(token, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static string BuildSearchUri(MusicProvider provider, string query)
+    {
+        string encoded = Uri.EscapeDataString(query.Trim());
+        return provider == MusicProvider.YouTubeMusic
+            ? $"https://music.youtube.com/search?q={encoded}"
+            : $"spotify:search:{encoded}";
+    }
+
+    private async Task<GlobalSystemMediaTransportControlsSession?> GetProviderSessionAsync()
+    {
+        _sessionManager ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+        var provider = Provider;
+        var matching = _sessionManager.GetSessions()
+            .Where(s => IsSessionForProvider(s.SourceAppUserModelId, provider))
+            .ToList();
+
+        if (matching.Count == 0)
+        {
+            return null;
+        }
+
+        foreach (var session in matching)
+        {
+            if (session.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+            {
+                return session;
+            }
+        }
+
+        return matching[0];
+    }
+
+    private async Task SendYouTubeMusicCommandAsync(
+        Func<GlobalSystemMediaTransportControlsSession, Task<bool>> smtcAction,
+        byte fallbackVk)
+    {
+        try
+        {
+            var session = await GetProviderSessionAsync();
+            if (session != null && await smtcAction(session))
+            {
+                return;
+            }
+        }
+        catch
+        {
+            // Fallback на системную медиа-клавишу при сбое WinRT SMTC
+        }
+
+        SendMediaKey(fallbackVk);
+    }
+
     public void Play()
     {
+        if (Provider == MusicProvider.YouTubeMusic)
+        {
+            _ = SendYouTubeMusicCommandAsync(async s => await s.TryPlayAsync(), VkMediaPlayPause);
+            return;
+        }
         SendSpotifyCommand(AppCommandMediaPlayPause, VkMediaPlayPause);
     }
 
     public void Pause()
     {
+        if (Provider == MusicProvider.YouTubeMusic)
+        {
+            _ = SendYouTubeMusicCommandAsync(async s => await s.TryPauseAsync(), VkMediaPlayPause);
+            return;
+        }
         SendSpotifyCommand(AppCommandMediaPlayPause, VkMediaPlayPause);
     }
 
     public void NextTrack()
     {
+        if (Provider == MusicProvider.YouTubeMusic)
+        {
+            _ = SendYouTubeMusicCommandAsync(async s => await s.TrySkipNextAsync(), VkMediaNextTrack);
+            return;
+        }
         SendSpotifyCommand(AppCommandMediaNextTrack, VkMediaNextTrack);
     }
 
     public void PreviousTrack()
     {
+        if (Provider == MusicProvider.YouTubeMusic)
+        {
+            _ = SendYouTubeMusicCommandAsync(async s => await s.TrySkipPreviousAsync(), VkMediaPrevTrack);
+            return;
+        }
         SendSpotifyCommand(AppCommandMediaPreviousTrack, VkMediaPrevTrack);
     }
 
@@ -92,9 +203,15 @@ public class SpotifyMediaService
             return false;
         }
 
-        string uri = "spotify:search:" + Uri.EscapeDataString(query.Trim());
+        string uri = BuildSearchUri(Provider, query);
         try
         {
+            if (_openUri != null)
+            {
+                _openUri(uri);
+                return true;
+            }
+
             Process.Start(new ProcessStartInfo
             {
                 FileName = uri,
@@ -112,9 +229,7 @@ public class SpotifyMediaService
     {
         try
         {
-            _sessionManager ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-            var session = _sessionManager.GetSessions()
-                .FirstOrDefault(s => s.SourceAppUserModelId.Contains("Spotify", StringComparison.OrdinalIgnoreCase));
+            var session = await GetProviderSessionAsync();
 
             if (session != null)
             {
@@ -155,7 +270,7 @@ public class SpotifyMediaService
             // Fallback на заголовок окна при сбое WinRT SMTC
         }
 
-        return GetTrackFromWindowTitle();
+        return Provider == MusicProvider.Spotify ? GetTrackFromWindowTitle() : null;
     }
 
     private async Task<byte[]?> GetThumbnailBytesAsync(

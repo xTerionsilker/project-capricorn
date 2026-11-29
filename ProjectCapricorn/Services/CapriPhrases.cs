@@ -1,3 +1,5 @@
+using ProjectCapricorn.Models;
+
 namespace ProjectCapricorn.Services;
 
 /// <summary>
@@ -16,17 +18,27 @@ public static class CapriPhrases
     public static string VoiceModuleError(string errorMessage) =>
         $"Голосовой модуль словил клин: {errorMessage}. Но я тут ни при чём!";
 
-    // --- Медиа (Spotify) ---
+    // --- Медиа (Spotify / YouTube Music) ---
     public const string MediaPaused = "Тишина в эфире! Он слишком громко играл, правда?";
     public const string MediaPlayed = "Погнали! Она снова крутит твой плейлист~";
     public const string MediaNext = "Скукота, листаем дальше!";
     public const string MediaPrev = "Ой, верни назад! Он там только разогнался!";
 
-    public static string SpotifySearch(string query) =>
-        $"Ищу «{query}» в Spotify... Надеюсь, вкус у тебя не подкачал!";
+    public static string MusicSearch(string query, MusicProvider provider)
+    {
+        string serviceName = provider == MusicProvider.YouTubeMusic ? "YouTube Music" : "Spotify";
+        return $"Ищу «{query}» в {serviceName}... Надеюсь, вкус у тебя не подкачал!";
+    }
 
-    public static string SpotifySearchFailed(string query) =>
-        $"Не вышло найти «{query}». Они там в Spotify опять всё спрятали?";
+    public static string MusicSearchFailed(string query, MusicProvider provider)
+    {
+        string serviceName = provider == MusicProvider.YouTubeMusic ? "YouTube Music" : "Spotify";
+        return $"Не вышло найти «{query}». Они там в {serviceName} опять всё спрятали?";
+    }
+
+    public static string SpotifySearch(string query) => MusicSearch(query, MusicProvider.Spotify);
+
+    public static string SpotifySearchFailed(string query) => MusicSearchFailed(query, MusicProvider.Spotify);
 
     // --- Поиск и неизвестные команды ---
     public static string GoogleSearch(string query) =>

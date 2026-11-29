@@ -206,15 +206,16 @@ public class CommandDispatcher
                 if (!string.IsNullOrEmpty(query))
                 {
                     bool ok = _spotify.SearchAndPlay(query);
+                    string badge = _spotify.Provider == Models.MusicProvider.YouTubeMusic ? "YT MUSIC" : "SPOTIFY";
                     if (ok)
                     {
                         _sound?.Play(SoundEffect.CmdOk);
-                        _bubble.Show(CapriPhrases.SpotifySearch(query), "[CMD::SEARCH]", "SPOTIFY", 4);
+                        _bubble.Show(CapriPhrases.MusicSearch(query, _spotify.Provider), "[CMD::SEARCH]", badge, 4);
                     }
                     else
                     {
                         _sound?.Play(SoundEffect.CmdError);
-                        _bubble.Show(CapriPhrases.SpotifySearchFailed(query), "[CMD::ERROR]", "FAILED", 4);
+                        _bubble.Show(CapriPhrases.MusicSearchFailed(query, _spotify.Provider), "[CMD::ERROR]", "FAILED", 4);
                     }
                     return true;
                 }

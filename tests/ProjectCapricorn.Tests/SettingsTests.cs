@@ -211,4 +211,23 @@ public class SettingsTests
         Assert.False(settings.IslandsTransparent);
         Assert.False(settings.WindowsTransparent);
     }
+
+    [Fact]
+    public void AppSettings_DefaultMusicProvider_IsSpotify()
+    {
+        var settings = new AppSettings();
+        Assert.Equal(MusicProvider.Spotify, settings.MusicProvider);
+    }
+
+    [Fact]
+    public void SettingsWindow_AllowedMusicProviders_ContainsSpotifyAndYouTubeMusic()
+    {
+        MusicProvider[] expected =
+        [
+            MusicProvider.Spotify,
+            MusicProvider.YouTubeMusic
+        ];
+        Assert.Equal(expected, SettingsWindow.AllowedMusicProviders);
+        Assert.Equal(["Spotify", "YouTube Music"], SettingsWindow.MusicProviderLabels);
+    }
 }

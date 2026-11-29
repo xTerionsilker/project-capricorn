@@ -34,16 +34,16 @@ public partial class HelpWindow : Window, IDisposable
     public static IReadOnlyList<HelpCommandCategory> GetCategories() =>
     [
         new HelpCommandCategory(
-            "[01] МУЗЫКА И SPOTIFY",
+            "[01] МУЗЫКА (SPOTIFY / YT MUSIC)",
             [
                 new HelpCommandItem(
                     "Пауза",
                     "пауза, стоп, останови, останови музыку, приостанови, замолчи, pause, stop",
-                    "Приостанавливает воспроизведение текущего трека в Spotify."),
+                    "Приостанавливает воспроизведение текущего трека в выбранном музыкальном сервисе."),
                 new HelpCommandItem(
                     "Воспроизведение",
                     "играй, плей, продолжи, включи музыку, запусти, возобнови, play, resume",
-                    "Запускает или возобновляет воспроизведение в Spotify."),
+                    "Запускает или возобновляет воспроизведение в выбранном музыкальном сервисе."),
                 new HelpCommandItem(
                     "Следующий трек",
                     "следующий, следующий трек, следующая песня, дальше, вперед, скип, next, skip",
@@ -55,7 +55,7 @@ public partial class HelpWindow : Window, IDisposable
                 new HelpCommandItem(
                     "Поиск трека",
                     "найди трек <запрос>, найди песню <запрос>, включи трек <запрос>, включи песню <запрос>, найди <запрос>, search <запрос>",
-                    "Открывает поиск и запуск композиции в Spotify.")
+                    "Открывает поиск и запуск композиции в выбранном музыкальном сервисе (Spotify или YouTube Music).")
             ]),
         new HelpCommandCategory(
             "[02] ПОИСК В ИНТЕРНЕТЕ",

@@ -75,7 +75,10 @@ public partial class MusicIslandWindow : Window
         _lastPosition = track.Position;
         _lastDuration = track.Duration;
 
-        string artist = string.IsNullOrWhiteSpace(track.Artist) ? "Spotify" : track.Artist;
+        string fallbackArtist = _spotifyService.Provider == Models.MusicProvider.YouTubeMusic
+            ? "YouTube Music"
+            : "Spotify";
+        string artist = string.IsNullOrWhiteSpace(track.Artist) ? fallbackArtist : track.Artist;
         TitleText.Text = track.Title;
         ArtistText.Text = artist;
         CompactTitleText.Text = string.IsNullOrWhiteSpace(track.Artist)
