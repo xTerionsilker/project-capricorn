@@ -513,7 +513,7 @@
                                               Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
                                               Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                               Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                    <CheckBox x:Name="DiscordShowDownloadButtonCheckBox" Content="Кнопка «Скачать Capricorn»"
+                                    <CheckBox x:Name="DiscordShowDownloadButtonCheckBox" Content="Кнопка «Сайт Capricorn»"
                                               Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
                                               Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                               Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
@@ -529,7 +529,8 @@
 
                 <!-- Вкладка 5: Система и инструменты -->
                 <TabItem Header="[05] СИСТЕМА" Style="{StaticResource CyberTabItemStyle}">
-                    <StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
                         <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
                             <StackPanel>
                                 <DockPanel LastChildFill="False">
@@ -582,7 +583,7 @@
                                             BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
                                             Cursor="Hand" Click="OpenTerminalButton_Click" />
                                 </DockPanel>
-                                <DockPanel LastChildFill="False">
+                                <DockPanel LastChildFill="False" Margin="0,0,0,8">
                                     <TextBlock Text="Доска задач проекта" Foreground="#f0f1f5"
                                                FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
                                     <Button x:Name="OpenTrelloBtn" Content="[ОТКРЫТЬ TRELLO]" DockPanel.Dock="Right"
@@ -590,9 +591,18 @@
                                             BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
                                             Cursor="Hand" Click="OpenTrelloButton_Click" />
                                 </DockPanel>
+                                <DockPanel LastChildFill="False">
+                                    <TextBlock Text="Сайт Капри" Foreground="#f0f1f5"
+                                               FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <Button x:Name="OpenWebsiteBtn" Content="[ОТКРЫТЬ САЙТ]" DockPanel.Dock="Right"
+                                            Padding="10,4" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
+                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                            Cursor="Hand" Click="OpenWebsiteButton_Click" />
+                                </DockPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                    </ScrollViewer>
                 </TabItem>
             </TabControl>
 

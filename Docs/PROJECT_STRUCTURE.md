@@ -44,6 +44,7 @@ project-capricorn/
 │       ├── ProgramAndProcessServiceTests.cs
 │       ├── RegistryAuditServiceTests.cs
 │       ├── SettingsTests.cs
+│       ├── SingleInstanceGuardTests.cs
 │       ├── SoundServiceTests.cs
 │       ├── SystemVolumeServiceTests.cs
 │       ├── TempCleanupServiceTests.cs
@@ -76,6 +77,7 @@ project-capricorn/
     │   ├── DisplayMonitorHelper.cs           # Перечисление мониторов и DPI-границ (Win32)
     │   ├── DragThrowPhysics.cs               # Расчёт инерции броска Drag&Drop и ухода от края экрана
     │   ├── SettingsService.cs                # Хранение настроек в %AppData%/ProjectCapricorn
+    │   ├── SingleInstanceGuard.cs            # Защита от повторного запуска приложения (Mutex + пробуждение)
     │   ├── SoundService.cs                   # Воспроизведение 16-битных звуковых эффектов (NAudio)
     │   ├── SpeechBubbleService.cs            # Управление HUD-облачком на UI-потоке
     │   ├── ScreenGlitchService.cs            # Управление полноэкранными глитчами и их интенсивностью

@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
+using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn;
 
@@ -14,7 +15,47 @@ public partial class App : Application
     private static readonly SolidColorBrush OpaquePanelBrush = CreateFrozenBrush(0xFF, 0x08, 0x02, 0x20);
     private static readonly SolidColorBrush TransparentPanelBrush = CreateFrozenBrush(0x8C, 0x08, 0x02, 0x20);
 
+    private readonly SingleInstanceGuard _singleInstanceGuard = new();
+
     public static string AppVersion { get; } = GetAppVersion();
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        if (!_singleInstanceGuard.TryAcquire())
+        {
+            _singleInstanceGuard.SignalExistingInstance();
+            Shutdown(0);
+            return;
+        }
+
+        base.OnStartup(e);
+
+        var mainWindow = new MainWindow();
+        MainWindow = mainWindow;
+        mainWindow.Show();
+
+        _singleInstanceGuard.StartListening(() =>
+        {
+            if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (MainWindow is MainWindow activeWindow && activeWindow.IsLoaded)
+                {
+                    activeWindow.ArriveWithLightning(
+                        "Я уже здесь. Клонировать меня — плохая идея.",
+                        "[SYS//INSTANCE]",
+                        "ACTIVE",
+                        3);
+                }
+            });
+        });
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _singleInstanceGuard.Dispose();
+        base.OnExit(e);
+    }
 
     public static void ApplyTransparency(bool islandsTransparent, bool windowsTransparent)
     {

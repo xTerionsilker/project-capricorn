@@ -347,6 +347,7 @@ public partial class SettingsWindow : Window
     }
 
     private const string TrelloBoardUrl = "https://trello.com/b/9HtHksWT/project-capricorn";
+    private const string WebsiteUrl = "https://xterionsilker.github.io/ProjectCapricorn.github.io/";
 
     private void OpenTerminalButton_Click(object sender, RoutedEventArgs e)
     {
@@ -357,9 +358,20 @@ public partial class SettingsWindow : Window
     private void OpenTrelloButton_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
+        OpenExternalUrl(TrelloBoardUrl, "Trello");
+    }
+
+    private void OpenWebsiteButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        OpenExternalUrl(WebsiteUrl, "сайт");
+    }
+
+    private void OpenExternalUrl(string url, string targetName)
+    {
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(TrelloBoardUrl)
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url)
             {
                 UseShellExecute = true
             });
@@ -367,7 +379,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             UpdateStatusText.Visibility = Visibility.Visible;
-            UpdateStatusText.Text = $"Не удалось открыть Trello: {ex.Message}";
+            UpdateStatusText.Text = $"Не удалось открыть {targetName}: {ex.Message}";
         }
     }
 

@@ -8,13 +8,13 @@ public sealed class DiscordRichPresenceService : IDisposable
     private const string ApplicationId = "1567968896277938266";
     private const string LargeImageAssetKey = "capri_logo";
     private const string SmallImageAssetKey = "capri_second";
-    private const string ReleasesUrl = "https://github.com/xTerionsilker/project-capricorn/releases";
-    private const string DownloadButtonLabel = "Скачать Capricorn";
+    private const string ProjectWebsiteUrl = "https://xterionsilker.github.io/ProjectCapricorn.github.io/";
+    private const string WebsiteButtonLabel = "Сайт Capricorn";
     private const int MaxFieldLength = 128;
 
     private static readonly Button[] DefaultButtons =
     [
-        new Button { Label = DownloadButtonLabel, Url = ReleasesUrl }
+        new Button { Label = WebsiteButtonLabel, Url = ProjectWebsiteUrl }
     ];
 
     private readonly object _syncLock = new();

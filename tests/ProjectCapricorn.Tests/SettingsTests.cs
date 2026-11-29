@@ -151,6 +151,9 @@ public class SettingsTests
         Assert.NotNull(full.Assets);
         Assert.Equal("Project Capricorn v0.5.0-alpha", full.Assets.LargeImageText);
         Assert.NotNull(full.Buttons);
+        Assert.Single(full.Buttons);
+        Assert.Equal("Сайт Capricorn", full.Buttons[0].Label);
+        Assert.Equal("https://xterionsilker.github.io/ProjectCapricorn.github.io/", full.Buttons[0].Url);
         Assert.NotNull(full.Timestamps);
 
         var minimal = DiscordRichPresenceService.BuildPresence(
