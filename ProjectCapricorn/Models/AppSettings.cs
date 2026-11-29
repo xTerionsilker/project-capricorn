@@ -49,6 +49,9 @@ public class AppSettings
     public int BatteryLowThresholdPercent { get; set; } = 20;
     public bool IslandsTransparent { get; set; }
     public bool WindowsTransparent { get; set; }
+    public bool SelfReminderEnabled { get; set; } = true;
+    public int SelfReminderMinMinutes { get; set; } = 10;
+    public int SelfReminderMaxMinutes { get; set; } = 30;
 }
 
 public readonly record struct DiscordPresenceOptions(

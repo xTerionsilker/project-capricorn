@@ -53,6 +53,7 @@ public partial class SettingsWindow : Window
     private readonly Action<bool, int>? _onBatteryIslandChanged;
     private readonly Action<bool>? _onIslandsTransparentChanged;
     private readonly Action<bool>? _onWindowsTransparentChanged;
+    private readonly Action<bool, int, int>? _onSelfReminderChanged;
     private readonly Func<bool, bool>? _onAutoStartChanged;
     private readonly Action? _onOpenCommandTerminal;
     private readonly Action? _onExitApp;
@@ -107,7 +108,11 @@ public partial class SettingsWindow : Window
         bool currentWindowsTransparent = false,
         Action<bool>? onWindowsTransparentChanged = null,
         MusicProvider currentMusicProvider = MusicProvider.Spotify,
-        Action<MusicProvider>? onMusicProviderChanged = null)
+        Action<MusicProvider>? onMusicProviderChanged = null,
+        bool currentSelfReminderEnabled = true,
+        int currentSelfReminderMinMinutes = 10,
+        int currentSelfReminderMaxMinutes = 30,
+        Action<bool, int, int>? onSelfReminderChanged = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -128,6 +133,7 @@ public partial class SettingsWindow : Window
         _onBatteryIslandChanged = onBatteryIslandChanged;
         _onIslandsTransparentChanged = onIslandsTransparentChanged;
         _onWindowsTransparentChanged = onWindowsTransparentChanged;
+        _onSelfReminderChanged = onSelfReminderChanged;
         _onAutoStartChanged = onAutoStartChanged;
         _onOpenCommandTerminal = onOpenCommandTerminal;
         _onExitApp = onExitApp;
@@ -182,6 +188,15 @@ public partial class SettingsWindow : Window
         BatteryThresholdComboBox.IsEnabled = currentBatteryIslandEnabled;
         IslandsTransparentCheckBox.IsChecked = currentIslandsTransparent;
         WindowsTransparentCheckBox.IsChecked = currentWindowsTransparent;
+        int minRem = Math.Clamp(currentSelfReminderMinMinutes, 1, 120);
+        int maxRem = Math.Clamp(currentSelfReminderMaxMinutes, minRem, 120);
+        SelfReminderEnabledCheckBox.IsChecked = currentSelfReminderEnabled;
+        SelfReminderMinSlider.Value = minRem;
+        SelfReminderMaxSlider.Value = maxRem;
+        SelfReminderMinLabel.Text = $"[{minRem} мин]";
+        SelfReminderMaxLabel.Text = $"[{maxRem} мин]";
+        SelfReminderMinSlider.IsEnabled = currentSelfReminderEnabled;
+        SelfReminderMaxSlider.IsEnabled = currentSelfReminderEnabled;
         InitializeMicrophoneAndMonitorSelectors(currentMicrophone, currentMonitor);
 
         _lastScaleIndex = scaleIndex;
@@ -465,6 +480,47 @@ public partial class SettingsWindow : Window
         if (!_isInitialized) return;
         _sound?.Play(SoundEffect.UiClick);
         _onWindowsTransparentChanged?.Invoke(WindowsTransparentCheckBox.IsChecked == true);
+    }
+
+    private void SelfReminderEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        bool enabled = SelfReminderEnabledCheckBox.IsChecked == true;
+        SelfReminderMinSlider.IsEnabled = enabled;
+        SelfReminderMaxSlider.IsEnabled = enabled;
+        NotifySelfReminderChanged();
+    }
+
+    private void SelfReminderSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_isInitialized) return;
+        int minVal = (int)Math.Round(SelfReminderMinSlider.Value);
+        int maxVal = (int)Math.Round(SelfReminderMaxSlider.Value);
+
+        if (ReferenceEquals(sender, SelfReminderMinSlider) && minVal > maxVal)
+        {
+            SelfReminderMaxSlider.Value = minVal;
+            maxVal = minVal;
+        }
+        else if (ReferenceEquals(sender, SelfReminderMaxSlider) && maxVal < minVal)
+        {
+            SelfReminderMinSlider.Value = maxVal;
+            minVal = maxVal;
+        }
+
+        SelfReminderMinLabel.Text = $"[{minVal} мин]";
+        SelfReminderMaxLabel.Text = $"[{maxVal} мин]";
+        _sound?.Play(SoundEffect.UiTick);
+        NotifySelfReminderChanged();
+    }
+
+    private void NotifySelfReminderChanged()
+    {
+        bool enabled = SelfReminderEnabledCheckBox.IsChecked == true;
+        int minVal = (int)Math.Round(SelfReminderMinSlider.Value);
+        int maxVal = (int)Math.Round(SelfReminderMaxSlider.Value);
+        _onSelfReminderChanged?.Invoke(enabled, minVal, maxVal);
     }
 
     private void SettingsTabControl_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)

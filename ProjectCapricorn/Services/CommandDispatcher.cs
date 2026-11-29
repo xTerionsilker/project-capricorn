@@ -13,7 +13,18 @@ public class CommandDispatcher
     private readonly TempCleanupService _tempCleanup;
     private readonly ISystemVolumeService _volume;
     private readonly ISystemPowerService _power;
+    private readonly IProgramLauncherService _programLauncher;
+    private readonly IProcessKillerService _processKiller;
     private readonly Action<string>? _onDetailedOutput;
+    private PendingSelection? _pendingSelection;
+
+    private sealed record PendingSelection(
+        bool IsKill,
+        IReadOnlyList<ProgramCandidate>? LaunchItems,
+        IReadOnlyList<ProcessCandidate>? KillItems,
+        DateTime ExpiresAtUtc);
+
+    private static readonly TimeSpan SelectionTimeout = TimeSpan.FromSeconds(30);
 
     private static readonly string[] PauseAliases =
         ["пауза", "стоп", "останови", "останови музыку", "приостанови", "замолчи", "pause", "stop"];
@@ -66,7 +77,36 @@ public class CommandDispatcher
     private static readonly string[] PowerPrefixes =
         ["питание ", "система ", "power "];
 
+    private static readonly string[] LaunchPrefixes =
+        ["запусти ", "запустить ", "открой ", "открыть ", "включи программу ", "старт ", "launch ", "start ", "open ", "run "];
+
+    private static readonly string[] KillPrefixes =
+        ["убей ", "убить ", "закрой ", "закрыть ", "заверши ", "завершить ", "выруби ", "прибей ", "kill ", "close ", "terminate "];
+
+    private static readonly string[] CancelAliases =
+        ["отмена", "отменить", "отбой", "стоп", "не надо", "нет", "0", "cancel", "abort"];
+
+    private static readonly Dictionary<string, int> SelectionNumberWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["один"] = 1, ["одна"] = 1, ["первый"] = 1, ["первая"] = 1, ["первую"] = 1,
+        ["два"] = 2, ["две"] = 2, ["второй"] = 2, ["вторая"] = 2, ["вторую"] = 2,
+        ["три"] = 3, ["третий"] = 3, ["третья"] = 3, ["третью"] = 3,
+        ["четыре"] = 4, ["четвертый"] = 4, ["четвёртый"] = 4, ["четвертая"] = 4, ["четвёртая"] = 4, ["четвертую"] = 4, ["четвёртую"] = 4,
+        ["пять"] = 5, ["пятый"] = 5, ["пятая"] = 5, ["пятую"] = 5
+    };
+
     private const int DefaultVolumeStep = 10;
+
+    public bool HasPendingSelection
+    {
+        get
+        {
+            if (_pendingSelection == null) return false;
+            if (DateTime.UtcNow <= _pendingSelection.ExpiresAtUtc) return true;
+            _pendingSelection = null;
+            return false;
+        }
+    }
 
     public CommandDispatcher(
         SpotifyMediaService spotify,
@@ -78,7 +118,9 @@ public class CommandDispatcher
         TempCleanupService? tempCleanup = null,
         Action<string>? onDetailedOutput = null,
         ISystemVolumeService? volume = null,
-        ISystemPowerService? power = null)
+        ISystemPowerService? power = null,
+        IProgramLauncherService? programLauncher = null,
+        IProcessKillerService? processKiller = null)
     {
         _spotify = spotify;
         _bubble = bubble;
@@ -90,6 +132,8 @@ public class CommandDispatcher
         _onDetailedOutput = onDetailedOutput;
         _volume = volume ?? new SystemVolumeService();
         _power = power ?? new SystemPowerService();
+        _programLauncher = programLauncher ?? new ProgramLauncherService();
+        _processKiller = processKiller ?? new ProcessKillerService();
     }
 
     public bool Execute(string commandText)
@@ -101,6 +145,13 @@ public class CommandDispatcher
 
         string trimmed = commandText.Trim();
         string cmd = trimmed.ToLowerInvariant();
+
+        if (HasPendingSelection && TryHandlePendingSelectionInput(trimmed))
+        {
+            return true;
+        }
+
+        _pendingSelection = null;
 
         if (PauseAliases.Contains(cmd))
         {
@@ -174,6 +225,17 @@ public class CommandDispatcher
         {
             return powerHandled;
         }
+
+        if (TryHandleLaunchCommand(trimmed, out bool launchHandled))
+        {
+            return launchHandled;
+        }
+
+        if (TryHandleKillCommand(trimmed, out bool killHandled))
+        {
+            return killHandled;
+        }
+
         foreach (var prefix in GoogleSearchPrefixes)
         {
             if (trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
@@ -471,6 +533,177 @@ public class CommandDispatcher
             _bubble.Show(CapriPhrases.PowerFailed, "[CMD::POWER]", "FAILED", 3);
             result = false;
             return true;
+        }
+    }
+
+    public bool TryHandlePendingSelectionInput(string? rawInput)
+    {
+        if (!HasPendingSelection || string.IsNullOrWhiteSpace(rawInput))
+        {
+            return false;
+        }
+
+        string normalized = rawInput.Trim().ToLowerInvariant();
+        if (CancelAliases.Contains(normalized))
+        {
+            _pendingSelection = null;
+            _sound?.Play(SoundEffect.UiClick);
+            _bubble.Show(CapriPhrases.SelectionCancelled, "[CMD::SELECT]", "CANCELLED", 3);
+            return true;
+        }
+
+        if (!TryParseSelectionNumber(normalized, out int choice))
+        {
+            return false;
+        }
+
+        PendingSelection pending = _pendingSelection!;
+        int count = pending.IsKill ? pending.KillItems!.Count : pending.LaunchItems!.Count;
+        if (choice < 1 || choice > count)
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.SelectionInvalidIndex(count), "[CMD::SELECT]", "RETRY", 5);
+            return true;
+        }
+
+        _pendingSelection = null;
+        if (pending.IsKill)
+        {
+            ExecuteKillSelection(pending.KillItems![choice - 1]);
+        }
+        else
+        {
+            ExecuteLaunchSelection(pending.LaunchItems![choice - 1]);
+        }
+
+        return true;
+    }
+
+    private static bool TryParseSelectionNumber(string normalized, out int number)
+    {
+        number = 0;
+        string cleaned = normalized;
+        foreach (string prefix in new[] { "номер ", "вариант ", "пункт ", "выбираю ", "выбери " })
+        {
+            if (cleaned.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                cleaned = cleaned[prefix.Length..].Trim();
+                break;
+            }
+        }
+
+        if (int.TryParse(cleaned, out int numeric) && numeric >= 1 && numeric <= 99)
+        {
+            number = numeric;
+            return true;
+        }
+
+        return SelectionNumberWords.TryGetValue(cleaned, out number);
+    }
+
+    private bool TryHandleLaunchCommand(string trimmed, out bool result)
+    {
+        result = false;
+        string? query = ExtractPrefixArgument(trimmed, LaunchPrefixes);
+        if (query == null) return false;
+
+        IReadOnlyList<ProgramCandidate> matches = _programLauncher.SearchTopMatches(query, 5);
+        if (matches.Count == 0)
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.ProgramNotFound(query), "[CMD::LAUNCH]", "NOT FOUND", 4);
+            result = true;
+            return true;
+        }
+
+        _pendingSelection = new PendingSelection(false, matches, null, DateTime.UtcNow + SelectionTimeout);
+        string listText = FormatNumberedList(matches.Select(m => $"{m.DisplayName} [{m.SourceTag}]"));
+        _sound?.Play(SoundEffect.UiOpen);
+        _bubble.Show(CapriPhrases.ProgramLaunchList(listText), "[CMD::LAUNCH]", "SELECT 1-5", 20);
+        result = true;
+        return true;
+    }
+
+    private bool TryHandleKillCommand(string trimmed, out bool result)
+    {
+        result = false;
+        string? query = ExtractPrefixArgument(trimmed, KillPrefixes);
+        if (query == null) return false;
+
+        IReadOnlyList<ProcessCandidate> matches = _processKiller.SearchTopMatches(query, 5);
+        if (matches.Count == 0)
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.ProcessNotFound(query), "[CMD::KILL]", "NOT FOUND", 4);
+            result = true;
+            return true;
+        }
+
+        _pendingSelection = new PendingSelection(true, null, matches, DateTime.UtcNow + SelectionTimeout);
+        string listText = FormatNumberedList(matches.Select(m => m.FormattedLabel));
+        _sound?.Play(SoundEffect.UiOpen);
+        _bubble.Show(CapriPhrases.ProcessKillList(listText), "[CMD::KILL]", "SELECT 1-5", 20);
+        result = true;
+        return true;
+    }
+
+    private static string? ExtractPrefixArgument(string trimmed, string[] prefixes)
+    {
+        foreach (string prefix in prefixes)
+        {
+            if (trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                string arg = trimmed[prefix.Length..].Trim();
+                if (!string.IsNullOrEmpty(arg))
+                {
+                    return arg;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static string FormatNumberedList(IEnumerable<string> items)
+    {
+        return string.Join("\n", items.Select((item, idx) => $"{idx + 1}. {item}"));
+    }
+
+    private void ExecuteLaunchSelection(ProgramCandidate candidate)
+    {
+        try
+        {
+            _programLauncher.Launch(candidate);
+            _sound?.Play(SoundEffect.CmdOk);
+            _bubble.Show(CapriPhrases.ProgramLaunched(candidate.DisplayName), "[CMD::LAUNCH]", "DONE", 4);
+        }
+        catch
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.ProgramLaunchFailed(candidate.DisplayName), "[CMD::LAUNCH]", "FAILED", 4);
+        }
+    }
+
+    private void ExecuteKillSelection(ProcessCandidate candidate)
+    {
+        try
+        {
+            int killed = _processKiller.Kill(candidate);
+            if (killed > 0)
+            {
+                _sound?.Play(SoundEffect.CmdOk);
+                _bubble.Show(CapriPhrases.ProcessKilled(candidate.DisplayTitle), "[CMD::KILL]", "DONE", 4);
+            }
+            else
+            {
+                _sound?.Play(SoundEffect.CmdError);
+                _bubble.Show(CapriPhrases.ProcessKillFailed(candidate.DisplayTitle), "[CMD::KILL]", "FAILED", 4);
+            }
+        }
+        catch
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.ProcessKillFailed(candidate.DisplayTitle), "[CMD::KILL]", "FAILED", 4);
         }
     }
 }

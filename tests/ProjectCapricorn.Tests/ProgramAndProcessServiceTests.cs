@@ -1,0 +1,63 @@
+using ProjectCapricorn.Models;
+using ProjectCapricorn.Services;
+using Xunit;
+
+namespace ProjectCapricorn.Tests;
+
+public class ProgramAndProcessServiceTests
+{
+    [Fact]
+    public void ProgramLauncherService_BuildSearchTerms_MapsRussianSynonyms()
+    {
+        List<string> chromeTerms = ProgramLauncherService.BuildSearchTerms("хром");
+        Assert.Contains("chrome", chromeTerms);
+
+        List<string> notepadTerms = ProgramLauncherService.BuildSearchTerms("блокнот");
+        Assert.Contains("notepad", notepadTerms);
+    }
+
+    [Fact]
+    public void ProcessKillerService_SearchFromSnapshots_FiltersProtectedAndLimitsToFive()
+    {
+        var snapshots = new (int Id, string Name, string Title)[]
+        {
+            (1, "System", ""),
+            (2, "svchost", ""),
+            (3, "ProjectCapricorn", "Capricorn"),
+            (10, "app1", "App One"),
+            (11, "app2", "App Two"),
+            (12, "app3", "App Three"),
+            (13, "app4", "App Four"),
+            (14, "app5", "App Five"),
+            (15, "app6", "App Six"),
+            (16, "app1", "")
+        };
+
+        IReadOnlyList<ProcessCandidate> protectedResult = ProcessKillerService.SearchFromSnapshots(snapshots, "svchost", 5);
+        Assert.Empty(protectedResult);
+
+        IReadOnlyList<ProcessCandidate> capriResult = ProcessKillerService.SearchFromSnapshots(snapshots, "ProjectCapricorn", 5);
+        Assert.Empty(capriResult);
+
+        IReadOnlyList<ProcessCandidate> appResults = ProcessKillerService.SearchFromSnapshots(snapshots, "app", 5);
+        Assert.Equal(5, appResults.Count);
+        Assert.Equal("app1", appResults[0].ProcessName);
+        Assert.Equal(2, appResults[0].ProcessCount);
+    }
+
+    [Fact]
+    public void AppSettings_SelfReminderDefaults_Are10To30MinutesAndEnabled()
+    {
+        var settings = new AppSettings();
+        Assert.True(settings.SelfReminderEnabled);
+        Assert.Equal(10, settings.SelfReminderMinMinutes);
+        Assert.Equal(30, settings.SelfReminderMaxMinutes);
+    }
+
+    [Fact]
+    public void CapriPhrases_SelfReminderPhrases_HasTenNonEmptyPhrases()
+    {
+        Assert.Equal(10, CapriPhrases.SelfReminderPhrases.Length);
+        Assert.All(CapriPhrases.SelfReminderPhrases, p => Assert.False(string.IsNullOrWhiteSpace(p)));
+    }
+}

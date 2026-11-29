@@ -214,4 +214,81 @@ public class CommandDispatcherTests
         public void Restart() => LastAction = "restart";
         public bool Lock() { LastAction = "lock"; return true; }
     }
+
+    private sealed class FakeProgramLauncher : IProgramLauncherService
+    {
+        public List<ProgramCandidate> Candidates { get; } =
+        [
+            new("Google Chrome", @"C:\chrome.exe", "Пуск"),
+            new("Chrome Canary", @"C:\canary.exe", "Пуск"),
+            new("Chrome Remote Desktop", @"C:\crd.exe", "AppPaths")
+        ];
+        public ProgramCandidate? Launched { get; private set; }
+        public IReadOnlyList<ProgramCandidate> SearchTopMatches(string query, int limit = 5) =>
+            Candidates.Where(c => c.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)).Take(limit).ToList();
+        public void Launch(ProgramCandidate candidate) => Launched = candidate;
+    }
+
+    private sealed class FakeProcessKiller : IProcessKillerService
+    {
+        public List<ProcessCandidate> Candidates { get; } =
+        [
+            new("notepad", "Безымянный — Блокнот", 1, [101]),
+            new("notepad++", "Notepad++", 2, [201, 202])
+        ];
+        public ProcessCandidate? Killed { get; private set; }
+        public IReadOnlyList<ProcessCandidate> SearchTopMatches(string query, int limit = 5) =>
+            Candidates.Where(c => c.ProcessName.Contains(query, StringComparison.OrdinalIgnoreCase)).Take(limit).ToList();
+        public int Kill(ProcessCandidate candidate) { Killed = candidate; return candidate.ProcessCount; }
+    }
+
+    [Theory]
+    [InlineData("запусти chrome", "2", "Chrome Canary")]
+    [InlineData("открой chrome", "первый", "Google Chrome")]
+    [InlineData("launch chrome", "3", "Chrome Remote Desktop")]
+    public void Execute_LaunchCommand_WaitsForSelectionAndLaunchesChosenProgram(string cmd, string choice, string expected)
+    {
+        var launcher = new FakeProgramLauncher();
+        var dispatcher = new CommandDispatcher(new SpotifyMediaService(), new SpeechBubbleService(), programLauncher: launcher);
+
+        Assert.True(dispatcher.Execute(cmd));
+        Assert.True(dispatcher.HasPendingSelection);
+        Assert.Null(launcher.Launched);
+
+        Assert.True(dispatcher.Execute(choice));
+        Assert.False(dispatcher.HasPendingSelection);
+        Assert.Equal(expected, launcher.Launched?.DisplayName);
+    }
+
+    [Fact]
+    public void Execute_LaunchAndKillCommands_CancelClearsPendingSelection()
+    {
+        var launcher = new FakeProgramLauncher();
+        var killer = new FakeProcessKiller();
+        var dispatcher = new CommandDispatcher(
+            new SpotifyMediaService(), new SpeechBubbleService(), programLauncher: launcher, processKiller: killer);
+
+        Assert.True(dispatcher.Execute("запусти chrome"));
+        Assert.True(dispatcher.HasPendingSelection);
+        Assert.True(dispatcher.Execute("отмена"));
+        Assert.False(dispatcher.HasPendingSelection);
+        Assert.Null(launcher.Launched);
+
+        Assert.True(dispatcher.Execute("убей notepad"));
+        Assert.True(dispatcher.HasPendingSelection);
+        Assert.True(dispatcher.TryHandlePendingSelectionInput("два"));
+        Assert.False(dispatcher.HasPendingSelection);
+        Assert.Equal("notepad++", killer.Killed?.ProcessName);
+    }
+
+    [Fact]
+    public void Execute_BareZapustiWithoutArgument_RemainsPlayCommand()
+    {
+        var launcher = new FakeProgramLauncher();
+        var dispatcher = new CommandDispatcher(new SpotifyMediaService(), new SpeechBubbleService(), programLauncher: launcher);
+
+        Assert.True(dispatcher.Execute("запусти"));
+        Assert.False(dispatcher.HasPendingSelection);
+        Assert.Null(launcher.Launched);
+    }
 }

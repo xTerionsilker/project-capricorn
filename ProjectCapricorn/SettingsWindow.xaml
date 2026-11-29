@@ -344,7 +344,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
+                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
                                 <StackPanel>
                                     <TextBlock Text="[DISPLAY_PROTOCOL] Монитор Капри" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
                                     <ComboBox x:Name="MonitorComboBox" Height="28" FontWeight="Bold" FontSize="12"
@@ -354,6 +354,30 @@
                                               Style="{StaticResource CyberCheckBoxStyle}"
                                               Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                               Checked="EffectsSelectedMonitorCheckBox_Changed" Unchecked="EffectsSelectedMonitorCheckBox_Changed" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
+                                <StackPanel>
+                                    <CheckBox x:Name="SelfReminderEnabledCheckBox" Content="[REMINDER_PROTOCOL] Напоминание о себе"
+                                              Style="{StaticResource CyberCheckBoxStyle}"
+                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="SelfReminderEnabledCheckBox_Changed" Unchecked="SelfReminderEnabledCheckBox_Changed"
+                                              Margin="0,0,0,8" />
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock Text="От (мин):" Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
+                                        <TextBlock x:Name="SelfReminderMinLabel" Text="[10 мин]" Foreground="#4280f1" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" />
+                                    </DockPanel>
+                                    <Slider x:Name="SelfReminderMinSlider" Minimum="1" Maximum="120" TickFrequency="10"
+                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                            ValueChanged="SelfReminderSlider_ValueChanged" Cursor="Hand" Margin="0,0,0,6" />
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock Text="До (мин):" Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
+                                        <TextBlock x:Name="SelfReminderMaxLabel" Text="[30 мин]" Foreground="#4280f1" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" />
+                                    </DockPanel>
+                                    <Slider x:Name="SelfReminderMaxSlider" Minimum="1" Maximum="120" TickFrequency="10"
+                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                            ValueChanged="SelfReminderSlider_ValueChanged" Cursor="Hand" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>

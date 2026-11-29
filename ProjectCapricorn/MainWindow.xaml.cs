@@ -51,6 +51,11 @@ public partial class MainWindow : Window, IDisposable
     private readonly DispatcherTimer _glitchTimer = new();
     private readonly DispatcherTimer _mediaPollTimer = new();
     private readonly DispatcherTimer _batteryPollTimer = new();
+    private readonly DispatcherTimer _selfReminderTimer = new();
+    private string? _pendingArrivalMessage;
+    private string? _pendingArrivalHeader;
+    private string? _pendingArrivalStatus;
+    private int _pendingArrivalSeconds = 3;
     private bool _isMediaPollInFlight;
     private bool _isBatteryPollInFlight;
     private int _idleSecondsPassed;
@@ -169,6 +174,9 @@ public partial class MainWindow : Window, IDisposable
         _batteryPollTimer.Tick += (_, _) => _ = RefreshBatteryStateAsync();
         UpdateBatteryPollingState();
 
+        _selfReminderTimer.Tick += SelfReminderTimer_Tick;
+        ScheduleNextSelfReminder();
+
         PlayStartupMaterializeAnimation();
 
         StartSpeechRecognition(_settings.SpeechEngine);
@@ -178,7 +186,22 @@ public partial class MainWindow : Window, IDisposable
     {
         if (!_wakeWordDetector.ProcessInput(rawText, out string? commandText, out bool isWakeTriggered))
         {
-            // Без обращения "Капри" / "Каприкорн" микрофон игнорируется
+            if (_commandDispatcher.HasPendingSelection)
+            {
+                string trimmedRaw = rawText.Trim();
+                if (!string.IsNullOrEmpty(trimmedRaw) &&
+                    !(Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished))
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
+                        if (_commandDispatcher.TryHandlePendingSelectionInput(trimmedRaw))
+                        {
+                            ResetIdleTimer();
+                        }
+                    });
+                }
+            }
             return;
         }
 
@@ -207,7 +230,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void IdleTimer_Tick(object? sender, EventArgs e)
     {
-        if (_isDeparted || _isAnimating) return;
+        if (_isDeparted || _isAnimating || _commandDispatcher.HasPendingSelection) return;
 
         _idleSecondsPassed++;
         if (_idleSecondsPassed >= _settings.IdleTimeoutSeconds)
@@ -311,11 +334,27 @@ public partial class MainWindow : Window, IDisposable
         CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleYAnim);
         BeginAnimation(OpacityProperty, fadeAnim);
     }
-    public void ArriveWithLightning()
+    public void ArriveWithLightning(
+        string? arrivalMessage = null,
+        string? header = null,
+        string? status = null,
+        int displaySeconds = 3)
     {
-        if (!_isDeparted && !_isAnimating) { ResetIdleTimer(); return; }
+        if (!_isDeparted && !_isAnimating)
+        {
+            ResetIdleTimer();
+            if (!string.IsNullOrEmpty(arrivalMessage))
+            {
+                _bubbleService.Show(arrivalMessage, header ?? "[CAPRI//ONLINE]", status ?? "READY", displaySeconds);
+            }
+            return;
+        }
         if (_isAnimating) return;
         _isAnimating = true;
+        _pendingArrivalMessage = arrivalMessage;
+        _pendingArrivalHeader = header;
+        _pendingArrivalStatus = status;
+        _pendingArrivalSeconds = displaySeconds;
         ResetIdleTimer();
 
         double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
@@ -416,7 +455,14 @@ public partial class MainWindow : Window, IDisposable
             _isDeparted = false;
             _isAnimating = false;
             UpdateBubblePosition();
-            _bubbleService.Show(CapriPhrases.ArriveOnline, "[CAPRI//ONLINE]", "READY", 3);
+            string message = _pendingArrivalMessage ?? CapriPhrases.ArriveOnline;
+            string header = _pendingArrivalHeader ?? "[CAPRI//ONLINE]";
+            string status = _pendingArrivalStatus ?? "READY";
+            int seconds = _pendingArrivalMessage != null ? _pendingArrivalSeconds : 3;
+            _pendingArrivalMessage = null;
+            _pendingArrivalHeader = null;
+            _pendingArrivalStatus = null;
+            _bubbleService.Show(message, header, status, seconds);
         };
 
         CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, glitchX);
@@ -573,7 +619,11 @@ public partial class MainWindow : Window, IDisposable
             _settings.WindowsTransparent,
             OnWindowsTransparentChanged,
             _settings.MusicProvider,
-            OnMusicProviderChanged);
+            OnMusicProviderChanged,
+            _settings.SelfReminderEnabled,
+            _settings.SelfReminderMinMinutes,
+            _settings.SelfReminderMaxMinutes,
+            OnSelfReminderChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -737,6 +787,7 @@ public partial class MainWindow : Window, IDisposable
 
         _idleTimer.Stop();
         _glitchTimer.Stop();
+        _selfReminderTimer.Stop();
         _activeSettingsWindow?.Close();
         _activeTerminalWindow?.Close();
         _activeUpdateDialog?.Close();
@@ -794,6 +845,7 @@ public partial class MainWindow : Window, IDisposable
         _trailOverlay?.Close();
         _idleTimer.Stop();
         _glitchTimer.Stop();
+        _selfReminderTimer.Stop();
         _mediaPollTimer.Stop();
         _batteryPollTimer.Stop();
 
@@ -886,6 +938,46 @@ public partial class MainWindow : Window, IDisposable
         _settings.IdleTimeoutSeconds = timeoutSeconds;
         _settingsService.Save(_settings);
         ResetIdleTimer();
+    }
+
+    private void OnSelfReminderChanged(bool enabled, int minMinutes, int maxMinutes)
+    {
+        int clampedMin = Math.Clamp(minMinutes, 1, 180);
+        int clampedMax = Math.Clamp(maxMinutes, clampedMin, 180);
+        _settings.SelfReminderEnabled = enabled;
+        _settings.SelfReminderMinMinutes = clampedMin;
+        _settings.SelfReminderMaxMinutes = clampedMax;
+        _settingsService.Save(_settings);
+        ScheduleNextSelfReminder();
+    }
+
+    private void ScheduleNextSelfReminder()
+    {
+        _selfReminderTimer.Stop();
+        if (!_settings.SelfReminderEnabled || _isShuttingDown) return;
+
+        int minMin = Math.Clamp(_settings.SelfReminderMinMinutes, 1, 180);
+        int maxMin = Math.Clamp(_settings.SelfReminderMaxMinutes, minMin, 180);
+        int delaySeconds = _rand.Next(minMin * 60, (maxMin * 60) + 1);
+        _selfReminderTimer.Interval = TimeSpan.FromSeconds(delaySeconds);
+        _selfReminderTimer.Start();
+    }
+
+    private void SelfReminderTimer_Tick(object? sender, EventArgs e)
+    {
+        _selfReminderTimer.Stop();
+        if (_isShuttingDown || !_settings.SelfReminderEnabled) return;
+
+        if (_isAnimating || _commandDispatcher.HasPendingSelection)
+        {
+            _selfReminderTimer.Interval = TimeSpan.FromSeconds(10);
+            _selfReminderTimer.Start();
+            return;
+        }
+
+        string phrase = CapriPhrases.SelfReminderPhrases[_rand.Next(CapriPhrases.SelfReminderPhrases.Length)];
+        ArriveWithLightning(phrase, "[CAPRI//REMIND]", "PING", 5);
+        ScheduleNextSelfReminder();
     }
 
     private void OnGlitchLevelChanged(ScreenGlitchLevel glitchLevel)

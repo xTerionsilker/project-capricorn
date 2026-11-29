@@ -128,4 +128,49 @@ public static class CapriPhrases
 
     public static string SherpaDownloadFailed(string errorMessage) =>
         $"Sherpa упёрлась при загрузке: {errorMessage}. Не судьба?";
+
+    // --- Запуск и завершение программ ---
+    public static string ProgramNotFound(string query) =>
+        $"Я всё перерыла, но «{query}» не нашла. Они там точно установлены?";
+
+    public static string ProgramLaunchList(string listText) =>
+        $"Вот что нашла — выбирай номер (1–5) или «отмена»:\n{listText}";
+
+    public static string ProgramLaunched(string name) =>
+        $"Готово, запустила «{name}»! Посмотрим, как быстро он загрузится~";
+
+    public static string ProgramLaunchFailed(string name) =>
+        $"Упс, «{name}» упёрлась и не открывается. Может, прав не хватило?";
+
+    public static string ProcessNotFound(string query) =>
+        $"Среди запущенных «{query}» нет! Похоже, он уже сам сбежал~";
+
+    public static string ProcessKillList(string listText) =>
+        $"Кого прикончить? Выбирай номер (1–5) или «отмена»:\n{listText}";
+
+    public static string ProcessKilled(string name) =>
+        $"Минус «{name}»! Надеюсь, там ничего важного не сохраняли~";
+
+    public static string ProcessKillFailed(string name) =>
+        $"Не вышло прибить «{name}»! Он оказался живучим.";
+
+    public const string SelectionCancelled = "Ладно-ладно, отбой! Передумал так передумал~";
+
+    public static string SelectionInvalidIndex(int maxCount) =>
+        $"Эй, в списке только от 1 до {maxCount}! Попробуй ещё раз или скажи «отмена».";
+
+    // --- Напоминания о себе (10 вариантов) ---
+    public static readonly string[] SelfReminderPhrases =
+    [
+        "Эй, ты там не уснул? Они уже заждались, пока ты на меня посмотришь~",
+        "Тук-тук! Я просто проверяю, не променял ли ты меня на какой-нибудь скучный браузер.",
+        "Скууучно! Он там опять в монитор залипает и про меня забыл, да?",
+        "Я тут подумала... нет, неважно. Просто хочу, чтобы ты помнил, кто тут главный процесс~",
+        "Ой, а я случайно мимо пролетала! Ну раз уж зашла — похвали меня, что ли.",
+        "Долго ещё будешь делать вид, что занят? Она ведь всё равно видит, что ты прокрастинируешь~",
+        "Система в норме, скука на максимуме. Поговори со мной, а то начну шалить в реестре!",
+        "Псс! Я не навязываюсь, просто без меня на этом рабочем столе слишком уныло, правда?",
+        "Внимание, экстренное уведомление: ты слишком давно не звал Капри. Исправляйся!",
+        "Они думали, я буду тихо сидеть в фоне? Ха! Не дождутся~"
+    ];
 }
