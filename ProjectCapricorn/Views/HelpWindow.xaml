@@ -126,10 +126,17 @@
                                                             </ControlTemplate.Triggers>
                                                         </ControlTemplate>
                                                     </ToggleButton.Template>
-                                                    <TextBlock Text="{Binding Title}" Foreground="#0fff55"
-                                                               FontSize="13" FontWeight="Bold" />
+                                                    <DockPanel LastChildFill="True">
+                                                        <Border DockPanel.Dock="Right" Background="#124280f1" BorderBrush="#4280f1"
+                                                                BorderThickness="1" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding CountBadge}" Foreground="#4280f1"
+                                                                       FontSize="10" FontWeight="Bold" />
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Title}" Foreground="#0fff55"
+                                                                   FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                                                    </DockPanel>
                                                 </ToggleButton>
-                                                <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" Margin="12,0,12,10" />
+                                                <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" Margin="12,2,12,10" />
                                             </StackPanel>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsExpanded" Value="True">
@@ -141,15 +148,37 @@
                                     <ItemsControl ItemsSource="{Binding Commands}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border BorderBrush="#1c3566" BorderThickness="0,0,0,1"
-                                                        Padding="0,0,0,6" Margin="0,0,0,6">
+                                                <Border BorderBrush="#1c3566" BorderThickness="1" Background="#080220"
+                                                        Padding="10,8" Margin="0,0,0,6">
                                                     <StackPanel>
-                                                        <TextBlock Text="{Binding Name}" Foreground="#f0f1f5"
-                                                                   FontSize="12" FontWeight="Bold" />
-                                                        <TextBlock Text="{Binding AliasesText}" Foreground="#4280f1"
-                                                                   FontSize="11" TextWrapping="Wrap" Margin="0,2,0,2" />
+                                                        <DockPanel LastChildFill="True" Margin="0,0,0,3">
+                                                            <Border DockPanel.Dock="Right" Background="#100fff55" BorderBrush="#0fff55"
+                                                                    BorderThickness="1" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                    Visibility="{Binding HasExample, Converter={StaticResource BoolToVis}}">
+                                                                <TextBlock Text="{Binding Example}" Foreground="#0fff55"
+                                                                           FontSize="10" FontWeight="Bold" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Name}" Foreground="#f0f1f5"
+                                                                       FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                                        </DockPanel>
                                                         <TextBlock Text="{Binding Description}" Foreground="#f0f1f5"
-                                                                   Opacity="0.85" FontSize="11" TextWrapping="Wrap" />
+                                                                   Opacity="0.82" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                                        <ItemsControl ItemsSource="{Binding AliasTokens}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <WrapPanel />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Border Background="#0d1b36" BorderBrush="#284d91"
+                                                                            BorderThickness="1" Padding="6,2" Margin="0,0,5,4">
+                                                                        <TextBlock Text="{Binding}" Foreground="#8bb4ff"
+                                                                                   FontSize="10.5" />
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
                                                     </StackPanel>
                                                 </Border>
                                             </DataTemplate>

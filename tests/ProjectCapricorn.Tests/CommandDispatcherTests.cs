@@ -181,15 +181,17 @@ public class CommandDispatcherTests
     {
         var categories = ProjectCapricorn.Views.HelpWindow.GetCategories();
 
-        Assert.Equal(5, categories.Count);
+        Assert.Equal(6, categories.Count);
         foreach (var category in categories)
         {
             Assert.False(string.IsNullOrWhiteSpace(category.Title));
+            Assert.False(string.IsNullOrWhiteSpace(category.CountBadge));
             Assert.NotEmpty(category.Commands);
             foreach (var cmd in category.Commands)
             {
                 Assert.False(string.IsNullOrWhiteSpace(cmd.Name));
                 Assert.False(string.IsNullOrWhiteSpace(cmd.Aliases));
+                Assert.NotEmpty(cmd.AliasTokens);
                 Assert.False(string.IsNullOrWhiteSpace(cmd.Description));
             }
         }
