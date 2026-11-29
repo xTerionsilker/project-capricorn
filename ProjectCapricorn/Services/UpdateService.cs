@@ -16,6 +16,8 @@ public class UpdateService
 {
     public const string ReleasesApiUrl =
         "https://api.github.com/repos/xTerionsilker/project-capricorn/releases?per_page=10";
+    public const string ReleaseHistoryApiUrl =
+        "https://api.github.com/repos/xTerionsilker/project-capricorn/releases?per_page=50";
     public const string ExpectedAssetName = "ProjectCapricorn.zip";
     public static readonly TimeSpan AutoCheckInterval = TimeSpan.FromHours(12);
 
@@ -46,6 +48,57 @@ public class UpdateService
         response.EnsureSuccessStatusCode();
         string json = await response.Content.ReadAsStringAsync(ct);
         return ParseLatestUpdateFromJson(json, currentVersion, skippedVersion, ignoreSkipped);
+    }
+
+    public async Task<IReadOnlyList<ReleaseHistoryItem>> GetReleaseHistoryAsync(
+        string? currentVersion = null,
+        CancellationToken ct = default)
+    {
+        using var response = await SharedHttpClient.GetAsync(ReleaseHistoryApiUrl, ct);
+        response.EnsureSuccessStatusCode();
+        string json = await response.Content.ReadAsStringAsync(ct);
+        return ParseReleaseHistoryFromJson(json, currentVersion);
+    }
+
+    public static IReadOnlyList<ReleaseHistoryItem> ParseReleaseHistoryFromJson(
+        string json,
+        string? currentVersion = null)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array) return [];
+
+        var items = new List<ReleaseHistoryItem>();
+        foreach (var release in doc.RootElement.EnumerateArray())
+        {
+            if (release.TryGetProperty("draft", out var draftProp) && draftProp.GetBoolean())
+                continue;
+
+            string? tagName = release.TryGetProperty("tag_name", out var tagProp) ? tagProp.GetString() : null;
+            if (string.IsNullOrWhiteSpace(tagName)) continue;
+
+            string? rawName = release.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
+            string title = string.IsNullOrWhiteSpace(rawName) ? tagName.Trim() : rawName.Trim();
+            bool isPrerelease = release.TryGetProperty("prerelease", out var preProp) && preProp.GetBoolean();
+
+            string publishedText = string.Empty;
+            if (release.TryGetProperty("published_at", out var pubProp)
+                && pubProp.ValueKind == JsonValueKind.String
+                && DateTimeOffset.TryParse(pubProp.GetString(), out var publishedAt))
+            {
+                publishedText = publishedAt.ToLocalTime().ToString("dd.MM.yyyy");
+            }
+
+            string notes = release.TryGetProperty("body", out var bodyProp)
+                ? (bodyProp.GetString() ?? string.Empty).Trim()
+                : string.Empty;
+
+            bool isCurrent = !string.IsNullOrWhiteSpace(currentVersion)
+                && CompareVersions(NormalizeVersion(tagName), currentVersion) == 0;
+
+            items.Add(new ReleaseHistoryItem(tagName.Trim(), title, publishedText, isPrerelease, isCurrent, notes));
+        }
+
+        return items;
     }
 
     public static UpdateInfo? ParseLatestUpdateFromJson(

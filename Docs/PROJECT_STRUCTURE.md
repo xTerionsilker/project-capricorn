@@ -146,7 +146,7 @@ project-capricorn/
   HUD-окно текстового терминала для ввода команд без микрофона: поддерживает лог вывода, команды справки `help`/`?` и очистки `clear`/`cls`, а также маршрутизацию команд в `CommandDispatcher`.
 
 - **`Views/HelpWindow.xaml` / `Views/HelpWindow.xaml.cs`**  
-  HUD-окно подробной справки (открывается кнопкой `[HELP] Справка` в `SettingsWindow`): отображает все команды, псевдонимы и описания в сворачиваемых по умолчанию категориях.
+  HUD-окно справки с двумя вкладками (`[01] КОМАНДЫ` — все команды, псевдонимы и описания в сворачиваемых категориях; `[02] ВЕРСИИ` — история релизов с описанием изменений, загружаемая парсингом GitHub Releases API через `UpdateService` и рендерингом Markdown через `MarkdownFlowDocumentRenderer`). Открывается кнопкой `[HELP] Справка` в `SettingsWindow`.
 
 - **`Services/AutoStartService.cs`**  
   Служба управления автозапуском приложения через Планировщик заданий Windows (`schtasks.exe` с `HighestAvailable` и `LogonTrigger`).

@@ -85,4 +85,59 @@ public class UpdateServiceTests
         settings.LastUpdateCheckUtc = now.AddHours(-13);
         Assert.True(UpdateService.ShouldAutoCheck(settings, now));
     }
+
+    [Fact]
+    public void ParseReleaseHistoryFromJson_ParsesReleasesSkipsDraftsAndMarksCurrent()
+    {
+        const string json = """
+        [
+          {
+            "tag_name": "v0.9.0-alpha",
+            "name": "Capricorn v0.9.0-alpha",
+            "draft": false,
+            "prerelease": true,
+            "published_at": "2026-11-29T12:00:00Z",
+            "body": "## Новое\n- Вкладка версий"
+          },
+          {
+            "tag_name": "v0.9.1-alpha",
+            "name": "Draft release",
+            "draft": true,
+            "prerelease": true,
+            "published_at": "2026-11-30T12:00:00Z",
+            "body": "Should be skipped"
+          },
+          {
+            "tag_name": "v0.8.0-alpha",
+            "name": "",
+            "draft": false,
+            "prerelease": false,
+            "published_at": "2026-11-20T10:00:00Z",
+            "body": ""
+          }
+        ]
+        """;
+
+        var history = UpdateService.ParseReleaseHistoryFromJson(json, "0.9.0-alpha");
+
+        Assert.Equal(2, history.Count);
+        Assert.Equal("v0.9.0-alpha", history[0].TagName);
+        Assert.Equal("Capricorn v0.9.0-alpha", history[0].Title);
+        Assert.True(history[0].IsPrerelease);
+        Assert.True(history[0].IsCurrent);
+        Assert.False(string.IsNullOrWhiteSpace(history[0].PublishedDateText));
+        Assert.Contains("Вкладка версий", history[0].ReleaseNotes);
+
+        Assert.Equal("v0.8.0-alpha", history[1].TagName);
+        Assert.Equal("v0.8.0-alpha", history[1].Title);
+        Assert.False(history[1].IsPrerelease);
+        Assert.False(history[1].IsCurrent);
+        Assert.Equal(string.Empty, history[1].ReleaseNotes);
+    }
+
+    [Fact]
+    public void ParseReleaseHistoryFromJson_NonArrayJson_ReturnsEmpty()
+    {
+        Assert.Empty(UpdateService.ParseReleaseHistoryFromJson("{}"));
+    }
 }

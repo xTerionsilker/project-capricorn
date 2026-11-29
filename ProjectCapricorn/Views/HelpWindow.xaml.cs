@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
@@ -11,14 +13,20 @@ public sealed record HelpCommandItem(string Name, string Aliases, string Descrip
 
 public sealed record HelpCommandCategory(string Title, IReadOnlyList<HelpCommandItem> Commands);
 
-public partial class HelpWindow : Window
+public partial class HelpWindow : Window, IDisposable
 {
     private readonly SoundService? _sound;
+    private readonly UpdateService _updateService;
+    private CancellationTokenSource? _versionsCts;
+    private bool _versionsLoaded;
+    private bool _isLoadingVersions;
+    private bool _disposed;
 
-    public HelpWindow(SoundService? sound = null)
+    public HelpWindow(SoundService? sound = null, UpdateService? updateService = null)
     {
         InitializeComponent();
         _sound = sound;
+        _updateService = updateService ?? new UpdateService();
         CategoriesItemsControl.ItemsSource = GetCategories();
         WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
     }
@@ -150,5 +158,92 @@ public partial class HelpWindow : Window
     private void CategoryExpander_Toggled(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
+    }
+
+    private void HelpTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.OriginalSource, HelpTabControl)) return;
+        if (IsLoaded) _sound?.Play(SoundEffect.TabSwitch);
+
+        if (ReferenceEquals(HelpTabControl.SelectedItem, VersionsTabItem) && !_versionsLoaded && !_isLoadingVersions)
+        {
+            _ = LoadVersionsAsync();
+        }
+    }
+
+    private void RetryVersionsButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        if (!_isLoadingVersions)
+        {
+            _ = LoadVersionsAsync();
+        }
+    }
+
+    private async Task LoadVersionsAsync()
+    {
+        _isLoadingVersions = true;
+        _versionsCts?.Cancel();
+        _versionsCts?.Dispose();
+        _versionsCts = new CancellationTokenSource();
+        CancellationToken ct = _versionsCts.Token;
+
+        VersionsStatusPanel.Visibility = Visibility.Visible;
+        RetryVersionsButton.Visibility = Visibility.Collapsed;
+        VersionsStatusText.Text = "Загрузка списка релизов с GitHub...";
+
+        try
+        {
+            IReadOnlyList<ReleaseHistoryItem> releases = await _updateService.GetReleaseHistoryAsync(App.AppVersion, ct);
+            if (_disposed) return;
+
+            ReleasesItemsControl.ItemsSource = releases;
+            _versionsLoaded = true;
+            if (releases.Count == 0)
+            {
+                VersionsStatusText.Text = "Опубликованные релизы не найдены.";
+            }
+            else
+            {
+                VersionsStatusPanel.Visibility = Visibility.Collapsed;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (_disposed) return;
+            VersionsStatusText.Text = $"Не удалось загрузить релизы: {ex.Message}";
+            RetryVersionsButton.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            _isLoadingVersions = false;
+        }
+    }
+
+    private void ReleaseNotesBox_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is RichTextBox box && box.DataContext is ReleaseHistoryItem item)
+        {
+            box.Document = MarkdownFlowDocumentRenderer.Render(item.ReleaseNotes);
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        Dispose();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _versionsCts?.Cancel();
+        _versionsCts?.Dispose();
+        _versionsCts = null;
+        GC.SuppressFinalize(this);
     }
 }
