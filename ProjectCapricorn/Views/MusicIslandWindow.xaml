@@ -76,7 +76,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Width="24" Height="24"
-                            Background="#080220" BorderBrush="#4280f1" BorderThickness="1">
+                            Background="{DynamicResource IslandBackgroundBrush}" BorderBrush="#4280f1" BorderThickness="1">
                         <Grid>
                             <TextBlock x:Name="CompactCoverPlaceholder" Text="♫"
                                        Foreground="#4280f1" FontSize="12" FontWeight="Bold"
@@ -99,7 +99,7 @@
                     </StackPanel>
                 </Grid>
                 <Grid x:Name="CompactProgressTrack" Height="2" VerticalAlignment="Bottom"
-                      Background="#121629" ClipToBounds="True">
+                      Background="#66121629" ClipToBounds="True">
                     <Border x:Name="CompactProgressFill" HorizontalAlignment="Left"
                             Width="0" Background="#0fff55" />
                 </Grid>
@@ -113,7 +113,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Border Grid.Column="0" Width="52" Height="52"
-                        Background="#080220" BorderBrush="#4280f1" BorderThickness="1"
+                        Background="{DynamicResource IslandBackgroundBrush}" BorderBrush="#4280f1" BorderThickness="1"
                         VerticalAlignment="Center">
                     <Grid>
                         <TextBlock x:Name="CoverPlaceholder" Text="♫"
@@ -135,7 +135,7 @@
                                FontSize="12" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="ArtistText" Text="" Foreground="#4280f1"
                                FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,1,0,5" />
-                    <Grid x:Name="ProgressTrack" Height="4" Background="#121629" ClipToBounds="True">
+                    <Grid x:Name="ProgressTrack" Height="4" Background="#66121629" ClipToBounds="True">
                         <Border x:Name="ProgressFill" HorizontalAlignment="Left"
                                 Width="0" Background="#0fff55" />
                     </Grid>

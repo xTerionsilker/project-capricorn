@@ -36,7 +36,7 @@
                     <Run Text="CAPRI//CMD_INPUT" Foreground="#f0f1f5" FontWeight="Bold" />
                 </TextBlock>
                 <Button Content="[X]" Width="32" Height="24"
-                        Background="#040014" Foreground="#fe092b" BorderBrush="#fe092b"
+                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b" BorderBrush="#fe092b"
                         BorderThickness="1" Cursor="Hand" Click="CloseButton_Click"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
             </DockPanel>
@@ -60,11 +60,11 @@
                 <TextBlock Grid.Column="0" Text="&gt;" Foreground="#0fff55" FontSize="14" FontWeight="Bold"
                            VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBox x:Name="CommandInputBox" Grid.Column="1" Height="30" Padding="8,5"
-                         Background="#040014" Foreground="#f0f1f5" CaretBrush="#0fff55"
+                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#f0f1f5" CaretBrush="#0fff55"
                          BorderBrush="#4280f1" BorderThickness="1" FontSize="12"
                          VerticalContentAlignment="Center" KeyDown="CommandInputBox_KeyDown" />
                 <Button Grid.Column="3" Content="[RUN]" Width="72" Height="30"
-                        Background="#040014" Foreground="#0fff55" BorderBrush="#0fff55"
+                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55" BorderBrush="#0fff55"
                         BorderThickness="1" FontWeight="Bold" FontSize="11"
                         Cursor="Hand" Click="RunButton_Click" />
             </Grid>

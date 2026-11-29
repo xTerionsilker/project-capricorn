@@ -38,7 +38,7 @@
                     <Run Text="CAPRI//OTA_LINK" Foreground="#f0f1f5" FontWeight="Bold" />
                 </TextBlock>
                 <Button x:Name="CloseBtn" Content="[X]" Width="32" Height="24"
-                        Background="#040014" Foreground="#fe092b" BorderBrush="#fe092b"
+                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b" BorderBrush="#fe092b"
                         BorderThickness="1" Cursor="Hand" Click="LaterButton_Click"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
             </DockPanel>
@@ -63,7 +63,7 @@
             <StackPanel x:Name="ProgressPanel" Grid.Row="4" Visibility="Collapsed" Margin="0,0,0,8">
                 <TextBlock x:Name="StatusText" Text="Загрузка..." Foreground="#4280f1" FontSize="11" Margin="0,0,0,4" />
                 <ProgressBar x:Name="DownloadProgressBar" Height="10" Minimum="0" Maximum="100"
-                             Background="#040014" Foreground="#0fff55" BorderBrush="#4280f1" BorderThickness="1" />
+                             Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55" BorderBrush="#4280f1" BorderThickness="1" />
             </StackPanel>
 
             <Grid Grid.Row="5">
@@ -74,13 +74,13 @@
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Button x:Name="UpdateBtn" Grid.Column="0" Content="[ОБНОВИТЬ]" Height="30" Background="#040014"
+                <Button x:Name="UpdateBtn" Grid.Column="0" Content="[ОБНОВИТЬ]" Height="30" Background="{DynamicResource HudWindowBackgroundBrush}"
                         Foreground="#0fff55" BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold"
                         Cursor="Hand" Click="UpdateButton_Click" />
-                <Button x:Name="LaterBtn" Grid.Column="2" Content="[ПОЗЖЕ]" Height="30" Background="#040014"
+                <Button x:Name="LaterBtn" Grid.Column="2" Content="[ПОЗЖЕ]" Height="30" Background="{DynamicResource HudWindowBackgroundBrush}"
                         Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold"
                         Cursor="Hand" Click="LaterButton_Click" />
-                <Button x:Name="SkipBtn" Grid.Column="4" Content="[ПРОПУСТИТЬ]" Height="30" Background="#040014"
+                <Button x:Name="SkipBtn" Grid.Column="4" Content="[ПРОПУСТИТЬ]" Height="30" Background="{DynamicResource HudWindowBackgroundBrush}"
                         Foreground="#fe092b" BorderBrush="#fe092b" BorderThickness="1" FontWeight="Bold"
                         Cursor="Hand" Click="SkipButton_Click" />
             </Grid>

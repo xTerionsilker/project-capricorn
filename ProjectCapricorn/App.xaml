@@ -65,7 +65,7 @@
 
         <Style TargetType="ScrollBar">
             <Setter Property="OverridesDefaultStyle" Value="True" />
-            <Setter Property="Background" Value="#040014" />
+            <Setter Property="Background" Value="{DynamicResource HudWindowBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="#1c3566" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Width" Value="8" />

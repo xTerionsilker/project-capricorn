@@ -17,7 +17,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent">
-                            <Border x:Name="Box" Width="16" Height="16" Background="#040014"
+                            <Border x:Name="Box" Width="16" Height="16" Background="{DynamicResource HudWindowBackgroundBrush}"
                                     BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center">
                                 <Rectangle x:Name="CheckMark" Width="8" Height="8" Fill="#0fff55" Visibility="Collapsed" />
                             </Border>
@@ -86,7 +86,7 @@
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="Border" Background="#040014" BorderBrush="#4280f1" BorderThickness="1">
+                                        <Border x:Name="Border" Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#4280f1" BorderThickness="1">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
@@ -120,7 +120,7 @@
                             <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
                                    AllowsTransparency="True" Focusable="False" PopupAnimation="None">
                                 <Grid MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                                    <Border Background="#040014" BorderBrush="#fe092b" BorderThickness="1">
+                                    <Border Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#fe092b" BorderThickness="1">
                                         <Grid>
                                             <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
                                             <ScrollViewer SnapsToDevicePixels="True">
@@ -145,7 +145,7 @@
                                 <RowDefinition Height="20" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Border Grid.Row="0" Height="6" Background="#040014" BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center" />
+                            <Border Grid.Row="0" Height="6" Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center" />
                             <Track x:Name="PART_Track" Grid.Row="0">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
@@ -169,7 +169,7 @@
                                     <Thumb>
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border x:Name="ThumbBorder" Width="10" Height="18" Background="#040014"
+                                                <Border x:Name="ThumbBorder" Width="10" Height="18" Background="{DynamicResource HudWindowBackgroundBrush}"
                                                         BorderBrush="#0fff55" BorderThickness="1.5">
                                                     <Rectangle x:Name="ThumbCore" Width="2" Height="10" Fill="#0fff55" />
                                                 </Border>
@@ -302,7 +302,7 @@
                     <Run Text="CAPRI//CONFIG_LINK" Foreground="#f0f1f5" FontWeight="Bold" />
                     <Run x:Name="VersionRun" Text="" Foreground="#4280f1" FontSize="11" FontWeight="Normal" />
                 </TextBlock>
-                <Button Content="[X]" Width="32" Height="24" Background="#040014" Foreground="#fe092b"
+                <Button Content="[X]" Width="32" Height="24" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
                         BorderBrush="#fe092b" BorderThickness="1" Cursor="Hand" Click="CloseButton_Click"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
             </DockPanel>
@@ -538,7 +538,7 @@
                                               Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                               Checked="AutoUpdateCheckBox_Changed" Unchecked="AutoUpdateCheckBox_Changed" />
                                     <Button x:Name="CheckUpdatesBtn" Content="[ПРОВЕРИТЬ]" DockPanel.Dock="Right"
-                                            Padding="10,4" Background="#040014" Foreground="#4280f1"
+                                            Padding="10,4" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
                                             BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
                                             Cursor="Hand" Click="CheckUpdatesButton_Click" />
                                 </DockPanel>
@@ -565,7 +565,7 @@
                                 </StackPanel>
                                 <Button x:Name="EnableTaskMgrBtn" Content="[ВКЛЮЧИТЬ]" DockPanel.Dock="Right"
                                         VerticalAlignment="Center" Padding="10,4"
-                                        Background="#040014" Foreground="#4280f1"
+                                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
                                         BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
                                         Cursor="Hand" Click="EnableTaskMgrButton_Click" />
                             </DockPanel>
@@ -578,7 +578,7 @@
                                     <TextBlock Text="Текстовый ввод команд" Foreground="#f0f1f5"
                                                FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
                                     <Button x:Name="OpenTerminalBtn" Content="[ОТКРЫТЬ ТЕРМИНАЛ]" DockPanel.Dock="Right"
-                                            Padding="10,4" Background="#040014" Foreground="#4280f1"
+                                            Padding="10,4" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
                                             BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
                                             Cursor="Hand" Click="OpenTerminalButton_Click" />
                                 </DockPanel>
@@ -586,7 +586,7 @@
                                     <TextBlock Text="Доска задач проекта" Foreground="#f0f1f5"
                                                FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
                                     <Button x:Name="OpenTrelloBtn" Content="[ОТКРЫТЬ TRELLO]" DockPanel.Dock="Right"
-                                            Padding="10,4" Background="#040014" Foreground="#4280f1"
+                                            Padding="10,4" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
                                             BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
                                             Cursor="Hand" Click="OpenTrelloButton_Click" />
                                 </DockPanel>
@@ -604,11 +604,11 @@
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Content="[SYNC] Готово" Height="32" Background="#040014" Foreground="#0fff55"
+                <Button Grid.Column="0" Content="[SYNC] Готово" Height="32" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55"
                         BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="CloseButton_Click" />
-                <Button x:Name="HelpButton" Grid.Column="2" Content="[HELP] Справка" Height="32" Background="#040014" Foreground="#4280f1"
+                <Button x:Name="HelpButton" Grid.Column="2" Content="[HELP] Справка" Height="32" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
                         BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="HelpButton_Click" />
-                <Button x:Name="ExitButton" Grid.Column="4" Content="[EXIT] Выход" Height="32" Background="#040014" Foreground="#fe092b"
+                <Button x:Name="ExitButton" Grid.Column="4" Content="[EXIT] Выход" Height="32" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
                         BorderBrush="#fe092b" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="ExitAppButton_Click" />
             </Grid>
         </Grid>

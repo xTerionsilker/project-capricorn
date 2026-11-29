@@ -72,7 +72,7 @@
                     <Run Text="CAPRI//COMMAND_REFERENCE" Foreground="#f0f1f5" FontWeight="Bold" />
                 </TextBlock>
                 <Button Content="[X]" Width="32" Height="24"
-                        Background="#040014" Foreground="#fe092b" BorderBrush="#fe092b"
+                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b" BorderBrush="#fe092b"
                         BorderThickness="1" Cursor="Hand" Click="CloseButton_Click"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
             </DockPanel>
@@ -148,7 +148,7 @@
                                     <ItemsControl ItemsSource="{Binding Commands}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border BorderBrush="#1c3566" BorderThickness="1" Background="#080220"
+                                                <Border BorderBrush="#1c3566" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}"
                                                         Padding="10,8" Margin="0,0,0,6">
                                                     <StackPanel>
                                                         <DockPanel LastChildFill="True" Margin="0,0,0,3">
@@ -171,7 +171,7 @@
                                                             </ItemsControl.ItemsPanel>
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate>
-                                                                    <Border Background="#0d1b36" BorderBrush="#284d91"
+                                                                    <Border Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#284d91"
                                                                             BorderThickness="1" Padding="6,2" Margin="0,0,5,4">
                                                                         <TextBlock Text="{Binding}" Foreground="#8bb4ff"
                                                                                    FontSize="10.5" />
@@ -199,7 +199,7 @@
                         </Grid.RowDefinitions>
                         <DockPanel Grid.Row="0" x:Name="VersionsStatusPanel" Margin="0,0,0,8" Visibility="Collapsed">
                             <Button x:Name="RetryVersionsButton" Content="[ПОВТОРИТЬ]" Height="24" Padding="10,0"
-                                    Background="#040014" Foreground="#0fff55" BorderBrush="#0fff55"
+                                    Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55" BorderBrush="#0fff55"
                                     BorderThickness="1" FontWeight="Bold" FontSize="11" Cursor="Hand"
                                     DockPanel.Dock="Right" Visibility="Collapsed" Click="RetryVersionsButton_Click" />
                             <TextBlock x:Name="VersionsStatusText" Foreground="#4280f1" FontSize="12"
@@ -248,7 +248,7 @@
             </TabControl>
 
             <Button Grid.Row="3" Content="[ESC] Закрыть" Height="30" Width="160" HorizontalAlignment="Right"
-                    Margin="0,10,0,0" Background="#040014" Foreground="#0fff55"
+                    Margin="0,10,0,0" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55"
                     BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold"
                     Cursor="Hand" Click="CloseButton_Click" />
         </Grid>
