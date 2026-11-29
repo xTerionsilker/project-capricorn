@@ -146,6 +146,7 @@ public partial class MainWindow : Window
 
         _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
         _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
+        App.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
 
         _musicIslandWindow = new MusicIslandWindow(_spotifyService, _soundService);
         _mediaPollTimer.Interval = TimeSpan.FromSeconds(1);
@@ -555,7 +556,11 @@ public partial class MainWindow : Window
             OnMusicIslandChanged,
             _settings.BatteryIslandEnabled,
             _settings.BatteryLowThresholdPercent,
-            OnBatteryIslandChanged);
+            OnBatteryIslandChanged,
+            _settings.IslandsTransparent,
+            OnIslandsTransparentChanged,
+            _settings.WindowsTransparent,
+            OnWindowsTransparentChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -952,6 +957,20 @@ public partial class MainWindow : Window
             _batteryIslandWindow?.HideIsland();
         }
         UpdateBatteryPollingState();
+    }
+
+    private void OnIslandsTransparentChanged(bool transparent)
+    {
+        _settings.IslandsTransparent = transparent;
+        _settingsService.Save(_settings);
+        App.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
+    }
+
+    private void OnWindowsTransparentChanged(bool transparent)
+    {
+        _settings.WindowsTransparent = transparent;
+        _settingsService.Save(_settings);
+        App.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
     }
 
     private void UpdateBatteryPollingState()

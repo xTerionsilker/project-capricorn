@@ -28,7 +28,7 @@
           UseLayoutRounding="True"
           SizeChanged="IslandContainer_SizeChanged">
         <Canvas IsHitTestVisible="False">
-            <Path x:Name="IslandFrame" Fill="#040014" Stroke="#4280f1" StrokeThickness="1" />
+            <Path x:Name="IslandFrame" Fill="{DynamicResource IslandBackgroundBrush}" Stroke="#4280f1" StrokeThickness="1" />
         </Canvas>
         <Grid x:Name="IslandContentClip">
             <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />

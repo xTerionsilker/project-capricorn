@@ -16,7 +16,7 @@
     </Window.RenderTransform>
     <Grid>
         <Path Data="M 16,0 L 560,0 L 560,364 L 544,380 L 0,380 L 0,16 Z"
-              Fill="#040014" Stroke="#fe092b" StrokeThickness="1" />
+              Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
         <Path Data="M 16,0 L 560,0 L 560,364 L 544,380 L 0,380 L 0,16 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
         <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" />
@@ -43,7 +43,7 @@
 
             <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,8,0,10" />
 
-            <Border Grid.Row="2" BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="10,8" Margin="0,0,0,10">
+            <Border Grid.Row="2" BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="10,8" Margin="0,0,0,10">
                 <ScrollViewer x:Name="OutputScrollViewer" VerticalScrollBarVisibility="Auto">
                     <TextBlock x:Name="OutputTextBlock" Foreground="#f0f1f5" FontSize="12"
                                TextWrapping="Wrap" LineHeight="18" />

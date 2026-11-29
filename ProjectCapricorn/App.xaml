@@ -4,6 +4,10 @@
              xmlns:local="clr-namespace:ProjectCapricorn"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <SolidColorBrush x:Key="IslandBackgroundBrush" Color="#FF040014" />
+        <SolidColorBrush x:Key="HudWindowBackgroundBrush" Color="#FF040014" />
+        <SolidColorBrush x:Key="HudPanelBackgroundBrush" Color="#FF080220" />
+
         <DrawingBrush x:Key="CrtScanlinesBrush"
                       TileMode="Tile"
                       Viewport="0,0,1,4"

@@ -27,7 +27,7 @@
               UseLayoutRounding="True"
               SizeChanged="BubbleContainer_SizeChanged">
             <Path x:Name="BubbleFrame"
-                  Fill="#040014"
+                  Fill="{DynamicResource HudWindowBackgroundBrush}"
                   Stroke="#fe092b"
                   StrokeThickness="1" />
             <Grid x:Name="BubbleContentClip">

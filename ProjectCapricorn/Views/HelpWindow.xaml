@@ -17,7 +17,7 @@
     </Window.RenderTransform>
     <Grid>
         <Path Data="M 18,0 L 720,0 L 720,502 L 702,520 L 0,520 L 0,18 Z"
-              Fill="#040014" Stroke="#fe092b" StrokeThickness="1" />
+              Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
         <Path Data="M 18,0 L 720,0 L 720,502 L 702,520 L 0,520 L 0,18 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
         <Path Data="M 0,28 L 0,18 L 18,0 L 32,0" Stroke="#0fff55" StrokeThickness="2" />
@@ -48,7 +48,7 @@
                 <ItemsControl x:Name="CategoriesItemsControl">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Margin="0,0,0,8">
+                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Margin="0,0,0,8">
                                 <Expander IsExpanded="False" Expanded="CategoryExpander_Toggled" Collapsed="CategoryExpander_Toggled">
                                     <Expander.Template>
                                         <ControlTemplate TargetType="Expander">

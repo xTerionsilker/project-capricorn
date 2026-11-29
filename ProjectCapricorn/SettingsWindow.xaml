@@ -212,7 +212,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="TabBorder" Background="#080220" BorderBrush="#4280f1" BorderThickness="1,1,1,1"
+                        <Border x:Name="TabBorder" Background="{DynamicResource HudPanelBackgroundBrush}" BorderBrush="#4280f1" BorderThickness="1,1,1,1"
                                 Margin="0,0,12,8" Padding="12,10">
                             <StackPanel Orientation="Horizontal">
                                 <Rectangle x:Name="Indicator" Width="3" Height="14" Fill="#4280f1" Margin="0,0,8,0" />
@@ -282,7 +282,7 @@
     <Grid>
         <!-- Срезанный корпус окна 16:9 (Chamfer) -->
         <Path Data="M 16,0 L 768,0 L 768,416 L 752,432 L 0,432 L 0,16 Z"
-              Fill="#040014" Stroke="#fe092b" StrokeThickness="1" />
+              Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
         <Path Data="M 16,0 L 768,0 L 768,416 L 752,432 L 0,432 L 0,16 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
         <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" />
@@ -319,7 +319,7 @@
                 <!-- Вкладка 1: Капри -->
                 <TabItem Header="[01] КАПРИ" Style="{StaticResource CyberTabItemStyle}">
                     <StackPanel>
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,0,0,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Text="[SCALE_PROTOCOL] Размер" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
@@ -331,7 +331,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Text="[IDLE_PROTOCOL] Таймер ухода" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
@@ -347,8 +347,9 @@
 
                 <!-- Вкладка 2: Экран и эффекты -->
                 <TabItem Header="[02] ЭКРАН" Style="{StaticResource CyberTabItemStyle}">
-                    <StackPanel>
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,0,0,10">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                        <StackPanel>
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
                             <StackPanel>
                                 <TextBlock Text="[DISPLAY_PROTOCOL] Монитор Капри" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
                                 <ComboBox x:Name="MonitorComboBox" Height="28" FontWeight="Bold" FontSize="12"
@@ -361,7 +362,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Text="[GLITCH_PROTOCOL] Глитчи экрана" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
@@ -373,7 +374,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,10,0,0">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,10,0,0">
                             <StackPanel>
                                 <CheckBox x:Name="MusicIslandEnabledCheckBox" Content="[HUD_MUSIC_ISLAND] Музыкальный островок вверху экрана"
                                           Style="{StaticResource CyberCheckBoxStyle}"
@@ -394,12 +395,28 @@
                                 </DockPanel>
                             </StackPanel>
                         </Border>
-                    </StackPanel>
+
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="[TRANSPARENCY_PROTOCOL] Прозрачность" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+                                <CheckBox x:Name="IslandsTransparentCheckBox" Content="Прозрачный фон островков (музыка и заряд)"
+                                          Style="{StaticResource CyberCheckBoxStyle}"
+                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                          Checked="IslandsTransparentCheckBox_Changed" Unchecked="IslandsTransparentCheckBox_Changed"
+                                          Margin="0,0,0,8" />
+                                <CheckBox x:Name="WindowsTransparentCheckBox" Content="Прозрачный фон всех остальных окон"
+                                          Style="{StaticResource CyberCheckBoxStyle}"
+                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                          Checked="WindowsTransparentCheckBox_Changed" Unchecked="WindowsTransparentCheckBox_Changed" />
+                            </StackPanel>
+                        </Border>
+                        </StackPanel>
+                    </ScrollViewer>
                 </TabItem>
                 <!-- Вкладка 3: Голос и звук -->
                 <TabItem Header="[03] ГОЛОС И ЗВУК" Style="{StaticResource CyberTabItemStyle}">
                     <StackPanel>
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,0,0,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
                             <StackPanel>
                                 <TextBlock Text="[VOICE_PROTOCOL] Распознавание речи" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
                                 <ComboBox x:Name="SpeechEngineComboBox" Height="28" FontWeight="Bold" FontSize="12"
@@ -412,7 +429,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,6">
                                     <CheckBox x:Name="SoundEnabledCheckBox" Content="[AUDIO_PROTOCOL] Звуки 16-bit"
@@ -432,7 +449,7 @@
                 <!-- Вкладка 4: Система и обновления -->
                 <TabItem Header="[04] СИСТЕМА" Style="{StaticResource CyberTabItemStyle}">
                     <StackPanel>
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,0,0,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
                             <StackPanel>
                                 <DockPanel LastChildFill="False">
                                     <CheckBox x:Name="AutoUpdateCheckBox" Content="[OTA_PROTOCOL] Автопроверка обновлений"
@@ -449,14 +466,14 @@
                             </StackPanel>
                         </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,0,0,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
                             <CheckBox x:Name="AutoStartCheckBox" Content="[STARTUP_PROTOCOL] Автозагрузка Windows"
                                       Style="{StaticResource CyberCheckBoxStyle}"
                                       Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                       Checked="AutoStartCheckBox_Changed" Unchecked="AutoStartCheckBox_Changed" />
                         </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,0,0,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
                             <DockPanel LastChildFill="False">
                                 <TextBlock Text="[TERMINAL_PROTOCOL] Текстовый ввод команд" Foreground="#0fff55"
                                            FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
@@ -467,7 +484,7 @@
                             </DockPanel>
                         </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
                             <DockPanel LastChildFill="False">
                                 <TextBlock Text="[TRELLO_PROTOCOL] Доска задач проекта" Foreground="#0fff55"
                                            FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
@@ -483,14 +500,14 @@
                 <!-- Вкладка 5: Discord Rich Presence -->
                 <TabItem Header="[05] DISCORD" Style="{StaticResource CyberTabItemStyle}">
                     <StackPanel>
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10" Margin="0,0,0,10">
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
                             <CheckBox x:Name="DiscordRpcCheckBox" Content="[DISCORD_PROTOCOL] Включить Discord Rich Presence"
                                       Style="{StaticResource CyberCheckBoxStyle}"
                                       Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                       Checked="DiscordRpcCheckBox_Changed" Unchecked="DiscordRpcCheckBox_Changed" />
                         </Border>
 
-                        <Border x:Name="DiscordElementsPanel" BorderBrush="#4280f1" BorderThickness="1" Background="#080220" Padding="14,10">
+                        <Border x:Name="DiscordElementsPanel" BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
                             <StackPanel>
                                 <TextBlock Text="[PRESENCE_ELEMENTS] Отображаемые элементы" Foreground="#0fff55"
                                            FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />

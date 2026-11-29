@@ -28,7 +28,7 @@
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Width" Value="26" />
             <Setter Property="Height" Value="24" />
-            <Setter Property="Background" Value="#040014" />
+            <Setter Property="Background" Value="{DynamicResource IslandBackgroundBrush}" />
             <Setter Property="Foreground" Value="#f0f1f5" />
             <Setter Property="BorderBrush" Value="#4280f1" />
             <Setter Property="BorderThickness" Value="1" />
@@ -63,7 +63,7 @@
           UseLayoutRounding="True"
           SizeChanged="IslandContainer_SizeChanged">
         <Canvas IsHitTestVisible="False">
-            <Path x:Name="IslandFrame" Fill="#040014" Stroke="#4280f1" StrokeThickness="1" />
+            <Path x:Name="IslandFrame" Fill="{DynamicResource IslandBackgroundBrush}" Stroke="#4280f1" StrokeThickness="1" />
         </Canvas>
         <Grid x:Name="IslandContentClip">
             <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />

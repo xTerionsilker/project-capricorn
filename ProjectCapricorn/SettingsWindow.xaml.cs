@@ -44,6 +44,8 @@ public partial class SettingsWindow : Window
     private readonly Action<bool>? _onEffectsOnSelectedMonitorOnlyChanged;
     private readonly Action<bool>? _onMusicIslandChanged;
     private readonly Action<bool, int>? _onBatteryIslandChanged;
+    private readonly Action<bool>? _onIslandsTransparentChanged;
+    private readonly Action<bool>? _onWindowsTransparentChanged;
     private readonly Func<bool, bool>? _onAutoStartChanged;
     private readonly Action? _onOpenCommandTerminal;
     private readonly Action? _onExitApp;
@@ -92,7 +94,11 @@ public partial class SettingsWindow : Window
         Action<bool>? onMusicIslandChanged = null,
         bool currentBatteryIslandEnabled = true,
         int currentBatteryLowThreshold = 20,
-        Action<bool, int>? onBatteryIslandChanged = null)
+        Action<bool, int>? onBatteryIslandChanged = null,
+        bool currentIslandsTransparent = false,
+        Action<bool>? onIslandsTransparentChanged = null,
+        bool currentWindowsTransparent = false,
+        Action<bool>? onWindowsTransparentChanged = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -110,6 +116,8 @@ public partial class SettingsWindow : Window
         _onEffectsOnSelectedMonitorOnlyChanged = onEffectsOnSelectedMonitorOnlyChanged;
         _onMusicIslandChanged = onMusicIslandChanged;
         _onBatteryIslandChanged = onBatteryIslandChanged;
+        _onIslandsTransparentChanged = onIslandsTransparentChanged;
+        _onWindowsTransparentChanged = onWindowsTransparentChanged;
         _onAutoStartChanged = onAutoStartChanged;
         _onOpenCommandTerminal = onOpenCommandTerminal;
         _onExitApp = onExitApp;
@@ -159,6 +167,8 @@ public partial class SettingsWindow : Window
         int thresholdIndex = Array.IndexOf(AllowedBatteryThresholds, currentBatteryLowThreshold);
         BatteryThresholdComboBox.SelectedIndex = thresholdIndex >= 0 ? thresholdIndex : 2;
         BatteryThresholdComboBox.IsEnabled = currentBatteryIslandEnabled;
+        IslandsTransparentCheckBox.IsChecked = currentIslandsTransparent;
+        WindowsTransparentCheckBox.IsChecked = currentWindowsTransparent;
         InitializeMicrophoneAndMonitorSelectors(currentMicrophone, currentMonitor);
 
         _lastScaleIndex = scaleIndex;
@@ -419,6 +429,20 @@ public partial class SettingsWindow : Window
     {
         int idx = BatteryThresholdComboBox.SelectedIndex;
         return idx >= 0 && idx < AllowedBatteryThresholds.Length ? AllowedBatteryThresholds[idx] : 20;
+    }
+
+    private void IslandsTransparentCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onIslandsTransparentChanged?.Invoke(IslandsTransparentCheckBox.IsChecked == true);
+    }
+
+    private void WindowsTransparentCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onWindowsTransparentChanged?.Invoke(WindowsTransparentCheckBox.IsChecked == true);
     }
 
     private void SettingsTabControl_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)

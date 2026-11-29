@@ -203,4 +203,12 @@ public class SettingsTests
             TimeSpan.FromSeconds(durSec));
         Assert.Equal(expected, actual, 3);
     }
+
+    [Fact]
+    public void AppSettings_DefaultTransparencyFlags_AreFalse()
+    {
+        var settings = new AppSettings();
+        Assert.False(settings.IslandsTransparent);
+        Assert.False(settings.WindowsTransparent);
+    }
 }
