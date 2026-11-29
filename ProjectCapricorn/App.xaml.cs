@@ -40,7 +40,7 @@ public partial class App : Application
 
         if (string.IsNullOrWhiteSpace(raw))
         {
-            return "0.9.0-alpha";
+            return "1.0.0-devbuild";
         }
 
         int plusIndex = raw.IndexOf('+');
