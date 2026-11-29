@@ -39,6 +39,7 @@ project-capricorn/
 │       ├── CommandDispatcherTests.cs
 │       ├── DeviceBatteryServiceTests.cs
 │       ├── DragThrowPhysicsTests.cs
+│       ├── MarkdownFlowDocumentRendererTests.cs
 │       ├── RegistryAuditServiceTests.cs
 │       ├── SettingsTests.cs
 │       ├── SoundServiceTests.cs
@@ -89,6 +90,7 @@ project-capricorn/
     │   ├── SherpaSpeechRecognitionService.cs # Распознавание речи через Sherpa-ONNX
     │   ├── TrayIconService.cs                # Интеграция с системным треем (Shell_NotifyIcon)
     │   ├── UpdateService.cs                  # Проверка релизов GitHub, загрузка и перезапуск
+    │   ├── MarkdownFlowDocumentRenderer.cs   # Рендеринг Markdown-описаний релизов в WPF FlowDocument
     │   ├── WindowAnimationHelper.cs          # Единые глитч-анимации открытия/закрытия окон WPF
     │   └── WindowClickThroughHelper.cs       # Включение click-through (WS_EX_TRANSPARENT) и hover-трекинг курсора
     ├── Resources/           # Системные ресурсы (app.ico)
@@ -150,7 +152,7 @@ project-capricorn/
   Служба управления автозапуском приложения через Планировщик заданий Windows (`schtasks.exe` с `HighestAvailable`, `LogonTrigger` и автоматической миграцией устаревшей записи из реестра `HKCU\...\Run`).
 
 - **`Views/UpdateDialogWindow.xaml` / `Views/UpdateDialogWindow.xaml.cs`**  
-  HUD-окно подтверждения обновления: отображает текущую и новую версию, changelog релиза, размер архива, прогресс загрузки и кнопки `[ОБНОВИТЬ]`, `[ПОЗЖЕ]`, `[ПРОПУСТИТЬ]`.
+  HUD-окно подтверждения обновления: отображает текущую и новую версию, changelog релиза с рендерингом Markdown (`MarkdownFlowDocumentRenderer` -> `FlowDocumentScrollViewer`), размер архива, прогресс загрузки и кнопки `[ОБНОВИТЬ]`, `[ПОЗЖЕ]`, `[ПРОПУСТИТЬ]`.
 
 - **`Services/UpdateService.cs`**  
   Служба OTA-обновлений через GitHub Releases API:

@@ -53,9 +53,11 @@
             </Border>
 
             <Border Grid.Row="3" BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="10,8" Margin="0,0,0,8">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <TextBlock x:Name="ReleaseNotesText" Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" />
-                </ScrollViewer>
+                <FlowDocumentScrollViewer x:Name="ReleaseNotesViewer"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          IsToolBarVisible="False"
+                                          Background="Transparent" />
             </Border>
 
             <StackPanel x:Name="ProgressPanel" Grid.Row="4" Visibility="Collapsed" Margin="0,0,0,8">

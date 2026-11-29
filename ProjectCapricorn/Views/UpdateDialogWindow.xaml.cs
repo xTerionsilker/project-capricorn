@@ -34,9 +34,7 @@ public partial class UpdateDialogWindow : Window
         VersionSummaryText.Text = $"[{App.AppVersion}]  ->  [{updateInfo.TagName}]";
         double sizeMb = updateInfo.FileSizeBytes > 0 ? updateInfo.FileSizeBytes / (1024.0 * 1024.0) : 0;
         SizeText.Text = sizeMb > 0 ? $"Пакет: {updateInfo.AssetName} ({sizeMb:F1} МБ)" : $"Пакет: {updateInfo.AssetName}";
-        ReleaseNotesText.Text = string.IsNullOrWhiteSpace(updateInfo.ReleaseNotes)
-            ? "Описание изменений не указано."
-            : updateInfo.ReleaseNotes;
+        ReleaseNotesViewer.Document = MarkdownFlowDocumentRenderer.Render(updateInfo.ReleaseNotes);
 
         WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
     }
