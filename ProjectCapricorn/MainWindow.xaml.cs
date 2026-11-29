@@ -170,7 +170,6 @@ public partial class MainWindow : Window
 
         PlayStartupMaterializeAnimation();
 
-        _ = Task.Run(() => _autoStartService.MigrateLegacyRegistryIfNeeded());
         StartSpeechRecognition(_settings.SpeechEngine);
         _ = CheckForUpdatesOnStartupAsync();
     }

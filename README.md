@@ -5,7 +5,7 @@
 
   <p>
     <img src="https://img.shields.io/badge/Version-0.7.0--alpha-0fff55?style=flat-square&labelColor=040014" alt="Version 0.7.0-alpha" />
-    <img src="https://img.shields.io/badge/OS-Windows%2010%2F11%20x64-040014?style=flat-square&labelColor=fe092b&color=040014" alt="Windows 10/11 x64" />
+    <img src="https://img.shields.io/badge/OS-Windows%2011%20x64-040014?style=flat-square&labelColor=fe092b&color=040014" alt="Windows 11 x64" />
     <img src="https://img.shields.io/badge/.NET-11.0--windows-4280f1?style=flat-square" alt=".NET 11" />
     <img src="https://img.shields.io/badge/UI-WPF-4280f1?style=flat-square" alt="WPF" />
     <img src="https://img.shields.io/badge/C%23-13%2B-0fff55?style=flat-square&labelColor=040014" alt="C# 13+" />

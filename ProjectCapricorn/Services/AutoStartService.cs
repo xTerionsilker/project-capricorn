@@ -5,7 +5,6 @@ using System.Security;
 using System.Security.Principal;
 using System.Text;
 using System.Xml.Linq;
-using Microsoft.Win32;
 
 namespace ProjectCapricorn.Services;
 
@@ -16,13 +15,9 @@ public delegate TaskCommandResult TaskCommandRunner(string arguments);
 public class AutoStartService
 {
     public const string DefaultTaskName = "ProjectCapricorn";
-    public const string DefaultRegistryRunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    public const string DefaultAppValueName = "ProjectCapricorn";
     private const string TaskXmlNamespace = "http://schemas.microsoft.com/windows/2004/02/mit/task";
 
     private readonly string _taskName;
-    private readonly string _legacyRegistryKeyPath;
-    private readonly string _legacyRegistryValueName;
     private readonly Func<string?> _executablePathProvider;
     private readonly Func<string, bool> _fileExists;
     private readonly TaskCommandRunner _commandRunner;
@@ -30,16 +25,12 @@ public class AutoStartService
 
     public AutoStartService(
         string taskName = DefaultTaskName,
-        string legacyRegistryKeyPath = DefaultRegistryRunKeyPath,
-        string legacyRegistryValueName = DefaultAppValueName,
         Func<string?>? executablePathProvider = null,
         Func<string, bool>? fileExists = null,
         TaskCommandRunner? commandRunner = null,
         Func<string>? currentUserProvider = null)
     {
         _taskName = taskName;
-        _legacyRegistryKeyPath = legacyRegistryKeyPath;
-        _legacyRegistryValueName = legacyRegistryValueName;
         _executablePathProvider = executablePathProvider ?? (() => Environment.ProcessPath);
         _fileExists = fileExists ?? File.Exists;
         _commandRunner = commandRunner ?? RunSchtasks;
@@ -70,7 +61,6 @@ public class AutoStartService
                 }
             }
 
-            CleanupLegacyRegistryEntry();
             return true;
         }
 
@@ -99,7 +89,6 @@ public class AutoStartService
                 return false;
             }
 
-            CleanupLegacyRegistryEntry();
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
@@ -112,19 +101,6 @@ public class AutoStartService
             try { if (File.Exists(tempXmlPath)) File.Delete(tempXmlPath); } catch { }
         }
     }
-
-    public bool MigrateLegacyRegistryIfNeeded()
-    {
-        if (!IsLegacyRegistryEnabledForCurrentPath()) return false;
-        if (QueryTaskXml() != null)
-        {
-            CleanupLegacyRegistryEntry();
-            return false;
-        }
-
-        return TrySetEnabled(true, out _);
-    }
-
 
     public static string BuildTaskXml(string executablePath, string userId)
     {
@@ -213,40 +189,6 @@ public class AutoStartService
             return null;
         }
         return result.StandardOutput;
-    }
-
-    private bool IsLegacyRegistryEnabledForCurrentPath()
-    {
-        try
-        {
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(_legacyRegistryKeyPath, writable: false);
-            if (key?.GetValue(_legacyRegistryValueName) is not string rawValue || string.IsNullOrWhiteSpace(rawValue))
-            {
-                return false;
-            }
-
-            string? expectedPath = _executablePathProvider();
-            if (string.IsNullOrWhiteSpace(expectedPath)) return false;
-
-            return string.Equals(ExtractExecutablePath(rawValue), expectedPath, StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or IOException)
-        {
-            return false;
-        }
-    }
-
-    private void CleanupLegacyRegistryEntry()
-    {
-        try
-        {
-            using RegistryKey? runKey = Registry.CurrentUser.OpenSubKey(_legacyRegistryKeyPath, writable: true);
-            runKey?.DeleteValue(_legacyRegistryValueName, throwOnMissingValue: false);
-        }
-        catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or IOException)
-        {
-            // Игнорируем, если доступ к устаревшей ветке реестра ограничен
-        }
     }
 
     private static string ExtractExecutablePath(string rawValue)

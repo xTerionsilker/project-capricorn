@@ -6,7 +6,7 @@
 
 ## 1. Общие сведения и технологический стек
 
-- **Платформа:** .NET 11 Windows (`net11.0-windows10.0.19041.0`, `win-x64`)
+- **Платформа:** .NET 11 Windows (`net11.0-windows10.0.22000.0`, `win-x64`)
 - **UI Framework:** WPF (Windows Presentation Foundation)
 - **Язык разработки:** C# 13+
 - **Особые требования:** Обязательный запуск от имени администратора (`requireAdministrator` в UAC-манифесте)
@@ -104,7 +104,7 @@ project-capricorn/
 
 - **`ProjectCapricorn.csproj`**  
   Основной файл проекта .NET:
-  - Нацелен на `net11.0-windows10.0.19041.0` (`win-x64`) с включенным `<UseWPF>true</UseWPF>` и версией сборки `<Version>`.
+  - Нацелен на `net11.0-windows10.0.22000.0` (`win-x64`) с включенным `<UseWPF>true</UseWPF>` и версией сборки `<Version>`.
   - Регистрирует манифест с правами администратора и иконку приложения.
   - Подключает NuGet-пакеты `NAudio`, `Vosk`, `Whisper.net`, `Whisper.net.Runtime`, `org.k2fsa.sherpa.onnx` и `DiscordRichPresence`.
 
@@ -149,7 +149,7 @@ project-capricorn/
   HUD-окно подробной справки (открывается кнопкой `[HELP] Справка` в `SettingsWindow`): отображает все команды, псевдонимы и описания в сворачиваемых по умолчанию категориях.
 
 - **`Services/AutoStartService.cs`**  
-  Служба управления автозапуском приложения через Планировщик заданий Windows (`schtasks.exe` с `HighestAvailable`, `LogonTrigger` и автоматической миграцией устаревшей записи из реестра `HKCU\...\Run`).
+  Служба управления автозапуском приложения через Планировщик заданий Windows (`schtasks.exe` с `HighestAvailable` и `LogonTrigger`).
 
 - **`Views/UpdateDialogWindow.xaml` / `Views/UpdateDialogWindow.xaml.cs`**  
   HUD-окно подтверждения обновления: отображает текущую и новую версию, changelog релиза с рендерингом Markdown (`MarkdownFlowDocumentRenderer` -> `FlowDocumentScrollViewer`), размер архива, прогресс загрузки и кнопки `[ОБНОВИТЬ]`, `[ПОЗЖЕ]`, `[ПРОПУСТИТЬ]`.

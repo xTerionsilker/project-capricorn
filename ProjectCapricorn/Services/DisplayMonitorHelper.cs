@@ -26,17 +26,10 @@ public static class DisplayMonitorHelper
             if (!GetMonitorInfo(hMonitor, ref info)) return true;
 
             uint dpiX = 96, dpiY = 96;
-            try
+            if (GetDpiForMonitor(hMonitor, MdtEffectiveDpi, out uint dx, out uint dy) == 0 && dx > 0 && dy > 0)
             {
-                if (GetDpiForMonitor(hMonitor, MdtEffectiveDpi, out uint dx, out uint dy) == 0 && dx > 0 && dy > 0)
-                {
-                    dpiX = dx;
-                    dpiY = dy;
-                }
-            }
-            catch
-            {
-                // Fallback 96 DPI на старых версиях Windows
+                dpiX = dx;
+                dpiY = dy;
             }
 
             rawMonitors.Add((info, dpiX, dpiY));

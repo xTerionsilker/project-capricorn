@@ -1,16 +1,13 @@
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
-using Microsoft.Win32;
 using ProjectCapricorn.Services;
 using Xunit;
 
 namespace ProjectCapricorn.Tests;
 
-public class AutoStartServiceTests : IDisposable
+public class AutoStartServiceTests
 {
-    private readonly string _testKeyPath = $@"Software\ProjectCapricornTests\{Guid.NewGuid():N}";
-
     [Fact]
     public void BuildTaskXml_IncludesHighestRunLevelNoBatteryKillAndNoTimeout()
     {
@@ -36,25 +33,16 @@ public class AutoStartServiceTests : IDisposable
     }
 
     [Fact]
-    public void TrySetEnabled_EnableAndDisable_ManagesTaskAndCleansLegacyRegistry()
+    public void TrySetEnabled_EnableAndDisable_ManagesTask()
     {
         const string fakeExe = @"C:\Apps\ProjectCapricorn.exe";
         string? storedXml = null;
-        using (var key = Registry.CurrentUser.CreateSubKey(_testKeyPath, writable: true))
-        {
-            key.SetValue("TestCapri", $"\"{fakeExe}\"");
-        }
 
         var service = CreateMockService(fakeExe, () => storedXml, xml => storedXml = xml);
 
         Assert.False(service.IsEnabled());
         Assert.True(service.TrySetEnabled(true, out string? enableError), enableError);
         Assert.True(service.IsEnabled());
-
-        using (var key = Registry.CurrentUser.OpenSubKey(_testKeyPath, writable: false))
-        {
-            Assert.Null(key?.GetValue("TestCapri"));
-        }
 
         Assert.True(service.TrySetEnabled(false, out string? disableError), disableError);
         Assert.False(service.IsEnabled());
@@ -70,8 +58,6 @@ public class AutoStartServiceTests : IDisposable
 
         var missingFileService = new AutoStartService(
             taskName: "TestCapri",
-            legacyRegistryKeyPath: _testKeyPath,
-            legacyRegistryValueName: "TestCapri",
             executablePathProvider: () => @"C:\Missing\ProjectCapricorn.exe",
             fileExists: _ => false,
             commandRunner: _ => new TaskCommandResult(0, string.Empty, string.Empty),
@@ -81,32 +67,10 @@ public class AutoStartServiceTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(missingErr));
     }
 
-    [Fact]
-    public void MigrateLegacyRegistryIfNeeded_MigratesAndRemovesRegistryValue()
-    {
-        const string fakeExe = @"C:\Apps\ProjectCapricorn.exe";
-        string? storedXml = null;
-        using (var key = Registry.CurrentUser.CreateSubKey(_testKeyPath, writable: true))
-        {
-            key.SetValue("TestCapri", $"\"{fakeExe}\"");
-        }
-
-        var service = CreateMockService(fakeExe, () => storedXml, xml => storedXml = xml);
-
-        Assert.True(service.MigrateLegacyRegistryIfNeeded());
-        Assert.True(service.IsEnabled());
-        Assert.False(service.MigrateLegacyRegistryIfNeeded());
-
-        using var checkKey = Registry.CurrentUser.OpenSubKey(_testKeyPath, writable: false);
-        Assert.Null(checkKey?.GetValue("TestCapri"));
-    }
-
     private AutoStartService CreateMockService(string? exePath, Func<string?> getXml, Action<string?> setXml)
     {
         return new AutoStartService(
             taskName: "TestCapri",
-            legacyRegistryKeyPath: _testKeyPath,
-            legacyRegistryValueName: "TestCapri",
             executablePathProvider: () => exePath,
             fileExists: _ => exePath != null,
             commandRunner: args =>
@@ -132,10 +96,5 @@ public class AutoStartServiceTests : IDisposable
                 return new TaskCommandResult(1, string.Empty, "Unknown command");
             },
             currentUserProvider: () => @"PC\User");
-    }
-
-    public void Dispose()
-    {
-        Registry.CurrentUser.DeleteSubKeyTree(_testKeyPath, throwOnMissingSubKey: false);
     }
 }
