@@ -20,6 +20,10 @@
 
 ```text
 project-capricorn/
+├── .agents/                 # Локальные навыки (skills) для агентов Antigravity
+│   └── skills/
+│       ├── release-capricorn/SKILL.md    # Сборка, черновик релиза GitHub (gh) и push
+│       └── trello-release-sync/SKILL.md  # Перенос и форматирование карточек релиза в Trello
 ├── ProjectCapricorn.slnx    # Решение .NET (XML Solution)
 ├── README.md                # Описание проекта и инструкция по запуску
 ├── AGENTS.md                # Правила работы и визуальный стиль
