@@ -17,6 +17,7 @@ public partial class CommandTerminalWindow : Window
 
         AppendLine("[CAPRI//TERMINAL_READY]");
         AppendLine("Введите команду без микрофона. Введите 'help' для справки или 'clear' для очистки.");
+        WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
         Loaded += (_, _) => CommandInputBox.Focus();
     }
 

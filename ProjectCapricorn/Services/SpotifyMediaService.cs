@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using Windows.Media.Control;
 
@@ -9,11 +10,14 @@ public sealed record SpotifyTrackInfo(
     string Title,
     bool IsPlaying,
     TimeSpan Position,
-    TimeSpan Duration);
+    TimeSpan Duration,
+    byte[]? ThumbnailBytes = null);
 
 public class SpotifyMediaService
 {
     private GlobalSystemMediaTransportControlsSessionManager? _sessionManager;
+    private string? _cachedThumbnailKey;
+    private byte[]? _cachedThumbnailBytes;
     private const int WmAppCommand = 0x0319;
     private const int AppCommandMediaNextTrack = 11;
     private const int AppCommandMediaPreviousTrack = 12;
@@ -141,7 +145,8 @@ public class SpotifyMediaService
                         if (position > duration) position = duration;
                     }
 
-                    return new SpotifyTrackInfo(artist, title, isPlaying, position, duration);
+                    byte[]? thumbnail = await GetThumbnailBytesAsync(media!, artist, title);
+                    return new SpotifyTrackInfo(artist, title, isPlaying, position, duration, thumbnail);
                 }
             }
         }
@@ -151,6 +156,39 @@ public class SpotifyMediaService
         }
 
         return GetTrackFromWindowTitle();
+    }
+
+    private async Task<byte[]?> GetThumbnailBytesAsync(
+        GlobalSystemMediaTransportControlsSessionMediaProperties media,
+        string artist,
+        string title)
+    {
+        string key = $"{artist}|{title}";
+        if (string.Equals(_cachedThumbnailKey, key, StringComparison.Ordinal))
+        {
+            return _cachedThumbnailBytes;
+        }
+
+        byte[]? bytes = null;
+        if (media.Thumbnail != null)
+        {
+            try
+            {
+                using var stream = await media.Thumbnail.OpenReadAsync();
+                using var netStream = stream.AsStreamForRead();
+                using var ms = new MemoryStream();
+                await netStream.CopyToAsync(ms);
+                bytes = ms.Length > 0 ? ms.ToArray() : null;
+            }
+            catch
+            {
+                bytes = null;
+            }
+        }
+
+        _cachedThumbnailKey = key;
+        _cachedThumbnailBytes = bytes;
+        return bytes;
     }
 
     private SpotifyTrackInfo? GetTrackFromWindowTitle()

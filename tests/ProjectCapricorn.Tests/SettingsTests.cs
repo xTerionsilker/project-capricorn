@@ -172,4 +172,35 @@ public class SettingsTests
         Assert.Null(minimal.Buttons);
         Assert.Null(minimal.Timestamps);
     }
+
+    [Fact]
+    public void AppSettings_DefaultMusicIslandEnabled_IsTrue()
+    {
+        var settings = new AppSettings();
+        Assert.True(settings.MusicIslandEnabled);
+    }
+
+    [Theory]
+    [InlineData(0, 0, "00:00")]
+    [InlineData(-5, 0, "00:00")]
+    [InlineData(65, 0, "01:05")]
+    [InlineData(3661, 0, "01:01:01")]
+    public void MusicIsland_FormatDuration_FormatsCorrectly(int seconds, int _, string expected)
+    {
+        string actual = ProjectCapricorn.Views.MusicIslandWindow.FormatDuration(TimeSpan.FromSeconds(seconds));
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0.0)]
+    [InlineData(30, 120, 0.25)]
+    [InlineData(150, 120, 1.0)]
+    [InlineData(-10, 120, 0.0)]
+    public void MusicIsland_CalculateProgressRatio_ClampsCorrectly(int posSec, int durSec, double expected)
+    {
+        double actual = ProjectCapricorn.Views.MusicIslandWindow.CalculateProgressRatio(
+            TimeSpan.FromSeconds(posSec),
+            TimeSpan.FromSeconds(durSec));
+        Assert.Equal(expected, actual, 3);
+    }
 }

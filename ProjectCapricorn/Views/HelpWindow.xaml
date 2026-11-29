@@ -7,7 +7,14 @@
         AllowsTransparency="True" Background="Transparent"
         Topmost="True" FontFamily="Consolas, 'Cascadia Code', monospace"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
-        PreviewKeyDown="Window_PreviewKeyDown">
+        PreviewKeyDown="Window_PreviewKeyDown"
+        RenderTransformOrigin="0.5, 0.5">
+    <Window.RenderTransform>
+        <TransformGroup>
+            <ScaleTransform x:Name="WindowScale" />
+            <TranslateTransform x:Name="WindowTranslate" />
+        </TransformGroup>
+    </Window.RenderTransform>
     <Grid>
         <Path Data="M 18,0 L 720,0 L 720,502 L 702,520 L 0,520 L 0,18 Z"
               Fill="#040014" Stroke="#fe092b" StrokeThickness="1" />

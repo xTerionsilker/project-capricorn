@@ -41,6 +41,7 @@ public partial class SettingsWindow : Window
     private readonly Action<string?>? _onMicrophoneChanged;
     private readonly Action<string?>? _onMonitorChanged;
     private readonly Action<bool>? _onEffectsOnSelectedMonitorOnlyChanged;
+    private readonly Action<bool>? _onMusicIslandChanged;
     private readonly Func<bool, bool>? _onAutoStartChanged;
     private readonly Action? _onOpenCommandTerminal;
     private readonly Action? _onExitApp;
@@ -52,7 +53,7 @@ public partial class SettingsWindow : Window
     private int _lastGlitchIndex;
     private int _lastSoundPercent;
     private bool _isInitialized;
-    private bool _isClosing;
+    private bool _isExiting;
     private Views.HelpWindow? _activeHelpWindow;
 
     public SettingsWindow(
@@ -84,7 +85,9 @@ public partial class SettingsWindow : Window
         Action? onOpenCommandTerminal = null,
         Action? onExitApp = null,
         DiscordPresenceOptions? currentDiscordOptions = null,
-        Action<DiscordPresenceOptions>? onDiscordOptionsChanged = null)
+        Action<DiscordPresenceOptions>? onDiscordOptionsChanged = null,
+        bool currentMusicIslandEnabled = true,
+        Action<bool>? onMusicIslandChanged = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -100,6 +103,7 @@ public partial class SettingsWindow : Window
         _onMicrophoneChanged = onMicrophoneChanged;
         _onMonitorChanged = onMonitorChanged;
         _onEffectsOnSelectedMonitorOnlyChanged = onEffectsOnSelectedMonitorOnlyChanged;
+        _onMusicIslandChanged = onMusicIslandChanged;
         _onAutoStartChanged = onAutoStartChanged;
         _onOpenCommandTerminal = onOpenCommandTerminal;
         _onExitApp = onExitApp;
@@ -143,6 +147,7 @@ public partial class SettingsWindow : Window
         AutoUpdateCheckBox.IsChecked = currentAutoCheckUpdates;
         AutoStartCheckBox.IsChecked = currentAutoStart;
         EffectsSelectedMonitorCheckBox.IsChecked = currentEffectsOnSelectedMonitorOnly;
+        MusicIslandEnabledCheckBox.IsChecked = currentMusicIslandEnabled;
         InitializeMicrophoneAndMonitorSelectors(currentMicrophone, currentMonitor);
 
         _lastScaleIndex = scaleIndex;
@@ -151,77 +156,13 @@ public partial class SettingsWindow : Window
         _lastSoundPercent = volumePercent;
         _isInitialized = true;
 
-        Loaded += (_, _) =>
-        {
-            PlayGlitchOpenAnimation();
-            (SettingsTabControl.SelectedItem as UIElement)?.Focus();
-        };
-    }
-
-    private void PlayGlitchOpenAnimation()
-    {
-        _sound?.Play(SoundEffect.UiOpen);
-        var opAnim = new DoubleAnimationUsingKeyFrames();
-        opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-        opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.9, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(40))));
-        opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(70))));
-        opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(110))));
-        opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.3, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(150))));
-        opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(220))));
-
-        var xAnim = new DoubleAnimationUsingKeyFrames();
-        xAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(-8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(40))));
-        xAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(6, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(80))));
-        xAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(-4, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(130))));
-        xAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(3, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(170))));
-        xAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(220))));
-
-        var yAnim = new DoubleAnimationUsingKeyFrames();
-        yAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.1, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-        yAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(70))));
-        yAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(140))));
-        yAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(220))));
-
-        BeginAnimation(OpacityProperty, opAnim);
-        WindowTranslate.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, xAnim);
-        WindowScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, yAnim);
-    }
-
-    private void PlayGlitchCloseAnimation(Action onComplete)
-    {
-        _sound?.Play(SoundEffect.UiClose);
-        var opAnim = new DoubleAnimationUsingKeyFrames();
-        opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.3, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(40))));
-        opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(80))));
-        opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160))));
-
-        var xAnim = new DoubleAnimationUsingKeyFrames();
-        xAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(7, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(40))));
-        xAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(-5, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(80))));
-        xAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160))));
-
-        var yAnim = new DoubleAnimationUsingKeyFrames();
-        yAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(100))));
-        yAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160))));
-
-        opAnim.Completed += (_, _) => onComplete();
-
-        BeginAnimation(OpacityProperty, opAnim);
-        WindowTranslate.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, xAnim);
-        WindowScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, yAnim);
-    }
-
-    protected override void OnClosing(CancelEventArgs e)
-    {
-        bool isAppShuttingDown = Application.Current?.Dispatcher.HasShutdownStarted == true;
-        if (!_isClosing && !isAppShuttingDown)
-        {
-            e.Cancel = true;
-            _isClosing = true;
-            PlayGlitchCloseAnimation(() => Close());
-            return;
-        }
-        base.OnClosing(e);
+        WindowAnimationHelper.AttachGlitchAnimations(
+            this,
+            WindowTranslate,
+            WindowScale,
+            _sound,
+            canCloseImmediately: () => _isExiting);
+        Loaded += (_, _) => (SettingsTabControl.SelectedItem as UIElement)?.Focus();
     }
 
     private void ScaleSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -438,6 +379,13 @@ public partial class SettingsWindow : Window
         _onEffectsOnSelectedMonitorOnlyChanged?.Invoke(EffectsSelectedMonitorCheckBox.IsChecked == true);
     }
 
+    private void MusicIslandEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onMusicIslandChanged?.Invoke(MusicIslandEnabledCheckBox.IsChecked == true);
+    }
+
     private void SettingsTabControl_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (!_isInitialized || !ReferenceEquals(e.OriginalSource, SettingsTabControl)) return;
@@ -608,7 +556,7 @@ public partial class SettingsWindow : Window
     private void ExitAppButton_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
-        _isClosing = true;
+        _isExiting = true;
         Close();
         if (_onExitApp != null)
         {

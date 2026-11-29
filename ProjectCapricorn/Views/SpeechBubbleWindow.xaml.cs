@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
 
@@ -9,6 +10,7 @@ public partial class SpeechBubbleWindow : Window
 {
     private const double ChamferSize = 10.0;
     private readonly DispatcherTimer _autoHideTimer;
+    private bool _isHiding;
 
     public SpeechBubbleWindow()
     {
@@ -17,7 +19,15 @@ public partial class SpeechBubbleWindow : Window
         _autoHideTimer.Tick += (_, _) =>
         {
             _autoHideTimer.Stop();
-            Hide();
+            _isHiding = true;
+            WindowAnimationHelper.PlayGlitchClose(this, WindowTranslate, WindowScale, sound: null, () =>
+            {
+                if (_isHiding)
+                {
+                    _isHiding = false;
+                    Hide();
+                }
+            });
         };
     }
 
@@ -31,9 +41,11 @@ public partial class SpeechBubbleWindow : Window
         _autoHideTimer.Interval = TimeSpan.FromSeconds(Math.Max(2, displaySeconds));
         _autoHideTimer.Start();
 
-        if (!IsVisible)
+        if (!IsVisible || _isHiding)
         {
-            Show();
+            _isHiding = false;
+            if (!IsVisible) Show();
+            WindowAnimationHelper.PlayGlitchOpen(this, WindowTranslate, WindowScale, sound: null);
         }
     }
 

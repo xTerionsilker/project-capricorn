@@ -20,6 +20,7 @@ public partial class HelpWindow : Window
         InitializeComponent();
         _sound = sound;
         CategoriesItemsControl.ItemsSource = GetCategories();
+        WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
     }
 
     public static IReadOnlyList<HelpCommandCategory> GetCategories() =>

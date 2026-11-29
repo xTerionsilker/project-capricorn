@@ -37,6 +37,7 @@ public class AppSettings
     public string? MicrophoneDeviceName { get; set; }
     public string? SelectedMonitorDeviceName { get; set; }
     public bool EffectsOnSelectedMonitorOnly { get; set; }
+    public bool MusicIslandEnabled { get; set; } = true;
 }
 
 public readonly record struct DiscordPresenceOptions(

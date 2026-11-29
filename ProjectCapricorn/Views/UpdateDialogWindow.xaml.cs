@@ -38,7 +38,7 @@ public partial class UpdateDialogWindow : Window
             ? "Описание изменений не указано."
             : updateInfo.ReleaseNotes;
 
-        _sound?.Play(SoundEffect.UiOpen);
+        WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

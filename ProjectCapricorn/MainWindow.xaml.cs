@@ -41,11 +41,12 @@ public partial class MainWindow : Window
     private readonly DiscordRichPresenceService _discordRpcService = new();
     private readonly UpdateService _updateService = new();
     private UpdateDialogWindow? _activeUpdateDialog;
+    private MusicIslandWindow? _musicIslandWindow;
 
     private readonly DispatcherTimer _idleTimer = new();
     private readonly DispatcherTimer _glitchTimer = new();
-    private readonly DispatcherTimer _discordRpcTimer = new();
-    private bool _isDiscordRpcUpdateInFlight;
+    private readonly DispatcherTimer _mediaPollTimer = new();
+    private bool _isMediaPollInFlight;
     private int _idleSecondsPassed;
     private int _glitchTicks;
     private bool _isDeparted;
@@ -142,14 +143,11 @@ public partial class MainWindow : Window
         _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
         _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
 
-        _discordRpcTimer.Interval = TimeSpan.FromSeconds(2);
-        _discordRpcTimer.Tick += (_, _) => _ = RefreshDiscordPresenceAsync();
+        _musicIslandWindow = new MusicIslandWindow(_spotifyService, _soundService);
+        _mediaPollTimer.Interval = TimeSpan.FromSeconds(1);
+        _mediaPollTimer.Tick += (_, _) => _ = RefreshMediaStateAsync();
         _discordRpcService.SetEnabled(_settings.DiscordRpcEnabled);
-        if (_settings.DiscordRpcEnabled)
-        {
-            _discordRpcTimer.Start();
-            _ = RefreshDiscordPresenceAsync();
-        }
+        UpdateMediaPollingState();
 
         PlayStartupMaterializeAnimation();
 
@@ -543,7 +541,9 @@ public partial class MainWindow : Window
             OpenCommandTerminalWindow,
             ShutdownWithAnimation,
             DiscordPresenceOptions.FromSettings(_settings),
-            OnDiscordOptionsChanged);
+            OnDiscordOptionsChanged,
+            _settings.MusicIslandEnabled,
+            OnMusicIslandChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -709,6 +709,7 @@ public partial class MainWindow : Window
         _activeSettingsWindow?.Close();
         _activeTerminalWindow?.Close();
         _activeUpdateDialog?.Close();
+        _musicIslandWindow?.Close();
         _bubbleService.Close();
 
         if (_isDeparted || Visibility != Visibility.Visible)
@@ -754,9 +755,10 @@ public partial class MainWindow : Window
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
         _activeUpdateDialog?.Close();
+        _musicIslandWindow?.Close();
         _idleTimer.Stop();
         _glitchTimer.Stop();
-        _discordRpcTimer.Stop();
+        _mediaPollTimer.Stop();
         _discordRpcService.Dispose();
         _screenGlitchService.Dispose();
         _trayService.Dispose();
@@ -851,7 +853,7 @@ public partial class MainWindow : Window
         _settings.SpeechEngine = engine;
         _settingsService.Save(_settings);
         StartSpeechRecognition(engine);
-        _ = RefreshDiscordPresenceAsync();
+        _ = RefreshMediaStateAsync();
     }
 
     private void OnMicrophoneChanged(string? deviceName)
@@ -868,6 +870,7 @@ public partial class MainWindow : Window
         _settings.SelectedMonitorDeviceName = deviceName;
         _settingsService.Save(_settings);
         _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
+        _musicIslandWindow?.UpdatePosition(_settings.SelectedMonitorDeviceName);
 
         if (!_isDeparted && !_isAnimating)
         {
@@ -909,15 +912,30 @@ public partial class MainWindow : Window
         _settings.DiscordRpcEnabled = enabled;
         _settingsService.Save(_settings);
         _discordRpcService.SetEnabled(enabled);
+        UpdateMediaPollingState();
+    }
 
-        if (enabled)
+    private void OnMusicIslandChanged(bool enabled)
+    {
+        _settings.MusicIslandEnabled = enabled;
+        _settingsService.Save(_settings);
+        if (!enabled)
         {
-            _discordRpcTimer.Start();
-            _ = RefreshDiscordPresenceAsync();
+            _musicIslandWindow?.HideIsland();
+        }
+        UpdateMediaPollingState();
+    }
+
+    private void UpdateMediaPollingState()
+    {
+        if (_settings.DiscordRpcEnabled || _settings.MusicIslandEnabled)
+        {
+            if (!_mediaPollTimer.IsEnabled) _mediaPollTimer.Start();
+            _ = RefreshMediaStateAsync();
         }
         else
         {
-            _discordRpcTimer.Stop();
+            _mediaPollTimer.Stop();
         }
     }
 
@@ -933,26 +951,38 @@ public partial class MainWindow : Window
 
         if (_settings.DiscordRpcEnabled)
         {
-            _ = RefreshDiscordPresenceAsync();
+            _ = RefreshMediaStateAsync();
         }
     }
 
-    private async Task RefreshDiscordPresenceAsync()
+    private async Task RefreshMediaStateAsync()
     {
-        if (_isDiscordRpcUpdateInFlight || !_settings.DiscordRpcEnabled) return;
-        _isDiscordRpcUpdateInFlight = true;
+        if (_isMediaPollInFlight || (!_settings.DiscordRpcEnabled && !_settings.MusicIslandEnabled)) return;
+        _isMediaPollInFlight = true;
         try
         {
             SpotifyTrackInfo? track = await _spotifyService.GetCurrentTrackAsync();
-            _discordRpcService.UpdatePresence(
-                track,
-                _settings.SpeechEngine,
-                App.AppVersion,
-                DiscordPresenceOptions.FromSettings(_settings));
+            if (_settings.DiscordRpcEnabled)
+            {
+                _discordRpcService.UpdatePresence(
+                    track,
+                    _settings.SpeechEngine,
+                    App.AppVersion,
+                    DiscordPresenceOptions.FromSettings(_settings));
+            }
+
+            if (_settings.MusicIslandEnabled)
+            {
+                _musicIslandWindow?.UpdateTrack(track, _settings.SelectedMonitorDeviceName);
+            }
+            else
+            {
+                _musicIslandWindow?.HideIsland();
+            }
         }
         finally
         {
-            _isDiscordRpcUpdateInFlight = false;
+            _isMediaPollInFlight = false;
         }
     }
 

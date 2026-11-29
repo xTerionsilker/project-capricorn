@@ -53,6 +53,7 @@ project-capricorn/
     │   ├── ScreenGlitchOverlayWindow.xaml(.cs)# Полноэкранный click-through оверлей глитчей
     │   ├── CommandTerminalWindow.xaml(.cs)    # Терминал текстового ввода команд
     │   ├── HelpWindow.xaml(.cs)               # Окно справки по всем командам и псевдонимам
+    │   ├── MusicIslandWindow.xaml(.cs)        # Фиксированный музыкальный островок вверху экрана
     │   └── UpdateDialogWindow.xaml(.cs)       # Окно подтверждения и загрузки OTA-обновления
     ├── Models/              # Модели данных (AppSettings, UpdateInfo)
     ├── Services/            # Сервисы бизнес-логики и интеграций
@@ -77,7 +78,8 @@ project-capricorn/
     │   ├── WhisperSpeechRecognitionService.cs# Распознавание речи через Whisper.net
     │   ├── SherpaSpeechRecognitionService.cs # Распознавание речи через Sherpa-ONNX
     │   ├── TrayIconService.cs                # Интеграция с системным треем (Shell_NotifyIcon)
-    │   └── UpdateService.cs                  # Проверка релизов GitHub, загрузка и перезапуск
+    │   ├── UpdateService.cs                  # Проверка релизов GitHub, загрузка и перезапуск
+    │   └── WindowAnimationHelper.cs          # Единые глитч-анимации открытия/закрытия окон WPF
     ├── Resources/           # Системные ресурсы (app.ico)
     └── Assets/
         ├── Sprites/         # Графика и спрайты персонажа
@@ -113,7 +115,13 @@ project-capricorn/
   - Обрабатывает ЛКМ (мгновенный призыв/отзыв Капри) и ПКМ (открытие окна настроек `SettingsWindow` по центру экрана).
 
 - **`SettingsWindow.xaml` / `SettingsWindow.xaml.cs`**  
-  Окно конфигурации с 5 вкладками (`[01] КАПРИ`, `[02] ЭКРАН`, `[03] ГОЛОС И ЗВУК`, `[04] СИСТЕМА`, `[05] DISCORD`), скошенным корпусом, CRT-полосами и клавиатурной навигацией (стрелки, `Enter`, `Esc`): масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), уровень глитчей экрана, выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`) и микрофона, звук 16-bit, детальные настройки Discord Rich Presence (общий тумблер и отдельные чекбоксы для трека, таймера, STT-модели, версии Капри, кнопки скачивания и иконок), выбор монитора Капри и ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`), блок OTA-обновлений (`[OTA_PROTOCOL]`), автозагрузка Windows через реестр (`[STARTUP_PROTOCOL]`), кнопка открытия текстового терминала (`[TERMINAL_PROTOCOL]`) и кнопка открытия доски Trello (`[TRELLO_PROTOCOL]`).
+  Окно конфигурации с 5 вкладками (`[01] КАПРИ`, `[02] ЭКРАН`, `[03] ГОЛОС И ЗВУК`, `[04] СИСТЕМА`, `[05] DISCORD`), скошенным корпусом, CRT-полосами и клавиатурной навигацией (стрелки, `Enter`, `Esc`): масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), уровень глитчей экрана, выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`) и микрофона, звук 16-bit, детальные настройки Discord Rich Presence (общий тумблер и отдельные чекбоксы для трека, таймера, STT-модели, версии Капри, кнопки скачивания и иконок), выбор монитора Капри, ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`), тумблер музыкального островка (`[HUD_MUSIC_ISLAND]`), блок OTA-обновлений (`[OTA_PROTOCOL]`), автозагрузка Windows через реестр (`[STARTUP_PROTOCOL]`), кнопка открытия текстового терминала (`[TERMINAL_PROTOCOL]`) и кнопка открытия доски Trello (`[TRELLO_PROTOCOL]`).
+
+- **`Views/MusicIslandWindow.xaml` / `Views/MusicIslandWindow.xaml.cs`**  
+  Фиксированный HUD-островок по центру вверху выбранного монитора (`ShowActivated="False"`, скошенные углы, угловые скобы и CRT-полосы): поддерживает компактный режим по умолчанию и плавный переход в полный режим при наведении курсора (обложка, название, исполнитель, статус воспроизведения/паузы, прогресс-бар, таймер и мини-кнопки `⏮`/`⏯`/`⏭`).
+
+- **`Services/WindowAnimationHelper.cs`**  
+  Общий хелпер глитч-анимаций открытия и закрытия окон (`Opacity`, `TranslateTransform.X`, `ScaleTransform.ScaleY`, звуки `UiOpen`/`UiClose`), используемый в `SettingsWindow`, `HelpWindow`, `CommandTerminalWindow`, `UpdateDialogWindow`, `SpeechBubbleWindow` и `MusicIslandWindow`.
 
 - **`Views/CommandTerminalWindow.xaml` / `Views/CommandTerminalWindow.xaml.cs`**  
   HUD-окно текстового терминала для ввода команд без микрофона: поддерживает лог вывода, команды справки `help`/`?` и очистки `clear`/`cls`, а также маршрутизацию команд в `CommandDispatcher`.
@@ -169,6 +177,7 @@ project-capricorn/
 - **`Services/SpotifyMediaService.cs`**  
   Служба интеграции с плеером Spotify:
   - Управление воспроизведением через адресные сообщения `WM_APPCOMMAND` окну Spotify с резервным вызовом `keybd_event` (Win32).
+  - Получение текущего трека, статуса воспроизведения, таймлайна и кэшированной обложки (`ThumbnailBytes`) через WinRT SMTC (с fallback на заголовок окна).
   - Поиск и запуск композиций через протокол Windows Shell `spotify:search:`.
 
 - **`Services/ISpeechRecognitionService.cs` и движки STT (`Vosk`, `Whisper`, `Sherpa`)**  
