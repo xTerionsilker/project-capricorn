@@ -167,8 +167,10 @@ public partial class LightningOverlayWindow : Window
 
             var outerLine = new Line
             {
-                X1 = nodes[i].X, Y1 = nodes[i].Y,
-                X2 = nodes[i + 1].X, Y2 = nodes[i + 1].Y,
+                X1 = nodes[i].X,
+                Y1 = nodes[i].Y,
+                X2 = nodes[i + 1].X,
+                Y2 = nodes[i + 1].Y,
                 Stroke = RedBrush,
                 StrokeThickness = Math.Max(2.0, outerThickness),
                 StrokeStartLineCap = PenLineCap.Flat,
@@ -180,8 +182,10 @@ public partial class LightningOverlayWindow : Window
             {
                 var coreLine = new Line
                 {
-                    X1 = nodes[i].X, Y1 = nodes[i].Y,
-                    X2 = nodes[i + 1].X, Y2 = nodes[i + 1].Y,
+                    X1 = nodes[i].X,
+                    Y1 = nodes[i].Y,
+                    X2 = nodes[i + 1].X,
+                    Y2 = nodes[i + 1].Y,
                     Stroke = WhiteBrush,
                     StrokeThickness = Math.Max(1.0, outerThickness * 0.35),
                     StrokeStartLineCap = PenLineCap.Flat,
@@ -273,15 +277,23 @@ public partial class LightningOverlayWindow : Window
         double cross = 8.0 + (6.0 * (1.0 - progress));
         OverlayCanvas.Children.Add(new Line
         {
-            X1 = center.X - cross, Y1 = center.Y,
-            X2 = center.X + cross, Y2 = center.Y,
-            Stroke = WhiteBrush, StrokeThickness = 1.5, Opacity = opacity
+            X1 = center.X - cross,
+            Y1 = center.Y,
+            X2 = center.X + cross,
+            Y2 = center.Y,
+            Stroke = WhiteBrush,
+            StrokeThickness = 1.5,
+            Opacity = opacity
         });
         OverlayCanvas.Children.Add(new Line
         {
-            X1 = center.X, Y1 = center.Y - cross,
-            X2 = center.X, Y2 = center.Y + cross,
-            Stroke = WhiteBrush, StrokeThickness = 1.5, Opacity = opacity
+            X1 = center.X,
+            Y1 = center.Y - cross,
+            X2 = center.X,
+            Y2 = center.Y + cross,
+            Stroke = WhiteBrush,
+            StrokeThickness = 1.5,
+            Opacity = opacity
         });
     }
 
@@ -291,8 +303,10 @@ public partial class LightningOverlayWindow : Window
         double curY = start.Y + ((end.Y - start.Y) * progress);
         OverlayCanvas.Children.Add(new Line
         {
-            X1 = start.X, Y1 = start.Y,
-            X2 = curX, Y2 = curY,
+            X1 = start.X,
+            Y1 = start.Y,
+            X2 = curX,
+            Y2 = curY,
             Stroke = BlueBrush,
             StrokeThickness = 1.5,
             StrokeDashArray = new DoubleCollection { 6, 4 },

@@ -7,7 +7,7 @@ using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
 
-public partial class UpdateDialogWindow : Window
+public partial class UpdateDialogWindow : Window, IDisposable
 {
     private readonly UpdateInfo _updateInfo;
     private readonly UpdateService _updateService;
@@ -110,5 +110,19 @@ public partial class UpdateDialogWindow : Window
         _sound?.Play(SoundEffect.UiClick);
         _onSkipVersion(_updateInfo.Version);
         Close();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        Dispose();
+    }
+
+    public void Dispose()
+    {
+        _downloadCts?.Cancel();
+        _downloadCts?.Dispose();
+        _downloadCts = null;
+        GC.SuppressFinalize(this);
     }
 }

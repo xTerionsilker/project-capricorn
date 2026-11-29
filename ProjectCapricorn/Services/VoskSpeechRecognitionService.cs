@@ -120,5 +120,6 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
         _waveIn?.Dispose();
         _recognizer?.Dispose();
         _model?.Dispose();
+        GC.SuppressFinalize(this);
     }
 }

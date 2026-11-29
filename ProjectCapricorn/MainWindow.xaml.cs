@@ -13,7 +13,7 @@ using ProjectCapricorn.Views;
 
 namespace ProjectCapricorn;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IDisposable
 {
     private const double BaseSize = 256.0;
     private const double AuraPadding = 40.0;
@@ -793,10 +793,6 @@ public partial class MainWindow : Window
         _glitchTimer.Stop();
         _mediaPollTimer.Stop();
         _batteryPollTimer.Stop();
-        _discordRpcService.Dispose();
-        _screenGlitchService.Dispose();
-        _trayService.Dispose();
-        _soundService.Dispose();
 
         var speechService = _speechService;
         _speechService = null;
@@ -806,9 +802,7 @@ public partial class MainWindow : Window
             speechService.StatusReported -= OnSpeechStatusReported;
         }
 
-        _speechCts?.Cancel();
-        _speechCts?.Dispose();
-        _speechCts = null;
+        Dispose();
 
         if (speechService != null)
         {
@@ -819,6 +813,23 @@ public partial class MainWindow : Window
         }
 
         _bubbleService.Close();
+    }
+
+    private bool _disposed;
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+
+        _discordRpcService.Dispose();
+        _screenGlitchService.Dispose();
+        _trayService.Dispose();
+        _soundService.Dispose();
+        _speechCts?.Cancel();
+        _speechCts?.Dispose();
+        _speechCts = null;
+        GC.SuppressFinalize(this);
     }
     private void ApplyScale(double scalePercent)
     {

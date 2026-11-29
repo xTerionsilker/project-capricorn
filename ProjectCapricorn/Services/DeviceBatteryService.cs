@@ -85,7 +85,7 @@ public class DeviceBatteryService
             var devInfo = new SpDevInfoData { CbSize = (uint)Marshal.SizeOf<SpDevInfoData>() };
             uint index = 0;
             byte[] buffer = new byte[512];
-            var idBuilder = new StringBuilder(512);
+            char[] idBuffer = new char[512];
 
             while (SetupDiEnumDeviceInfo(devInfoSet, index++, ref devInfo))
             {
@@ -96,10 +96,12 @@ public class DeviceBatteryService
                     ?? TryGetDeviceStringProperty(devInfoSet, ref devInfo, in KeyDeviceName, buffer);
                 if (string.IsNullOrWhiteSpace(name)) continue;
 
-                idBuilder.Clear();
-                string? instanceId = SetupDiGetDeviceInstanceIdW(devInfoSet, ref devInfo, idBuilder, idBuilder.Capacity, out _)
-                    ? idBuilder.ToString()
-                    : null;
+                string? instanceId = null;
+                if (SetupDiGetDeviceInstanceIdW(devInfoSet, ref devInfo, idBuffer, idBuffer.Length, out _))
+                {
+                    int nulIdx = Array.IndexOf(idBuffer, '\0');
+                    instanceId = new string(idBuffer, 0, nulIdx >= 0 ? nulIdx : idBuffer.Length);
+                }
 
                 string? deviceClass = TryGetDeviceStringProperty(devInfoSet, ref devInfo, in KeyDeviceClass, buffer);
                 string[]? categories = string.IsNullOrWhiteSpace(deviceClass) ? null : [deviceClass];
@@ -319,7 +321,7 @@ public class DeviceBatteryService
     private static extern bool SetupDiGetDeviceInstanceIdW(
         IntPtr deviceInfoSet,
         ref SpDevInfoData deviceInfoData,
-        StringBuilder deviceInstanceId,
+        [Out] char[] deviceInstanceId,
         int deviceInstanceIdSize,
         out int requiredSize);
 

@@ -66,7 +66,7 @@ public partial class BatteryIslandWindow : Window
         WindowClickThroughHelper.EnableClickThrough(this);
     }
 
-    private static Brush CreateFrozenBrush(byte r, byte g, byte b)
+    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
     {
         var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
         brush.Freeze();

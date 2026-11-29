@@ -126,5 +126,7 @@ public class TrayIconService : IDisposable
             DestroyIcon(_hIcon);
             _hIcon = IntPtr.Zero;
         }
+
+        GC.SuppressFinalize(this);
     }
 }
