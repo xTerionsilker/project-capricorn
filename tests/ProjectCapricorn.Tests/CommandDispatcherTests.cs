@@ -17,7 +17,7 @@ public class CommandDispatcherTests
     {
         string? openedUrl = null;
         var dispatcher = new CommandDispatcher(
-            new SpotifyMediaService(),
+            new MusicMediaService(),
             new SpeechBubbleService(),
             sound: null,
             openUrl: url => openedUrl = url);
@@ -36,7 +36,7 @@ public class CommandDispatcherTests
     {
         string? openedUrl = null;
         var dispatcher = new CommandDispatcher(
-            new SpotifyMediaService(),
+            new MusicMediaService(),
             new SpeechBubbleService(),
             sound: null,
             openUrl: url => openedUrl = url);
@@ -56,7 +56,7 @@ public class CommandDispatcherTests
     {
         bool invoked = false;
         var dispatcher = new CommandDispatcher(
-            new SpotifyMediaService(),
+            new MusicMediaService(),
             new SpeechBubbleService(),
             sound: null,
             checkUpdates: () =>
@@ -81,7 +81,7 @@ public class CommandDispatcherTests
     public void Execute_SystemMaintenanceCommands_ReturnTrue(string input)
     {
         var dispatcher = new CommandDispatcher(
-            new SpotifyMediaService(),
+            new MusicMediaService(),
             new SpeechBubbleService(),
             sound: null);
 
@@ -95,7 +95,7 @@ public class CommandDispatcherTests
     {
         var fakeVolume = new FakeVolumeService { Volume = 40 };
         var dispatcher = new CommandDispatcher(
-            new SpotifyMediaService(),
+            new MusicMediaService(),
             new SpeechBubbleService(),
             volume: fakeVolume);
 
@@ -126,7 +126,7 @@ public class CommandDispatcherTests
     {
         var fakePower = new FakePowerService();
         var dispatcher = new CommandDispatcher(
-            new SpotifyMediaService(),
+            new MusicMediaService(),
             new SpeechBubbleService(),
             power: fakePower);
 
@@ -150,12 +150,12 @@ public class CommandDispatcherTests
     [InlineData("Chrome._crx_cinhimbnkkaeohfgghhklpknlkffjgod", ProjectCapricorn.Models.MusicProvider.YouTubeMusic, true)]
     [InlineData("Spotify.exe", ProjectCapricorn.Models.MusicProvider.YouTubeMusic, false)]
     [InlineData(null, ProjectCapricorn.Models.MusicProvider.YouTubeMusic, false)]
-    public void SpotifyMediaService_IsSessionForProvider_MatchesExpectedSessions(
+    public void MusicMediaService_IsSessionForProvider_MatchesExpectedSessions(
         string? appId,
         ProjectCapricorn.Models.MusicProvider provider,
         bool expected)
     {
-        Assert.Equal(expected, SpotifyMediaService.IsSessionForProvider(appId, provider));
+        Assert.Equal(expected, MusicMediaService.IsSessionForProvider(appId, provider));
     }
 
     [Theory]
@@ -167,7 +167,7 @@ public class CommandDispatcherTests
         string expectedUri)
     {
         string? openedUri = null;
-        var mediaService = new SpotifyMediaService(uri => openedUri = uri) { Provider = provider };
+        var mediaService = new MusicMediaService(uri => openedUri = uri) { Provider = provider };
         var dispatcher = new CommandDispatcher(mediaService, new SpeechBubbleService());
 
         bool result = dispatcher.Execute(input);
@@ -249,7 +249,7 @@ public class CommandDispatcherTests
     public void Execute_LaunchCommand_WaitsForSelectionAndLaunchesChosenProgram(string cmd, string choice, string expected)
     {
         var launcher = new FakeProgramLauncher();
-        var dispatcher = new CommandDispatcher(new SpotifyMediaService(), new SpeechBubbleService(), programLauncher: launcher);
+        var dispatcher = new CommandDispatcher(new MusicMediaService(), new SpeechBubbleService(), programLauncher: launcher);
 
         Assert.True(dispatcher.Execute(cmd));
         Assert.True(dispatcher.HasPendingSelection);
@@ -266,7 +266,7 @@ public class CommandDispatcherTests
         var launcher = new FakeProgramLauncher();
         var killer = new FakeProcessKiller();
         var dispatcher = new CommandDispatcher(
-            new SpotifyMediaService(), new SpeechBubbleService(), programLauncher: launcher, processKiller: killer);
+            new MusicMediaService(), new SpeechBubbleService(), programLauncher: launcher, processKiller: killer);
 
         Assert.True(dispatcher.Execute("запусти chrome"));
         Assert.True(dispatcher.HasPendingSelection);
@@ -285,7 +285,7 @@ public class CommandDispatcherTests
     public void Execute_BareZapustiWithoutArgument_RemainsPlayCommand()
     {
         var launcher = new FakeProgramLauncher();
-        var dispatcher = new CommandDispatcher(new SpotifyMediaService(), new SpeechBubbleService(), programLauncher: launcher);
+        var dispatcher = new CommandDispatcher(new MusicMediaService(), new SpeechBubbleService(), programLauncher: launcher);
 
         Assert.True(dispatcher.Execute("запусти"));
         Assert.False(dispatcher.HasPendingSelection);

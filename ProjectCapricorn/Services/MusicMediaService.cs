@@ -6,7 +6,7 @@ using Windows.Media.Control;
 
 namespace ProjectCapricorn.Services;
 
-public sealed record SpotifyTrackInfo(
+public sealed record MusicTrackInfo(
     string Artist,
     string Title,
     bool IsPlaying,
@@ -14,7 +14,7 @@ public sealed record SpotifyTrackInfo(
     TimeSpan Duration,
     byte[]? ThumbnailBytes = null);
 
-public class SpotifyMediaService
+public class MusicMediaService
 {
     private static readonly string[] BrowserSessionTokens =
         ["chrome", "msedge", "edge", "brave", "opera", "vivaldi", "firefox", "yandex", "browser.exe", "arc", "youtube", "ytmusic", "_crx_"];
@@ -26,7 +26,7 @@ public class SpotifyMediaService
 
     public MusicProvider Provider { get; set; } = MusicProvider.Spotify;
 
-    public SpotifyMediaService(Action<string>? openUri = null)
+    public MusicMediaService(Action<string>? openUri = null)
     {
         _openUri = openUri;
     }
@@ -225,7 +225,7 @@ public class SpotifyMediaService
         }
     }
 
-    public async Task<SpotifyTrackInfo?> GetCurrentTrackAsync()
+    public async Task<MusicTrackInfo?> GetCurrentTrackAsync()
     {
         try
         {
@@ -261,7 +261,7 @@ public class SpotifyMediaService
                     }
 
                     byte[]? thumbnail = await GetThumbnailBytesAsync(media!, artist, title);
-                    return new SpotifyTrackInfo(artist, title, isPlaying, position, duration, thumbnail);
+                    return new MusicTrackInfo(artist, title, isPlaying, position, duration, thumbnail);
                 }
             }
         }
@@ -306,7 +306,7 @@ public class SpotifyMediaService
         return bytes;
     }
 
-    private SpotifyTrackInfo? GetTrackFromWindowTitle()
+    private MusicTrackInfo? GetTrackFromWindowTitle()
     {
         foreach (var proc in Process.GetProcessesByName("Spotify"))
         {
@@ -318,7 +318,7 @@ public class SpotifyMediaService
                 string track = title[(separatorIndex + 3)..].Trim();
                 if (!string.IsNullOrWhiteSpace(track))
                 {
-                    return new SpotifyTrackInfo(artist, track, true, TimeSpan.Zero, TimeSpan.Zero);
+                    return new MusicTrackInfo(artist, track, true, TimeSpan.Zero, TimeSpan.Zero);
                 }
             }
         }

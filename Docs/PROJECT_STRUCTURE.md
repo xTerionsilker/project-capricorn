@@ -66,9 +66,11 @@ project-capricorn/
     │   ├── HelpWindow.xaml(.cs)               # Окно справки по всем командам и псевдонимам
     │   ├── MusicIslandWindow.xaml(.cs)        # Фиксированный музыкальный островок вверху экрана
     │   └── UpdateDialogWindow.xaml(.cs)       # Окно подтверждения и загрузки OTA-обновления
-    ├── Models/              # Модели данных (AppSettings, UpdateInfo)
+    ├── Models/              # Модели данных (AppSettings, UpdateInfo, ReleaseHistoryItem)
+    ├── Constants/           # Константы и шаблоны реплик (CapriPhrases)
     ├── Services/            # Сервисы бизнес-логики и интеграций
-    │   ├── AudioDeviceHelper.cs              # Список и выбор микрофонов (NAudio WaveIn)
+    │   ├── AppCoordinator.cs                 # Оркестрация сервисов, таймеров, STT и дочерних окон
+    │   ├── AudioInputDeviceHelper.cs         # Список и выбор микрофонов (NAudio WaveIn)
     │   ├── AutoStartService.cs               # Автозагрузка Windows через Планировщик заданий (Task Scheduler)
     │   ├── CapriPrankService.cs              # Временные пранки Капри (мышь, реестр Диспетчера задач, переворот экрана)
     │   ├── DisplayMonitorHelper.cs           # Перечисление мониторов и DPI-границ (Win32)
@@ -77,7 +79,7 @@ project-capricorn/
     │   ├── SoundService.cs                   # Воспроизведение 16-битных звуковых эффектов (NAudio)
     │   ├── SpeechBubbleService.cs            # Управление HUD-облачком на UI-потоке
     │   ├── ScreenGlitchService.cs            # Управление полноэкранными глитчами и их интенсивностью
-    │   ├── SpotifyMediaService.cs            # Управление Spotify (Win32 + URI)
+    │   ├── MusicMediaService.cs              # Управление музыкой (Spotify + YouTube Music, SMTC)
     │   ├── DiscordRichPresenceService.cs     # Интеграция с Discord Rich Presence
     │   ├── RegistryAuditService.cs           # Поиск битых/аномальных/мусорных путей в реестре
     │   ├── TempCleanupService.cs             # Очистка временных файлов из TEMP и %TEMP%
@@ -114,7 +116,7 @@ project-capricorn/
   - Подключает NuGet-пакеты `NAudio`, `Vosk`, `Whisper.net`, `Whisper.net.Runtime`, `org.k2fsa.sherpa.onnx` и `DiscordRichPresence`.
 
 - **`MainWindow.xaml` / `MainWindow.xaml.cs`**  
-  Главное окно приложения: прозрачный оверлей со спрайтом персонажа (`Topmost="True"`), с плавным неблокирующим перетаскиванием по ЛКМ (`CaptureMouse`), открытием окна настроек по ПКМ, CRT-анимациями запуска (`PlayStartupMaterializeAnimation`) и закрытия (`ShutdownWithAnimation`). Координирует службы распознавания речи, позиционирования облачка и выполнения команд.
+  Главное окно приложения: прозрачный оверлей со спрайтом персонажа (`Topmost="True"`), с плавным неблокирующим перетаскиванием и инерцией броска (`DragThrowPhysics`), аурой, глитчами, CRT-анимациями запуска/прилёта/улёта и закрытия (`ShutdownWithAnimation`). Делегирует управление сервисами, распознаванием речи, окнами и таймерами в `AppCoordinator`.
 
 - **`Views/SpeechBubbleWindow.xaml` / `SpeechBubbleWindow.xaml.cs`**  
   Плавающее безрамочное HUD-окно ответов и реплик персонажа:
@@ -208,8 +210,8 @@ project-capricorn/
   - Ищет и запускает программы (*«Запусти {программа}»*, `открой`, `launch`, `start`) и завершает процессы (*«Убей {программа}»*, `убить`, `закрой`, `kill`) с интерактивным выбором из списка до 5 позиций (номер 1–5 или отмена).
   - Транслирует статус выполнения в текстовое облачко.
 
-- **`Services/SpotifyMediaService.cs`**  
-  Служба интеграции с плеером Spotify:
+- **`Services/MusicMediaService.cs`**  
+  Служба интеграции с музыкальными сервисами (Spotify и YouTube Music):
   - Управление воспроизведением (Spotify через адресные сообщения `WM_APPCOMMAND` и fallback `keybd_event`, YouTube Music в браузере/PWA через WinRT SMTC `TryPlayAsync`/`TryPauseAsync`/`TrySkipNextAsync`/`TrySkipPreviousAsync` и fallback `keybd_event`).
   - Получение текущего трека, статуса воспроизведения, таймлайна и кэшированной обложки (`ThumbnailBytes`) через WinRT SMTC в зависимости от выбранного `MusicProvider` (`Spotify` или `YouTubeMusic`, с fallback на заголовок окна для Spotify).
   - Поиск и запуск композиций через `spotify:search:` (Spotify) или `https://music.youtube.com/search?q=` (YouTube Music).

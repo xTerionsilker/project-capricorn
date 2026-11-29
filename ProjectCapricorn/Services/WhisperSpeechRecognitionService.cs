@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.IO;
 using NAudio.Wave;
+using ProjectCapricorn.Constants;
 using Whisper.net;
 using Whisper.net.Ggml;
 

@@ -1,10 +1,11 @@
 using System.Diagnostics;
+using ProjectCapricorn.Constants;
 
 namespace ProjectCapricorn.Services;
 
 public class CommandDispatcher
 {
-    private readonly SpotifyMediaService _spotify;
+    private readonly MusicMediaService _spotify;
     private readonly SpeechBubbleService _bubble;
     private readonly SoundService? _sound;
     private readonly Action<string> _openUrl;
@@ -109,7 +110,7 @@ public class CommandDispatcher
     }
 
     public CommandDispatcher(
-        SpotifyMediaService spotify,
+        MusicMediaService spotify,
         SpeechBubbleService bubble,
         SoundService? sound = null,
         Action<string>? openUrl = null,

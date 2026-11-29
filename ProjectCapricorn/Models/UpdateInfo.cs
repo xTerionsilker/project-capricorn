@@ -7,11 +7,3 @@ public sealed record UpdateInfo(
     string DownloadUrl,
     string AssetName,
     long FileSizeBytes);
-
-public sealed record ReleaseHistoryItem(
-    string TagName,
-    string Title,
-    string PublishedDateText,
-    bool IsPrerelease,
-    bool IsCurrent,
-    string ReleaseNotes);

@@ -6,7 +6,7 @@ namespace ProjectCapricorn.Services;
 
 public sealed record AudioInputDeviceInfo(int DeviceIndex, string ProductName);
 
-public static class AudioDeviceHelper
+public static class AudioInputDeviceHelper
 {
     public static IReadOnlyList<AudioInputDeviceInfo> GetInputDevices()
     {

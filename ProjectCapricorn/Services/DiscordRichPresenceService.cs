@@ -47,7 +47,7 @@ public sealed class DiscordRichPresenceService : IDisposable
     }
 
     public void UpdatePresence(
-        SpotifyTrackInfo? track,
+        MusicTrackInfo? track,
         SpeechRecognitionEngine engine,
         string? appVersion = null,
         DiscordPresenceOptions? options = null)
@@ -105,7 +105,7 @@ public sealed class DiscordRichPresenceService : IDisposable
         }
     }
 
-    public static string BuildDetails(SpotifyTrackInfo? track)
+    public static string BuildDetails(MusicTrackInfo? track)
     {
         if (track == null || string.IsNullOrWhiteSpace(track.Title))
         {
@@ -154,7 +154,7 @@ public sealed class DiscordRichPresenceService : IDisposable
     }
 
     public static RichPresence BuildPresence(
-        SpotifyTrackInfo? track,
+        MusicTrackInfo? track,
         SpeechRecognitionEngine engine,
         string? appVersion,
         DiscordPresenceOptions options,

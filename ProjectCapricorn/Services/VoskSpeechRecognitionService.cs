@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using NAudio.Wave;
+using ProjectCapricorn.Constants;
 using Vosk;
 
 namespace ProjectCapricorn.Services;

@@ -76,7 +76,7 @@ public class SettingsTests
     {
         Assert.Equal("[IDLE] Ожидание команд", DiscordRichPresenceService.BuildDetails(null));
 
-        var playing = new SpotifyTrackInfo("Daft Punk", "Veridis Quo", true, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(5));
+        var playing = new MusicTrackInfo("Daft Punk", "Veridis Quo", true, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(5));
         Assert.Equal("♫ Daft Punk — Veridis Quo", DiscordRichPresenceService.BuildDetails(playing));
 
         var paused = playing with { IsPlaying = false };
@@ -87,7 +87,7 @@ public class SettingsTests
     public void DiscordRichPresenceService_BuildDetails_TruncatesLongTrack()
     {
         string longTitle = new('A', 150);
-        var track = new SpotifyTrackInfo("Artist", longTitle, true, TimeSpan.Zero, TimeSpan.Zero);
+        var track = new MusicTrackInfo("Artist", longTitle, true, TimeSpan.Zero, TimeSpan.Zero);
         string details = DiscordRichPresenceService.BuildDetails(track);
 
         Assert.Equal(128, details.Length);
@@ -136,7 +136,7 @@ public class SettingsTests
     [Fact]
     public void DiscordRichPresenceService_BuildPresence_RespectsElementToggles()
     {
-        var track = new SpotifyTrackInfo("Daft Punk", "Veridis Quo", true, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(5));
+        var track = new MusicTrackInfo("Daft Punk", "Veridis Quo", true, TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(5));
         var timestamps = new DiscordRPC.Timestamps(DateTime.UtcNow, DateTime.UtcNow.AddMinutes(5));
 
         var full = DiscordRichPresenceService.BuildPresence(

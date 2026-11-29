@@ -377,7 +377,7 @@ public partial class SettingsWindow : Window
         _microphoneNames.Add(null);
 
         int selectedMicIdx = 0;
-        foreach (var dev in AudioDeviceHelper.GetInputDevices())
+        foreach (var dev in AudioInputDeviceHelper.GetInputDevices())
         {
             _microphoneNames.Add(dev.ProductName);
             micLabels.Add(dev.ProductName);

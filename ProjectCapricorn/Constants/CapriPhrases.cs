@@ -1,6 +1,7 @@
 using ProjectCapricorn.Models;
+using ProjectCapricorn.Services;
 
-namespace ProjectCapricorn.Services;
+namespace ProjectCapricorn.Constants;
 
 /// <summary>
 /// Реплики и статусы Капри для вывода в HUD-облачко.
@@ -35,10 +36,6 @@ public static class CapriPhrases
         string serviceName = provider == MusicProvider.YouTubeMusic ? "YouTube Music" : "Spotify";
         return $"Не вышло найти «{query}». Они там в {serviceName} опять всё спрятали?";
     }
-
-    public static string SpotifySearch(string query) => MusicSearch(query, MusicProvider.Spotify);
-
-    public static string SpotifySearchFailed(string query) => MusicSearchFailed(query, MusicProvider.Spotify);
 
     // --- Поиск и неизвестные команды ---
     public static string GoogleSearch(string query) =>

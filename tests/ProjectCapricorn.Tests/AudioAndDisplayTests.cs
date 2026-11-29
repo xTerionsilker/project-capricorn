@@ -18,7 +18,7 @@ public class AudioAndDisplayTests
     }
 
     [Fact]
-    public void AudioDeviceHelper_ResolveDeviceIndex_MatchesByNameAndFallsBackToZero()
+    public void AudioInputDeviceHelper_ResolveDeviceIndex_MatchesByNameAndFallsBackToZero()
     {
         IReadOnlyList<AudioInputDeviceInfo> devices =
         [
@@ -26,10 +26,10 @@ public class AudioAndDisplayTests
             new(1, "HyperX SoloCast")
         ];
 
-        Assert.Equal(0, AudioDeviceHelper.ResolveDeviceIndex(null, devices));
-        Assert.Equal(1, AudioDeviceHelper.ResolveDeviceIndex("hyperx solocast", devices));
-        Assert.Equal(0, AudioDeviceHelper.ResolveDeviceIndex("Disconnected Mic", devices));
-        Assert.Equal(0, AudioDeviceHelper.ResolveDeviceIndex("Any", []));
+        Assert.Equal(0, AudioInputDeviceHelper.ResolveDeviceIndex(null, devices));
+        Assert.Equal(1, AudioInputDeviceHelper.ResolveDeviceIndex("hyperx solocast", devices));
+        Assert.Equal(0, AudioInputDeviceHelper.ResolveDeviceIndex("Disconnected Mic", devices));
+        Assert.Equal(0, AudioInputDeviceHelper.ResolveDeviceIndex("Any", []));
     }
 
     [Fact]

@@ -18,7 +18,7 @@ public partial class MusicIslandWindow : Window
     private const double ExpandedWidth = 410.0;
     private const double ExpandedHeight = 84.0;
 
-    private readonly SpotifyMediaService _spotifyService;
+    private readonly MusicMediaService _spotifyService;
     private readonly SoundService? _sound;
     private readonly DispatcherTimer _hoverCollapseTimer;
     private string? _lastCoverKey;
@@ -30,7 +30,7 @@ public partial class MusicIslandWindow : Window
     private bool _isModeAnimating;
     private bool _isHiding;
 
-    public MusicIslandWindow(SpotifyMediaService spotifyService, SoundService? sound = null)
+    public MusicIslandWindow(MusicMediaService spotifyService, SoundService? sound = null)
     {
         InitializeComponent();
         _spotifyService = spotifyService;
@@ -62,7 +62,7 @@ public partial class MusicIslandWindow : Window
         WindowClickThroughHelper.EnableClickThrough(this);
     }
 
-    public void UpdateTrack(SpotifyTrackInfo? track, string? monitorDeviceName)
+    public void UpdateTrack(MusicTrackInfo? track, string? monitorDeviceName)
     {
         _lastMonitorDeviceName = monitorDeviceName;
         if (track == null || string.IsNullOrWhiteSpace(track.Title))
@@ -190,7 +190,7 @@ public partial class MusicIslandWindow : Window
         _hoverCollapseTimer.Start();
     }
 
-    private void UpdateCover(SpotifyTrackInfo track)
+    private void UpdateCover(MusicTrackInfo track)
     {
         string coverKey = $"{track.Artist}|{track.Title}";
         if (string.Equals(_lastCoverKey, coverKey, StringComparison.Ordinal)) return;

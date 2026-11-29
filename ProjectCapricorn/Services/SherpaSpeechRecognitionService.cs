@@ -1,5 +1,6 @@
 using System.IO;
 using NAudio.Wave;
+using ProjectCapricorn.Constants;
 using SherpaOnnx;
 
 namespace ProjectCapricorn.Services;

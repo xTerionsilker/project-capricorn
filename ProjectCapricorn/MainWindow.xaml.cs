@@ -7,6 +7,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using ProjectCapricorn.Constants;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 using ProjectCapricorn.Views;
@@ -24,41 +25,14 @@ public partial class MainWindow : Window, IDisposable
     private const int ArriveStabilizeMs = 190;
     private const int StartupAnimMs = 340;
     private const int ShutdownAnimMs = 300;
-    private readonly SettingsService _settingsService = new();
-    private readonly AutoStartService _autoStartService = new();
-    private readonly AppSettings _settings;
-    private SettingsWindow? _activeSettingsWindow;
-    private CommandTerminalWindow? _activeTerminalWindow;
-
-    private readonly SoundService _soundService = new();
-    private readonly SpeechBubbleService _bubbleService;
-    private readonly SpotifyMediaService _spotifyService = new();
-    private readonly WakeWordDetector _wakeWordDetector = new();
-    private readonly CommandDispatcher _commandDispatcher;
-    private ISpeechRecognitionService? _speechService;
-    private CancellationTokenSource? _speechCts;
-    private readonly TrayIconService _trayService = new();
-    private readonly ScreenGlitchService _screenGlitchService = new();
+    private readonly AppCoordinator _coordinator;
     private GlitchTrailOverlayWindow? _trailOverlay;
-    private readonly DiscordRichPresenceService _discordRpcService = new();
-    private readonly UpdateService _updateService = new();
-    private UpdateDialogWindow? _activeUpdateDialog;
-    private MusicIslandWindow? _musicIslandWindow;
-    private readonly DeviceBatteryService _batteryService = new();
-    private BatteryIslandWindow? _batteryIslandWindow;
-    private readonly CapriPrankService _prankService = new();
-
     private readonly DispatcherTimer _idleTimer = new();
     private readonly DispatcherTimer _glitchTimer = new();
-    private readonly DispatcherTimer _mediaPollTimer = new();
-    private readonly DispatcherTimer _batteryPollTimer = new();
-    private readonly DispatcherTimer _selfReminderTimer = new();
     private string? _pendingArrivalMessage;
     private string? _pendingArrivalHeader;
     private string? _pendingArrivalStatus;
     private int _pendingArrivalSeconds = 3;
-    private bool _isMediaPollInFlight;
-    private bool _isBatteryPollInFlight;
     private int _idleSecondsPassed;
     private int _glitchTicks;
     private bool _isDeparted;
@@ -73,6 +47,11 @@ public partial class MainWindow : Window, IDisposable
     private double _glideVy;
     private long _lastGlideTicks;
     private readonly Random _rand = new();
+
+    public bool IsDeparted => _isDeparted;
+    public bool IsAnimating => _isAnimating;
+    public void AllowImmediateClose() => _allowImmediateClose = true;
+    public void SyncTrailOverlayBounds(Rect? bounds) => _trailOverlay?.SyncBounds(bounds);
 
     public static readonly SolidColorBrush[] PaletteBrushes =
     [
@@ -114,19 +93,9 @@ public partial class MainWindow : Window, IDisposable
     {
         InitializeComponent();
         InitializeSprites();
-        _settings = _settingsService.Load();
-        _spotifyService.Provider = _settings.MusicProvider;
-        _soundService.IsEnabled = _settings.SoundEnabled;
-        _soundService.Volume = _settings.SoundVolume;
-        _bubbleService = new SpeechBubbleService(_soundService);
-        _commandDispatcher = new CommandDispatcher(
-            _spotifyService,
-            _bubbleService,
-            _soundService,
-            checkUpdates: CheckForUpdatesManualAsync,
-            onDetailedOutput: WriteToCommandTerminal);
+        _coordinator = new AppCoordinator(this);
 
-        ApplyScale(_settings.ScalePercent);
+        ApplyScale(_coordinator.Settings.ScalePercent);
         Opacity = 0;
 
         Loaded += MainWindow_Loaded;
@@ -138,17 +107,13 @@ public partial class MainWindow : Window, IDisposable
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        _bubbleService.PositionProvider = () =>
+        _coordinator.Bubble.PositionProvider = () =>
         {
             double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
             double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
             return (Left + AuraPadding, Top + AuraPadding, width, height);
         };
         UpdateBubblePosition();
-
-        _trayService.Initialize(this);
-        _trayService.LeftClicked += () => Dispatcher.Invoke(ToggleOrBringCapri);
-        _trayService.RightClicked += () => Dispatcher.Invoke(OpenSettingsWindow);
 
         _idleTimer.Interval = TimeSpan.FromSeconds(1);
         _idleTimer.Tick += IdleTimer_Tick;
@@ -158,91 +123,24 @@ public partial class MainWindow : Window, IDisposable
         _glitchTimer.Tick += GlitchTimer_Tick;
         _glitchTimer.Start();
 
-        _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
-        _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
         _trailOverlay = new GlitchTrailOverlayWindow();
-        _trailOverlay.SyncBounds(GetGlitchTargetBounds());
-        App.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
+        _trailOverlay.SyncBounds(_coordinator.GetGlitchTargetBounds());
 
-        _musicIslandWindow = new MusicIslandWindow(_spotifyService, _soundService);
-        _mediaPollTimer.Interval = TimeSpan.FromSeconds(1);
-        _mediaPollTimer.Tick += (_, _) => _ = RefreshMediaStateAsync();
-        _discordRpcService.SetEnabled(_settings.DiscordRpcEnabled);
-        UpdateMediaPollingState();
-
-        _batteryIslandWindow = new BatteryIslandWindow();
-        _batteryPollTimer.Interval = TimeSpan.FromSeconds(30);
-        _batteryPollTimer.Tick += (_, _) => _ = RefreshBatteryStateAsync();
-        UpdateBatteryPollingState();
-
-        _selfReminderTimer.Tick += SelfReminderTimer_Tick;
-        ScheduleNextSelfReminder();
-
+        _coordinator.Initialize();
         PlayStartupMaterializeAnimation();
-
-        StartSpeechRecognition(_settings.SpeechEngine);
-        _ = CheckForUpdatesOnStartupAsync();
     }
-    private void OnSpeechRecognized(string rawText)
-    {
-        if (!_wakeWordDetector.ProcessInput(rawText, out string? commandText, out bool isWakeTriggered))
-        {
-            if (_commandDispatcher.HasPendingSelection)
-            {
-                string trimmedRaw = rawText.Trim();
-                if (!string.IsNullOrEmpty(trimmedRaw) &&
-                    !(Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished))
-                {
-                    Dispatcher.BeginInvoke(() =>
-                    {
-                        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
-                        if (_commandDispatcher.TryHandlePendingSelectionInput(trimmedRaw))
-                        {
-                            ResetIdleTimer();
-                            ScheduleNextSelfReminder();
-                        }
-                    });
-                }
-            }
-            return;
-        }
-
-        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
-
-        Dispatcher.BeginInvoke(() =>
-        {
-            if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
-            ResetIdleTimer();
-            ScheduleNextSelfReminder();
-            if (_isDeparted)
-            {
-                ArriveWithLightning();
-            }
-
-            if (isWakeTriggered && string.IsNullOrEmpty(commandText))
-            {
-                _soundService.Play(SoundEffect.WakePing);
-                _bubbleService.Show(CapriPhrases.Listening, "[CAPRI//LISTEN]", "ACTIVE", 5);
-            }
-            else if (!string.IsNullOrEmpty(commandText))
-            {
-                _commandDispatcher.Execute(commandText);
-            }
-        });
-    }
-
     private void IdleTimer_Tick(object? sender, EventArgs e)
     {
-        if (_isDeparted || _isAnimating || _commandDispatcher.HasPendingSelection) return;
+        if (_isDeparted || _isAnimating || _coordinator.HasPendingSelection) return;
 
         _idleSecondsPassed++;
-        if (_idleSecondsPassed >= _settings.IdleTimeoutSeconds)
+        if (_idleSecondsPassed >= _coordinator.Settings.IdleTimeoutSeconds)
         {
             DepartWithLightning();
         }
     }
 
-    private void ResetIdleTimer()
+    public void ResetIdleTimer()
     {
         _idleSecondsPassed = 0;
     }
@@ -252,11 +150,11 @@ public partial class MainWindow : Window, IDisposable
         if (_isDeparted || _isAnimating) return;
         StopGlide();
         _isAnimating = true;
-        _bubbleService.Close();
+        _coordinator.Bubble.Close();
 
         ChangeToRandomSprite();
         SplitAura(spreadMultiplier: 2.8, opacity: 0.75);
-        _soundService.Play(SoundEffect.GlitchBurst);
+        _coordinator.Sound.Play(SoundEffect.GlitchBurst);
 
         // Фаза 1: Дестабилизация и срыв контура
         var glitchX = new DoubleAnimationUsingKeyFrames();
@@ -295,13 +193,13 @@ public partial class MainWindow : Window, IDisposable
         double cx = Left + AuraPadding + (width / 2.0);
         double cy = Top + AuraPadding + (height / 2.0);
 
-        var monitor = GetSelectedMonitor();
+        var monitor = _coordinator.GetSelectedMonitor();
         Point edgePoint = FindNearestEdge(cx, cy, monitor.WorkAreaDip);
         double edgeLeft = edgePoint.X - AuraPadding - (width / 2.0);
         double edgeTop = edgePoint.Y - AuraPadding - (height / 2.0);
 
-        _soundService.Play(SoundEffect.DepartLightning);
-        _screenGlitchService.TriggerBurst(ScreenGlitchLevel.Strong, 240);
+        _coordinator.Sound.Play(SoundEffect.DepartLightning);
+        _coordinator.ScreenGlitch.TriggerBurst(ScreenGlitchLevel.Strong, 240);
         LightningOverlayWindow.StrikeCinematic(
             new Point(cx, cy),
             edgePoint,
@@ -325,7 +223,7 @@ public partial class MainWindow : Window, IDisposable
             _isAnimating = false;
             Visibility = Visibility.Hidden;
             GlitchCanvas.Children.Clear();
-            _wakeWordDetector.Reset();
+            _coordinator.ResetWakeWord();
             BeginAnimation(LeftProperty, null);
             BeginAnimation(TopProperty, null);
             ResetCharacterTransforms();
@@ -348,7 +246,7 @@ public partial class MainWindow : Window, IDisposable
             ResetIdleTimer();
             if (!string.IsNullOrEmpty(arrivalMessage))
             {
-                _bubbleService.Show(arrivalMessage, header ?? "[CAPRI//ONLINE]", status ?? "READY", displaySeconds);
+                _coordinator.Bubble.Show(arrivalMessage, header ?? "[CAPRI//ONLINE]", status ?? "READY", displaySeconds);
             }
             return;
         }
@@ -366,7 +264,7 @@ public partial class MainWindow : Window, IDisposable
         double totalWidth = width + (AuraPadding * 2.0);
         double totalHeight = height + (AuraPadding * 2.0);
 
-        var monitor = GetSelectedMonitor();
+        var monitor = _coordinator.GetSelectedMonitor();
         var work = monitor.WorkAreaDip;
         double minX = work.Left + 40;
         double maxX = Math.Max(minX, work.Right - totalWidth - 40);
@@ -389,7 +287,7 @@ public partial class MainWindow : Window, IDisposable
         ChangeToRandomSprite();
         ResetCharacterTransforms();
         SplitAura(spreadMultiplier: 3.0, opacity: 0.75);
-        _soundService.Play(SoundEffect.GlitchBurst);
+        _coordinator.Sound.Play(SoundEffect.GlitchBurst);
 
         // Фаза 1 (наведение прицела) -> Фаза 2 (удар молнии и влёт)
         LightningOverlayWindow.StrikeCinematic(
@@ -402,8 +300,8 @@ public partial class MainWindow : Window, IDisposable
             shockwaveOrigin: targetCenter,
             onStrikeStart: () =>
             {
-                _soundService.Play(SoundEffect.ArriveLightning);
-                _screenGlitchService.TriggerBurst(ScreenGlitchLevel.Horrible, 220);
+                _coordinator.Sound.Play(SoundEffect.ArriveLightning);
+                _coordinator.ScreenGlitch.TriggerBurst(ScreenGlitchLevel.Horrible, 220);
 
                 var flyEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.25 };
                 var leftAnim = new DoubleAnimation(startLeft, targetLeft, TimeSpan.FromMilliseconds(ArriveFlyMs)) { EasingFunction = flyEase };
@@ -465,7 +363,7 @@ public partial class MainWindow : Window, IDisposable
             _pendingArrivalMessage = null;
             _pendingArrivalHeader = null;
             _pendingArrivalStatus = null;
-            _bubbleService.Show(message, header, status, seconds);
+            _coordinator.Bubble.Show(message, header, status, seconds);
         };
 
         CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, glitchX);
@@ -478,7 +376,7 @@ public partial class MainWindow : Window, IDisposable
     {
         _isAnimating = true;
         SplitAura(spreadMultiplier: 2.4, opacity: 0.75);
-        _soundService.Play(SoundEffect.StartupBoot);
+        _coordinator.Sound.Play(SoundEffect.StartupBoot);
 
         var scaleX = new DoubleAnimationUsingKeyFrames();
         scaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.35, KeyTime.FromTimeSpan(TimeSpan.Zero)));
@@ -513,7 +411,7 @@ public partial class MainWindow : Window, IDisposable
             JitterAura();
             _isAnimating = false;
             ResetIdleTimer();
-            _bubbleService.Show(CapriPhrases.BootOnline, "[CAPRI//BOOT]", "ONLINE", 3);
+            _coordinator.Bubble.Show(CapriPhrases.BootOnline, "[CAPRI//BOOT]", "ONLINE", 3);
         };
 
         CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleX);
@@ -564,216 +462,20 @@ public partial class MainWindow : Window, IDisposable
         if (min == distLeft) return new Point(work.Left, y);
         return new Point(work.Right, y);
     }
-    private void ToggleOrBringCapri()
+    public void ToggleOrBringCapri()
     {
         if (_isDeparted) ArriveWithLightning();
         else DepartWithLightning();
     }
 
-    private void OpenSettingsWindow()
-    {
-        if (_activeSettingsWindow != null && _activeSettingsWindow.IsLoaded)
-        {
-            if (_activeSettingsWindow.WindowState == WindowState.Minimized)
-            {
-                _activeSettingsWindow.WindowState = WindowState.Normal;
-            }
-            _activeSettingsWindow.Activate();
-            return;
-        }
 
-        _activeSettingsWindow = new SettingsWindow(
-            _settings.ScalePercent,
-            _settings.IdleTimeoutSeconds,
-            _settings.ScreenGlitchLevel,
-            _settings.SpeechEngine,
-            _settings.SoundEnabled,
-            _settings.SoundVolume,
-            _settings.DiscordRpcEnabled,
-            OnScaleChanged,
-            OnTimeoutChanged,
-            OnGlitchLevelChanged,
-            OnSpeechEngineChanged,
-            OnSoundSettingsChanged,
-            OnDiscordRpcChanged,
-            _soundService,
-            _settings.AutoCheckUpdates,
-            OnAutoCheckUpdatesChanged,
-            CheckForUpdatesManualAsync,
-            _settings.MicrophoneDeviceName,
-            OnMicrophoneChanged,
-            _settings.SelectedMonitorDeviceName,
-            OnMonitorChanged,
-            _settings.EffectsOnSelectedMonitorOnly,
-            OnEffectsOnSelectedMonitorOnlyChanged,
-            _autoStartService.IsEnabled(),
-            OnAutoStartChanged,
-            OpenCommandTerminalWindow,
-            ShutdownWithAnimation,
-            DiscordPresenceOptions.FromSettings(_settings),
-            OnDiscordOptionsChanged,
-            _settings.MusicIslandEnabled,
-            OnMusicIslandChanged,
-            _settings.BatteryIslandEnabled,
-            _settings.BatteryLowThresholdPercent,
-            OnBatteryIslandChanged,
-            _settings.IslandsTransparent,
-            OnIslandsTransparentChanged,
-            _settings.WindowsTransparent,
-            OnWindowsTransparentChanged,
-            _settings.MusicProvider,
-            OnMusicProviderChanged,
-            _settings.SelfReminderEnabled,
-            _settings.SelfReminderMinMinutes,
-            _settings.SelfReminderMaxMinutes,
-            OnSelfReminderChanged,
-            _prankService);
-        _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
-        _activeSettingsWindow.Show();
-        _activeSettingsWindow.Activate();
-    }
-
-    private bool OnAutoStartChanged(bool enabled)
-    {
-        if (_autoStartService.TrySetEnabled(enabled, out string? errorMessage))
-        {
-            return true;
-        }
-
-        _soundService.Play(SoundEffect.CmdError);
-        _bubbleService.Show(CapriPhrases.AutoStartError(errorMessage), "[SYS::ERROR]", "FAILED", 4);
-        return false;
-    }
-
-    private void OpenCommandTerminalWindow()
-    {
-        if (_activeTerminalWindow != null && _activeTerminalWindow.IsLoaded)
-        {
-            if (_activeTerminalWindow.WindowState == WindowState.Minimized)
-            {
-                _activeTerminalWindow.WindowState = WindowState.Normal;
-            }
-            _activeTerminalWindow.Activate();
-            return;
-        }
-
-        _activeTerminalWindow = new CommandTerminalWindow(ExecuteTerminalCommand, _soundService);
-        _activeTerminalWindow.Closed += (_, _) => _activeTerminalWindow = null;
-        _activeTerminalWindow.Show();
-        _activeTerminalWindow.Activate();
-    }
-
-    private bool ExecuteTerminalCommand(string rawCommand)
-    {
-        ResetIdleTimer();
-        ScheduleNextSelfReminder();
-        if (_isDeparted)
-        {
-            ArriveWithLightning();
-        }
-
-        string commandToExecute = rawCommand.Trim();
-        if (_wakeWordDetector.ProcessInput(commandToExecute, out string? extracted, out _)
-            && !string.IsNullOrWhiteSpace(extracted))
-        {
-            commandToExecute = extracted;
-        }
-
-        return _commandDispatcher.Execute(commandToExecute);
-    }
-
-    private void WriteToCommandTerminal(string text)
-    {
-        Dispatcher.Invoke(() =>
-        {
-            OpenCommandTerminalWindow();
-            _activeTerminalWindow?.AppendOutput(text);
-        });
-    }
-
-    private void OnAutoCheckUpdatesChanged(bool enabled)
-    {
-        _settings.AutoCheckUpdates = enabled;
-        _settingsService.Save(_settings);
-    }
-
-    private async Task CheckForUpdatesOnStartupAsync()
-    {
-#if !DEBUG
-        if (!UpdateService.ShouldAutoCheck(_settings, DateTime.UtcNow)) return;
-        try
-        {
-            await Task.Delay(TimeSpan.FromSeconds(4));
-            var update = await _updateService.CheckForUpdatesAsync(App.AppVersion, _settings.SkippedUpdateVersion);
-            _settings.LastUpdateCheckUtc = DateTime.UtcNow;
-            _settingsService.Save(_settings);
-            if (update != null && !Dispatcher.HasShutdownStarted)
-            {
-                Dispatcher.Invoke(() => ShowUpdateDialog(update));
-            }
-        }
-        catch
-        {
-            // Фоновая проверка при старте не должна мешать работе приложения
-        }
-#else
-        await Task.CompletedTask;
-#endif
-    }
-
-    private async Task<string> CheckForUpdatesManualAsync()
-    {
-        try
-        {
-            var update = await _updateService.CheckForUpdatesAsync(App.AppVersion, _settings.SkippedUpdateVersion, ignoreSkipped: true);
-            _settings.LastUpdateCheckUtc = DateTime.UtcNow;
-            _settingsService.Save(_settings);
-            if (update == null) return CapriPhrases.UpdateLatestVersion;
-
-            ShowUpdateDialog(update);
-            return CapriPhrases.UpdateFound(update.TagName);
-        }
-        catch
-        {
-            return CapriPhrases.UpdateCheckFailed;
-        }
-    }
-
-    private void ShowUpdateDialog(UpdateInfo update)
-    {
-        if (_activeUpdateDialog != null && _activeUpdateDialog.IsLoaded)
-        {
-            _activeUpdateDialog.Activate();
-            return;
-        }
-
-        _activeUpdateDialog = new UpdateDialogWindow(
-            update,
-            _updateService,
-            skipped =>
-            {
-                _settings.SkippedUpdateVersion = skipped;
-                _settingsService.Save(_settings);
-            },
-            beforeShutdown: () =>
-            {
-                _allowImmediateClose = true;
-                _activeSettingsWindow?.Close();
-                _activeTerminalWindow?.Close();
-                _trayService.Dispose();
-            },
-            _soundService);
-        _activeUpdateDialog.Closed += (_, _) => _activeUpdateDialog = null;
-        _activeUpdateDialog.Show();
-        _activeUpdateDialog.Activate();
-    }
 
     private void UpdateBubblePosition()
     {
         if (_isDeparted) return;
         double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
         double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
-        _bubbleService.UpdatePosition(Left + AuraPadding, Top + AuraPadding, width, height);
+        _coordinator.Bubble.UpdatePosition(Left + AuraPadding, Top + AuraPadding, width, height);
     }
 
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -783,7 +485,7 @@ public partial class MainWindow : Window, IDisposable
         ShutdownWithAnimation();
     }
 
-    private void ShutdownWithAnimation()
+    public void ShutdownWithAnimation()
     {
         if (_isShuttingDown) return;
         StopGlide();
@@ -792,15 +494,8 @@ public partial class MainWindow : Window, IDisposable
 
         _idleTimer.Stop();
         _glitchTimer.Stop();
-        _selfReminderTimer.Stop();
-        _prankService.RestoreAll();
-        _activeSettingsWindow?.Close();
-        _activeTerminalWindow?.Close();
-        _activeUpdateDialog?.Close();
-        _musicIslandWindow?.Close();
-        _batteryIslandWindow?.Close();
         _trailOverlay?.Close();
-        _bubbleService.Close();
+        _coordinator.PrepareForShutdown();
 
         if (_isDeparted || Visibility != Visibility.Visible)
         {
@@ -810,7 +505,7 @@ public partial class MainWindow : Window, IDisposable
         }
 
         SplitAura(spreadMultiplier: 3.0, opacity: 0.85);
-        _soundService.Play(SoundEffect.ShutdownPowerOff);
+        _coordinator.Sound.Play(SoundEffect.ShutdownPowerOff);
 
         var scaleX = new DoubleAnimationUsingKeyFrames();
         scaleX.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.45, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(85))));
@@ -845,36 +540,10 @@ public partial class MainWindow : Window, IDisposable
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
         StopGlide();
-        _activeUpdateDialog?.Close();
-        _musicIslandWindow?.Close();
-        _batteryIslandWindow?.Close();
         _trailOverlay?.Close();
         _idleTimer.Stop();
         _glitchTimer.Stop();
-        _selfReminderTimer.Stop();
-        _prankService.Dispose();
-        _mediaPollTimer.Stop();
-        _batteryPollTimer.Stop();
-
-        var speechService = _speechService;
-        _speechService = null;
-        if (speechService != null)
-        {
-            speechService.SpeechRecognized -= OnSpeechRecognized;
-            speechService.StatusReported -= OnSpeechStatusReported;
-        }
-
         Dispose();
-
-        if (speechService != null)
-        {
-            _ = Task.Run(() =>
-            {
-                try { speechService.Dispose(); } catch { }
-            });
-        }
-
-        _bubbleService.Close();
     }
 
     private bool _disposed;
@@ -884,16 +553,11 @@ public partial class MainWindow : Window, IDisposable
         if (_disposed) return;
         _disposed = true;
 
-        _discordRpcService.Dispose();
-        _screenGlitchService.Dispose();
-        _trayService.Dispose();
-        _soundService.Dispose();
-        _speechCts?.Cancel();
-        _speechCts?.Dispose();
-        _speechCts = null;
+        _coordinator.Dispose();
         GC.SuppressFinalize(this);
     }
-    private void ApplyScale(double scalePercent)
+
+    public void ApplyScale(double scalePercent)
     {
         double newSize = BaseSize * (scalePercent / 100.0);
 
@@ -932,337 +596,33 @@ public partial class MainWindow : Window, IDisposable
         GlitchCanvas.Height = newSize;
     }
 
-    private void OnScaleChanged(double scalePercent)
+    public void MoveToMonitorCenter(DisplayMonitorInfo monitor)
     {
-        _settings.ScalePercent = scalePercent;
-        ApplyScale(scalePercent);
-        _settingsService.Save(_settings);
-        ResetIdleTimer();
+        if (_isDeparted || _isAnimating) return;
+
+        var work = monitor.WorkAreaDip;
+        double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+        double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+        double totalW = width + (AuraPadding * 2.0);
+        double totalH = height + (AuraPadding * 2.0);
+        Left = work.Left + Math.Max(40, (work.Width - totalW) / 2.0);
+        Top = work.Top + Math.Max(40, (work.Height - totalH) / 2.0);
+        UpdateBubblePosition();
     }
 
-    private void OnTimeoutChanged(int timeoutSeconds)
-    {
-        _settings.IdleTimeoutSeconds = timeoutSeconds;
-        _settingsService.Save(_settings);
-        ResetIdleTimer();
-    }
 
-    private void OnSelfReminderChanged(bool enabled, int minMinutes, int maxMinutes)
-    {
-        int clampedMin = Math.Clamp(minMinutes, 1, 180);
-        int clampedMax = Math.Clamp(maxMinutes, clampedMin, 180);
-        _settings.SelfReminderEnabled = enabled;
-        _settings.SelfReminderMinMinutes = clampedMin;
-        _settings.SelfReminderMaxMinutes = clampedMax;
-        _settingsService.Save(_settings);
-        ScheduleNextSelfReminder();
-    }
 
-    private void ScheduleNextSelfReminder()
-    {
-        _selfReminderTimer.Stop();
-        if (!_settings.SelfReminderEnabled || _isShuttingDown) return;
 
-        int minMin = Math.Clamp(_settings.SelfReminderMinMinutes, 1, 180);
-        int maxMin = Math.Clamp(_settings.SelfReminderMaxMinutes, minMin, 180);
-        int delaySeconds = _rand.Next(minMin * 60, (maxMin * 60) + 1);
-        _selfReminderTimer.Interval = TimeSpan.FromSeconds(delaySeconds);
-        _selfReminderTimer.Start();
-    }
 
-    private void SelfReminderTimer_Tick(object? sender, EventArgs e)
-    {
-        _selfReminderTimer.Stop();
-        if (_isShuttingDown || !_settings.SelfReminderEnabled) return;
 
-        if (_isAnimating || _commandDispatcher.HasPendingSelection)
-        {
-            _selfReminderTimer.Interval = TimeSpan.FromSeconds(10);
-            _selfReminderTimer.Start();
-            return;
-        }
 
-        string? monitorDeviceName = GetSelectedMonitor().DeviceName;
-        if (_prankService.TryTriggerRandomPrank(monitorDeviceName, out PrankTriggerResult prankResult))
-        {
-            string prankPhrase = CapriPhrases.GetPrankPhrase(prankResult.Type, _rand);
-            ArriveWithLightning(prankPhrase, "[CAPRI//PRANK]", "TRICK", 5);
-        }
-        else
-        {
-            string phrase = CapriPhrases.SelfReminderPhrases[_rand.Next(CapriPhrases.SelfReminderPhrases.Length)];
-            ArriveWithLightning(phrase, "[CAPRI//REMIND]", "PING", 5);
-        }
 
-        ScheduleNextSelfReminder();
-    }
-
-    private void OnGlitchLevelChanged(ScreenGlitchLevel glitchLevel)
-    {
-        _settings.ScreenGlitchLevel = glitchLevel;
-        _settingsService.Save(_settings);
-        _screenGlitchService.SetLevel(glitchLevel);
-    }
-
-    private void OnSpeechEngineChanged(SpeechRecognitionEngine engine)
-    {
-        if (_settings.SpeechEngine == engine) return;
-        _settings.SpeechEngine = engine;
-        _settingsService.Save(_settings);
-        StartSpeechRecognition(engine);
-        _ = RefreshMediaStateAsync();
-    }
-
-    private void OnMicrophoneChanged(string? deviceName)
-    {
-        if (string.Equals(_settings.MicrophoneDeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) return;
-        _settings.MicrophoneDeviceName = deviceName;
-        _settingsService.Save(_settings);
-        StartSpeechRecognition(_settings.SpeechEngine);
-    }
-
-    private void OnMonitorChanged(string? deviceName)
-    {
-        if (string.Equals(_settings.SelectedMonitorDeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) return;
-        _settings.SelectedMonitorDeviceName = deviceName;
-        _settingsService.Save(_settings);
-        _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
-        _trailOverlay?.SyncBounds(GetGlitchTargetBounds());
-        _musicIslandWindow?.UpdatePosition(_settings.SelectedMonitorDeviceName);
-        _batteryIslandWindow?.UpdatePosition(_settings.SelectedMonitorDeviceName);
-
-        if (!_isDeparted && !_isAnimating)
-        {
-            var work = GetSelectedMonitor().WorkAreaDip;
-            double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
-            double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
-            double totalW = width + (AuraPadding * 2.0);
-            double totalH = height + (AuraPadding * 2.0);
-            Left = work.Left + Math.Max(40, (work.Width - totalW) / 2.0);
-            Top = work.Top + Math.Max(40, (work.Height - totalH) / 2.0);
-            UpdateBubblePosition();
-        }
-    }
-
-    private void OnEffectsOnSelectedMonitorOnlyChanged(bool onlySelected)
-    {
-        _settings.EffectsOnSelectedMonitorOnly = onlySelected;
-        _settingsService.Save(_settings);
-        _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
-        _trailOverlay?.SyncBounds(GetGlitchTargetBounds());
-    }
-
-    private DisplayMonitorInfo GetSelectedMonitor() =>
-        DisplayMonitorHelper.ResolveMonitor(_settings.SelectedMonitorDeviceName);
-
-    private Rect? GetGlitchTargetBounds() =>
-        _settings.EffectsOnSelectedMonitorOnly ? GetSelectedMonitor().BoundsDip : null;
-
-    private void OnSoundSettingsChanged(bool enabled, double volume)
-    {
-        _settings.SoundEnabled = enabled;
-        _settings.SoundVolume = volume;
-        _soundService.IsEnabled = enabled;
-        _soundService.Volume = volume;
-        _settingsService.Save(_settings);
-    }
-
-    private void OnDiscordRpcChanged(bool enabled)
-    {
-        _settings.DiscordRpcEnabled = enabled;
-        _settingsService.Save(_settings);
-        _discordRpcService.SetEnabled(enabled);
-        UpdateMediaPollingState();
-    }
-
-    private void OnMusicIslandChanged(bool enabled)
-    {
-        _settings.MusicIslandEnabled = enabled;
-        _settingsService.Save(_settings);
-        if (!enabled)
-        {
-            _musicIslandWindow?.HideIsland();
-        }
-        UpdateMediaPollingState();
-    }
-
-    private void OnMusicProviderChanged(MusicProvider provider)
-    {
-        _settings.MusicProvider = provider;
-        _spotifyService.Provider = provider;
-        _settingsService.Save(_settings);
-        if (_settings.DiscordRpcEnabled || _settings.MusicIslandEnabled)
-        {
-            _ = RefreshMediaStateAsync();
-        }
-    }
-
-    private void OnBatteryIslandChanged(bool enabled, int thresholdPercent)
-    {
-        _settings.BatteryIslandEnabled = enabled;
-        _settings.BatteryLowThresholdPercent = thresholdPercent;
-        _settingsService.Save(_settings);
-        if (!enabled)
-        {
-            _batteryIslandWindow?.HideIsland();
-        }
-        UpdateBatteryPollingState();
-    }
-
-    private void OnIslandsTransparentChanged(bool transparent)
-    {
-        _settings.IslandsTransparent = transparent;
-        _settingsService.Save(_settings);
-        App.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
-    }
-
-    private void OnWindowsTransparentChanged(bool transparent)
-    {
-        _settings.WindowsTransparent = transparent;
-        _settingsService.Save(_settings);
-        App.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
-    }
-
-    private void UpdateBatteryPollingState()
-    {
-        if (_settings.BatteryIslandEnabled)
-        {
-            if (!_batteryPollTimer.IsEnabled) _batteryPollTimer.Start();
-            _ = RefreshBatteryStateAsync();
-        }
-        else
-        {
-            _batteryPollTimer.Stop();
-        }
-    }
-
-    private async Task RefreshBatteryStateAsync()
-    {
-        if (_isBatteryPollInFlight || !_settings.BatteryIslandEnabled) return;
-        _isBatteryPollInFlight = true;
-        try
-        {
-            var devices = await _batteryService.GetConnectedDevicesAsync(_settings.BatteryLowThresholdPercent);
-            if (_settings.BatteryIslandEnabled)
-            {
-                _batteryIslandWindow?.UpdateDevices(devices, _settings.SelectedMonitorDeviceName);
-            }
-            else
-            {
-                _batteryIslandWindow?.HideIsland();
-            }
-        }
-        finally
-        {
-            _isBatteryPollInFlight = false;
-        }
-    }
-
-    private void UpdateMediaPollingState()
-    {
-        if (_settings.DiscordRpcEnabled || _settings.MusicIslandEnabled)
-        {
-            if (!_mediaPollTimer.IsEnabled) _mediaPollTimer.Start();
-            _ = RefreshMediaStateAsync();
-        }
-        else
-        {
-            _mediaPollTimer.Stop();
-        }
-    }
-
-    private void OnDiscordOptionsChanged(DiscordPresenceOptions options)
-    {
-        _settings.DiscordShowTrack = options.ShowTrack;
-        _settings.DiscordShowTimestamps = options.ShowTimestamps;
-        _settings.DiscordShowSpeechEngine = options.ShowSpeechEngine;
-        _settings.DiscordShowVersion = options.ShowVersion;
-        _settings.DiscordShowDownloadButton = options.ShowDownloadButton;
-        _settings.DiscordShowAssets = options.ShowAssets;
-        _settingsService.Save(_settings);
-
-        if (_settings.DiscordRpcEnabled)
-        {
-            _ = RefreshMediaStateAsync();
-        }
-    }
-
-    private async Task RefreshMediaStateAsync()
-    {
-        if (_isMediaPollInFlight || (!_settings.DiscordRpcEnabled && !_settings.MusicIslandEnabled)) return;
-        _isMediaPollInFlight = true;
-        try
-        {
-            SpotifyTrackInfo? track = await _spotifyService.GetCurrentTrackAsync();
-            if (_settings.DiscordRpcEnabled)
-            {
-                _discordRpcService.UpdatePresence(
-                    track,
-                    _settings.SpeechEngine,
-                    App.AppVersion,
-                    DiscordPresenceOptions.FromSettings(_settings));
-            }
-
-            if (_settings.MusicIslandEnabled)
-            {
-                _musicIslandWindow?.UpdateTrack(track, _settings.SelectedMonitorDeviceName);
-            }
-            else
-            {
-                _musicIslandWindow?.HideIsland();
-            }
-        }
-        finally
-        {
-            _isMediaPollInFlight = false;
-        }
-    }
-
-    private void OnSpeechStatusReported(string msg, string status)
-    {
-        _bubbleService.Show(msg, "[CAPRI//VOICE]", status, 3);
-    }
-
-    private void StartSpeechRecognition(SpeechRecognitionEngine engine)
-    {
-        _speechCts?.Cancel();
-        _speechCts?.Dispose();
-        if (_speechService != null)
-        {
-            _speechService.SpeechRecognized -= OnSpeechRecognized;
-            _speechService.StatusReported -= OnSpeechStatusReported;
-            _speechService.Dispose();
-            _speechService = null;
-        }
-
-        _speechCts = new CancellationTokenSource();
-        CancellationToken ct = _speechCts.Token;
-
-        int deviceNumber = AudioDeviceHelper.ResolveDeviceIndex(_settings.MicrophoneDeviceName);
-        ISpeechRecognitionService service = engine switch
-        {
-            SpeechRecognitionEngine.Whisper => new WhisperSpeechRecognitionService(deviceNumber),
-            SpeechRecognitionEngine.Sherpa => new SherpaSpeechRecognitionService(deviceNumber),
-            _ => new VoskSpeechRecognitionService(deviceNumber)
-        };
-
-        service.StatusReported += OnSpeechStatusReported;
-        service.SpeechRecognized += OnSpeechRecognized;
-        _speechService = service;
-
-        _ = Task.Run(async () =>
-        {
-            try { await service.InitializeAndStartAsync(ct); }
-            catch (OperationCanceledException) { }
-            catch (Exception ex) { _bubbleService.Show(CapriPhrases.VoiceModuleError(ex.Message), "[CAPRI//ERROR]", "FAIL", 4); }
-        }, ct);
-    }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         StopGlide();
         ResetIdleTimer();
-        ScheduleNextSelfReminder();
+        _coordinator.ScheduleNextSelfReminder();
         if (e.ChangedButton == MouseButton.Left && !_isAnimating)
         {
             _isDragging = true;
@@ -1303,7 +663,7 @@ public partial class MainWindow : Window, IDisposable
     private void Window_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
     {
         ResetIdleTimer();
-        OpenSettingsWindow();
+        _coordinator.OpenSettingsWindow();
     }
 
     private void Window_MouseMove(object sender, MouseEventArgs e)
@@ -1365,7 +725,7 @@ public partial class MainWindow : Window, IDisposable
         double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
         double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
         var charBounds = new Rect(Left + AuraPadding, Top + AuraPadding, width, height);
-        var work = GetSelectedMonitor().WorkAreaDip;
+        var work = _coordinator.GetSelectedMonitor().WorkAreaDip;
 
         if (DragThrowPhysics.IsApproachingEdge(charBounds, work, _glideVx, _glideVy))
         {
@@ -1399,7 +759,7 @@ public partial class MainWindow : Window, IDisposable
     {
         if (_isAnimating || _isDeparted || _isShuttingDown) return;
         _isAnimating = true;
-        _bubbleService.Close();
+        _coordinator.Bubble.Close();
 
         double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
         double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
@@ -1409,7 +769,7 @@ public partial class MainWindow : Window, IDisposable
         Point startCenter = new(Left + AuraPadding + (width / 2.0), Top + AuraPadding + (height / 2.0));
 
         SplitAura(spreadMultiplier: 2.5, opacity: 0.75);
-        _soundService.Play(SoundEffect.GlitchBurst);
+        _coordinator.Sound.Play(SoundEffect.GlitchBurst);
 
         var vanishDuration = TimeSpan.FromMilliseconds(120);
         var vanishOp = new DoubleAnimation(1.0, 0.0, vanishDuration);
@@ -1424,7 +784,7 @@ public partial class MainWindow : Window, IDisposable
                 return;
             }
 
-            var work = GetSelectedMonitor().WorkAreaDip;
+            var work = _coordinator.GetSelectedMonitor().WorkAreaDip;
             Point targetPos = DragThrowPhysics.PickSafeRespawnPosition(work, totalWidth, totalHeight, startCenter, _rand);
             Point targetCenter = new(targetPos.X + AuraPadding + (width / 2.0), targetPos.Y + AuraPadding + (height / 2.0));
 
@@ -1434,8 +794,8 @@ public partial class MainWindow : Window, IDisposable
             ResetCharacterTransforms();
             SplitAura(spreadMultiplier: 2.4, opacity: 0.7);
 
-            _soundService.Play(SoundEffect.ArriveLightning);
-            _screenGlitchService.TriggerBurst(ScreenGlitchLevel.Medium, 160);
+            _coordinator.Sound.Play(SoundEffect.ArriveLightning);
+            _coordinator.ScreenGlitch.TriggerBurst(ScreenGlitchLevel.Medium, 160);
             LightningOverlayWindow.StrikeCinematic(
                 startCenter,
                 targetCenter,
