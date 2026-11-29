@@ -9,6 +9,24 @@ public static class WindowClickThroughHelper
 {
     private const int GwlExStyle = -20;
     private const int WsExTransparent = 0x00000020;
+    private const int WsExToolWindow = 0x00000080;
+    private const int WsExNoActivate = 0x08000000;
+
+    /// <summary>
+    /// Скрывает окно из переключателей Alt+Tab и Win+Tab и предотвращает перехват фокуса.
+    /// </summary>
+    public static void HideFromTaskSwitcher(Window window)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == IntPtr.Zero) return;
+
+        int exStyle = GetWindowLong(hwnd, GwlExStyle);
+        int updated = exStyle | WsExToolWindow | WsExNoActivate;
+        if (updated != exStyle)
+        {
+            _ = SetWindowLong(hwnd, GwlExStyle, updated);
+        }
+    }
 
     /// <summary>
     /// Включает или выключает Win32-флаг WS_EX_TRANSPARENT на окне.

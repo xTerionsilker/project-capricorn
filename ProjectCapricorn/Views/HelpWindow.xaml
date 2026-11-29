@@ -58,7 +58,7 @@
         <Path Data="M 0,28 L 0,18 L 18,0 L 32,0" Stroke="#0fff55" StrokeThickness="2" />
         <Path Data="M 688,520 L 702,520 L 720,502 L 720,488" Stroke="#0fff55" StrokeThickness="2" />
 
-        <Grid Margin="20,16,20,16">
+        <Grid x:Name="RootContentGrid" Margin="20,16,20,16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />

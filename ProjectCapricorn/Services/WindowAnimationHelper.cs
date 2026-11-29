@@ -1,11 +1,30 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace ProjectCapricorn.Services;
 
 public static class WindowAnimationHelper
 {
+    private static readonly SolidColorBrush[] GlitchBrushes =
+    [
+        CreateFrozenBrush(0xfe, 0x09, 0x2b), // Hazard Red
+        CreateFrozenBrush(0x42, 0x80, 0xf1), // Electric Blue
+        CreateFrozenBrush(0x0f, 0xff, 0x55), // Neon Green
+        CreateFrozenBrush(0xf0, 0xf1, 0xf5), // Ghost White
+        CreateFrozenBrush(0x04, 0x00, 0x14)  // Deep Void
+    ];
+
+    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
     public static void AttachGlitchAnimations(
         Window window,
         TranslateTransform translate,
@@ -88,5 +107,115 @@ public static class WindowAnimationHelper
         window.BeginAnimation(UIElement.OpacityProperty, opAnim);
         translate.BeginAnimation(TranslateTransform.XProperty, xAnim);
         scale.BeginAnimation(ScaleTransform.ScaleYProperty, yAnim);
+    }
+
+    public static void AttachAmbientGlitch(
+        Window window,
+        TranslateTransform translate,
+        Panel hostPanel,
+        double maxShiftX = 3.0)
+    {
+        var canvas = new Canvas
+        {
+            IsHitTestVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            ClipToBounds = true
+        };
+        Panel.SetZIndex(canvas, 999);
+        if (hostPanel is Grid grid)
+        {
+            Grid.SetRowSpan(canvas, Math.Max(1, grid.RowDefinitions.Count));
+            Grid.SetColumnSpan(canvas, Math.Max(1, grid.ColumnDefinitions.Count));
+        }
+        hostPanel.Children.Add(canvas);
+
+        var rand = new Random();
+        int burstFramesLeft = 0;
+        var pauseTimer = new DispatcherTimer();
+        var burstTimer = new DispatcherTimer();
+
+        void ScheduleNextPause()
+        {
+            pauseTimer.Stop();
+            pauseTimer.Interval = TimeSpan.FromMilliseconds(rand.Next(4500, 9501));
+            if (window.IsVisible) pauseTimer.Start();
+        }
+
+        void StopBurst()
+        {
+            burstTimer.Stop();
+            canvas.Children.Clear();
+            translate.BeginAnimation(TranslateTransform.XProperty, null);
+            translate.X = 0;
+        }
+
+        pauseTimer.Tick += (_, _) =>
+        {
+            pauseTimer.Stop();
+            if (!window.IsVisible || window.WindowState == WindowState.Minimized) return;
+            burstFramesLeft = rand.Next(2, 5);
+            burstTimer.Interval = TimeSpan.FromMilliseconds(rand.Next(45, 71));
+            burstTimer.Start();
+        };
+
+        burstTimer.Tick += (_, _) =>
+        {
+            if (!window.IsVisible || window.WindowState == WindowState.Minimized || burstFramesLeft-- <= 0)
+            {
+                StopBurst();
+                ScheduleNextPause();
+                return;
+            }
+            RenderWindowGlitchFrame(canvas, hostPanel, translate, rand, maxShiftX, burstFramesLeft == 1);
+            burstTimer.Interval = TimeSpan.FromMilliseconds(rand.Next(45, 71));
+        };
+
+        window.IsVisibleChanged += (_, _) =>
+        {
+            if (window.IsVisible) ScheduleNextPause();
+            else { pauseTimer.Stop(); StopBurst(); }
+        };
+        window.Closed += (_, _) => { pauseTimer.Stop(); burstTimer.Stop(); canvas.Children.Clear(); };
+        if (window.IsVisible) ScheduleNextPause();
+    }
+
+    private static void RenderWindowGlitchFrame(
+        Canvas canvas,
+        Panel hostPanel,
+        TranslateTransform translate,
+        Random rand,
+        double maxShiftX,
+        bool applyShift)
+    {
+        canvas.Children.Clear();
+        double w = hostPanel.ActualWidth;
+        double h = hostPanel.ActualHeight;
+        if (w <= 4 || h <= 4) return;
+
+        translate.BeginAnimation(TranslateTransform.XProperty, null);
+        translate.X = applyShift && maxShiftX > 0
+            ? (rand.Next(0, 2) == 0 ? -1 : 1) * (1.0 + rand.NextDouble() * (maxShiftX - 1.0))
+            : 0;
+
+        int count = rand.Next(1, 4);
+        for (int i = 0; i < count; i++)
+        {
+            double barWidth = Math.Max(12, w * (0.15 + rand.NextDouble() * 0.50));
+            double barHeight = rand.Next(1, 4);
+            double left = rand.NextDouble() * Math.Max(1, w - barWidth);
+            double top = rand.NextDouble() * Math.Max(1, h - barHeight);
+
+            var rect = new Rectangle
+            {
+                Width = barWidth,
+                Height = barHeight,
+                Fill = GlitchBrushes[rand.Next(GlitchBrushes.Length)],
+                Opacity = 0.25 + rand.NextDouble() * 0.30
+            };
+            Canvas.SetLeft(rect, left);
+            Canvas.SetTop(rect, top);
+            canvas.Children.Add(rect);
+        }
     }
 }

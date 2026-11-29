@@ -98,10 +98,11 @@ project-capricorn/
     │   ├── TrayIconService.cs                # Интеграция с системным треем (Shell_NotifyIcon)
     │   ├── UpdateService.cs                  # Проверка релизов GitHub, загрузка и перезапуск
     │   ├── MarkdownFlowDocumentRenderer.cs   # Рендеринг Markdown-описаний релизов в WPF FlowDocument
-    │   ├── WindowAnimationHelper.cs          # Единые глитч-анимации открытия/закрытия окон WPF
-    │   └── WindowClickThroughHelper.cs       # Включение click-through (WS_EX_TRANSPARENT) и hover-трекинг курсора
+    │   ├── WindowAnimationHelper.cs          # Единые глитч-анимации открытия/закрытия и периодические микро-глитчи окон WPF
+    │   └── WindowClickThroughHelper.cs       # Включение click-through (WS_EX_TRANSPARENT), скрытие из Alt+Tab/Win+Tab и hover-трекинг курсора
     ├── Resources/           # Системные ресурсы (app.ico)
     └── Assets/
+        ├── Data/            # Встроенные JSON-данные (help_commands.json — справочник команд)
         ├── Sprites/         # Графика и спрайты персонажа
         └── Sounds/          # 16-битные звуковые эффекты (.wav)
 ```
@@ -147,13 +148,13 @@ project-capricorn/
   Служба опроса заряда подключённых Bluetooth-устройств через нативный Win32 `setupapi.dll` (`DEVPKEY_Device_BatteryPercentage`, `DEVPKEY_Device_Class`) и WinRT `DeviceInformation` с классификацией по категориям (`Mouse`, `Keyboard`, `Headphones`) и дедупликацией.
 
 - **`Services/WindowAnimationHelper.cs`**  
-  Общий хелпер глитч-анимаций открытия и закрытия окон (`Opacity`, `TranslateTransform.X`, `ScaleTransform.ScaleY`, звуки `UiOpen`/`UiClose`), используемый в `SettingsWindow`, `HelpWindow`, `CommandTerminalWindow`, `UpdateDialogWindow`, `SpeechBubbleWindow` и `MusicIslandWindow`.
+  Общий хелпер глитч-анимаций открытия/закрытия (`Opacity`, `TranslateTransform.X`, `ScaleTransform.ScaleY`, звуки `UiOpen`/`UiClose`) и ненавязчивых периодических микро-глитчей с паузами (`AttachAmbientGlitch`), используемый в `SettingsWindow`, `HelpWindow`, `CommandTerminalWindow`, `UpdateDialogWindow`, `SpeechBubbleWindow`, `MusicIslandWindow` и `BatteryIslandWindow`.
 
 - **`Views/CommandTerminalWindow.xaml` / `Views/CommandTerminalWindow.xaml.cs`**  
   HUD-окно текстового терминала для ввода команд без микрофона: поддерживает лог вывода, команды справки `help`/`?` и очистки `clear`/`cls`, а также маршрутизацию команд в `CommandDispatcher`.
 
 - **`Views/HelpWindow.xaml` / `Views/HelpWindow.xaml.cs`**  
-  HUD-окно справки с двумя вкладками (`[01] КОМАНДЫ` — 6 сворачиваемых категорий со счётчиком команд, тегами-псевдонимами, примерами вызова и описаниями; `[02] ВЕРСИИ` — история релизов с описанием изменений, загружаемая парсингом GitHub Releases API через `UpdateService` и рендерингом Markdown через `MarkdownFlowDocumentRenderer`). Открывается кнопкой `[HELP] Справка` в `SettingsWindow`.
+  HUD-окно справки с двумя вкладками (`[01] КОМАНДЫ` — 6 сворачиваемых категорий со счётчиком команд, тегами-псевдонимами, примерами вызова и описаниями, загружаемыми из встроенного ресурса `Assets/Data/help_commands.json`; `[02] ВЕРСИИ` — история релизов с описанием изменений, загружаемая парсингом GitHub Releases API через `UpdateService` и рендерингом Markdown через `MarkdownFlowDocumentRenderer`). Открывается кнопкой `[HELP] Справка` в `SettingsWindow`.
 
 - **`Services/AppCoordinator.cs`**  
   Координатор жизненного цикла сервисов, таймеров опроса (`_mediaPollTimer`, `_batteryPollTimer`, `_selfReminderTimer`), STT-движков, автообновлений, трея и дочерних окон (`SettingsWindow`, `CommandTerminalWindow`, `UpdateDialogWindow`, `MusicIslandWindow`, `BatteryIslandWindow`).

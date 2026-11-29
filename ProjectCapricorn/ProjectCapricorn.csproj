@@ -19,6 +19,7 @@
     <Resource Include="Resources\app.ico" />
     <Resource Include="Assets\**\*.png" />
     <Resource Include="Assets\Sounds\**\*.wav" />
+    <EmbeddedResource Include="Assets\Data\help_commands.json" />
   </ItemGroup>
 
   <ItemGroup>

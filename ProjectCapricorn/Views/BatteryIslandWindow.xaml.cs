@@ -40,6 +40,7 @@ public partial class BatteryIslandWindow : Window
     public BatteryIslandWindow()
     {
         InitializeComponent();
+        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
         _hoverCollapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
         _hoverCollapseTimer.Tick += (_, _) =>
         {
@@ -63,6 +64,7 @@ public partial class BatteryIslandWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        WindowClickThroughHelper.HideFromTaskSwitcher(this);
         WindowClickThroughHelper.EnableClickThrough(this);
     }
 

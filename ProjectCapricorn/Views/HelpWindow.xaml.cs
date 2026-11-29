@@ -1,3 +1,6 @@
+using System.IO;
+using System.Reflection;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -35,150 +38,36 @@ public partial class HelpWindow : Window, IDisposable
         _updateService = updateService ?? new UpdateService();
         CategoriesItemsControl.ItemsSource = GetCategories();
         WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
+        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
     }
 
-    public static IReadOnlyList<HelpCommandCategory> GetCategories() =>
-    [
-        new HelpCommandCategory(
-            "[01] ГОЛОС И ТЕРМИНАЛ",
-            [
-                new HelpCommandItem(
-                    "Голосовое обращение (Wake-Word)",
-                    "капри, каприкорн, capri, capricorn",
-                    "Активирует диалоговое окно (5 сек) или выполняет слитную команду. Допустимые префиксы перед именем: эй, привет, слушай, ну, ок, hey, hello, hi.",
-                    "«Эй, Капри, пауза»"),
-                new HelpCommandItem(
-                    "Справка терминала",
-                    "help, ?",
-                    "Выводит краткий список команд внутри текстового терминала.",
-                    "help"),
-                new HelpCommandItem(
-                    "Очистка терминала",
-                    "clear, cls",
-                    "Очищает журнал вывода текстового терминала.",
-                    "clear")
-            ]),
-        new HelpCommandCategory(
-            "[02] МУЗЫКА (SPOTIFY / YT MUSIC)",
-            [
-                new HelpCommandItem(
-                    "Пауза",
-                    "пауза, стоп, останови, останови музыку, приостанови, замолчи, pause, stop",
-                    "Приостанавливает воспроизведение текущего трека в выбранном музыкальном сервисе.",
-                    "«Капри, пауза»"),
-                new HelpCommandItem(
-                    "Воспроизведение",
-                    "играй, плей, продолжи, включи музыку, запусти, возобнови, play, resume",
-                    "Запускает или возобновляет воспроизведение в выбранном музыкальном сервисе.",
-                    "«Капри, играй»"),
-                new HelpCommandItem(
-                    "Следующий трек",
-                    "следующий, следующий трек, следующая песня, дальше, вперед, скип, next, skip",
-                    "Переключает воспроизведение на следующий трек.",
-                    "«Капри, скип»"),
-                new HelpCommandItem(
-                    "Предыдущий трек",
-                    "предыдущий, предыдущий трек, предыдущая песня, назад, верни, previous, prev, back",
-                    "Возвращает воспроизведение на предыдущий трек.",
-                    "«Капри, назад»"),
-                new HelpCommandItem(
-                    "Поиск трека",
-                    "найди трек <запрос>, найди песню <запрос>, включи трек <запрос>, включи песню <запрос>, найди <запрос>, search <запрос>",
-                    "Открывает поиск и запуск композиции в выбранном сервисе (Spotify или YouTube Music).",
-                    "«Капри, найди трек Sonne»")
-            ]),
-        new HelpCommandCategory(
-            "[03] ГРОМКОСТЬ ПК",
-            [
-                new HelpCommandItem(
-                    "Отключить звук (Mute)",
-                    "замуть, замутить, мут, выключи звук, без звука, тихо, mute",
-                    "Отключает системный звук компьютера.",
-                    "«Капри, замутить»"),
-                new HelpCommandItem(
-                    "Включить звук (Unmute)",
-                    "размуть, размутить, анмут, включи звук, верни звук, unmute",
-                    "Включает системный звук компьютера.",
-                    "«Капри, размутить»"),
-                new HelpCommandItem(
-                    "Установить громкость",
-                    "громкость <0–100>, громкость на <0–100>, поставь громкость <0–100>, поставь громкость на <0–100>, установи громкость <0–100>, установи громкость на <0–100>, сделай громкость <0–100>, volume <0–100>",
-                    "Устанавливает точную громкость ПК (поддерживаются цифры и русские числительные).",
-                    "«Капри, громкость 50»"),
-                new HelpCommandItem(
-                    "Увеличить громкость",
-                    "громче, прибавь громкость, увеличь громкость, громкость больше, громкость вверх, volume up, громче на <N>, прибавь на <N>, увеличь на <N>, прибавь громкость на <N>, увеличь громкость на <N>, громкость больше на <N>, больше на <N>, volume up <N>",
-                    "Повышает системную громкость на 10% (без числа) или на указанное значение <N>.",
-                    "«Капри, больше на 15»"),
-                new HelpCommandItem(
-                    "Уменьшить громкость",
-                    "тише, убавь громкость, уменьши громкость, громкость меньше, громкость вниз, volume down, тише на <N>, убавь на <N>, уменьши на <N>, убавь громкость на <N>, уменьши громкость на <N>, громкость меньше на <N>, меньше на <N>, volume down <N>",
-                    "Понижает системную громкость на 10% (без числа) или на указанное значение <N>.",
-                    "«Капри, тише на 10»")
-            ]),
-        new HelpCommandCategory(
-            "[04] ПРОГРАММЫ, ПРОЦЕССЫ И ПОИСК",
-            [
-                new HelpCommandItem(
-                    "Запуск программы",
-                    "запусти <программа>, запустить <программа>, открой <программа>, открыть <программа>, включи программу <программа>, старт <программа>, launch <программа>, start <программа>, open <программа>, run <программа>",
-                    "Находит до 5 подходящих программ на ПК (Пуск, Рабочий стол, App Paths, утилиты) и предлагает выбрать номер.",
-                    "«Капри, запусти хром»"),
-                new HelpCommandItem(
-                    "Завершение процесса",
-                    "убей <программа>, убить <программа>, закрой <программа>, закрыть <программа>, заверши <программа>, завершить <программа>, выруби <программа>, прибей <программа>, kill <программа>, close <программа>, terminate <программа>",
-                    "Находит до 5 подходящих запущенных процессов (кроме системных) и предлагает выбрать номер для завершения.",
-                    "«Капри, убей блокнот»"),
-                new HelpCommandItem(
-                    "Выбор варианта или отмена (1–5)",
-                    "1–5, один..пять, первый..пятый, номер <1–5>, вариант <1–5>, отмена, отменить, отбой, стоп, не надо, нет, 0, cancel, abort",
-                    "Используется в течение 30 секунд после команд «запусти» или «убей» (можно произносить без имени «Капри»).",
-                    "«первый» / «отмена»"),
-                new HelpCommandItem(
-                    "Поиск в Google",
-                    "гугл <запрос>, загугли <запрос>, погугли <запрос>, найди в гугле <запрос>, найди в google <запрос>, поиск в гугле <запрос>, google <запрос>",
-                    "Открывает страницу результатов поиска Google в браузере по умолчанию.",
-                    "«Капри, загугли погода»")
-            ]),
-        new HelpCommandCategory(
-            "[05] ПИТАНИЕ ПК",
-            [
-                new HelpCommandItem(
-                    "Выключить компьютер",
-                    "питание выключить, питание выключи, питание выключение, питание shutdown, питание off",
-                    "Завершает работу Windows и выключает ПК. Также работают префиксы «система ...» и «power ...».",
-                    "«Капри, питание выключить»"),
-                new HelpCommandItem(
-                    "Перезагрузить компьютер",
-                    "питание перезагрузить, питание перезагрузи, питание перезагрузка, питание ребут, питание restart, питание reboot",
-                    "Выполняет перезагрузку ПК. Также работают префиксы «система ...» и «power ...».",
-                    "«Капри, питание ребут»"),
-                new HelpCommandItem(
-                    "Блокировать сеанс",
-                    "питание блокировать, питание заблокировать, питание блокировка, питание заблокируй, питание блок, питание lock",
-                    "Блокирует текущий сеанс Windows (экран блокировки). Также работают префиксы «система ...» и «power ...».",
-                    "«Капри, питание блок»")
-            ]),
-        new HelpCommandCategory(
-            "[06] ОБСЛУЖИВАНИЕ И ОБНОВЛЕНИЯ",
-            [
-                new HelpCommandItem(
-                    "Аудит реестра",
-                    "реестр, проверь реестр, аудит реестра, битые пути, registry",
-                    "Сканирует реестр (строго чтение) и выводит битые, аномальные и мусорные пути в терминал.",
-                    "«Капри, реестр»"),
-                new HelpCommandItem(
-                    "Очистка TEMP",
-                    "отчистить, очистить, очистка, очисти, удали временные файлы, clean, cleanup, clear temp",
-                    "Удаляет временные файлы из каталогов TEMP и %TEMP%, пропуская заблокированные системой.",
-                    "«Капри, отчистить»"),
-                new HelpCommandItem(
-                    "Проверка обновлений (OTA)",
-                    "обновление, обнови, обновись, проверь обновления, проверить обновления, update, check updates",
-                    "Проверяет наличие новой версии Project Capricorn на GitHub Releases.",
-                    "«Капри, обновление»")
-            ])
-    ];
+    private static readonly Lazy<IReadOnlyList<HelpCommandCategory>> CachedCategories = new(LoadCategories);
+
+    public static IReadOnlyList<HelpCommandCategory> GetCategories() => CachedCategories.Value;
+
+    private static IReadOnlyList<HelpCommandCategory> LoadCategories()
+    {
+        const string resourceSuffix = ".Assets.Data.help_commands.json";
+        Assembly assembly = typeof(HelpWindow).Assembly;
+        string? resourceName = assembly.GetManifestResourceNames()
+            .FirstOrDefault(n => n.EndsWith(resourceSuffix, StringComparison.OrdinalIgnoreCase));
+        if (resourceName is null)
+        {
+            throw new InvalidOperationException($"Не найден встроенный ресурс команд справки ({resourceSuffix}).");
+        }
+
+        using Stream? stream = assembly.GetManifestResourceStream(resourceName);
+        if (stream is null)
+        {
+            throw new InvalidOperationException($"Не удалось открыть поток ресурса {resourceName}.");
+        }
+
+        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        var categories = JsonSerializer.Deserialize<List<HelpCommandCategory>>(stream, options);
+        return categories ?? [];
+    }
+
+
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {

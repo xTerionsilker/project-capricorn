@@ -33,6 +33,7 @@ public partial class MusicIslandWindow : Window
     public MusicIslandWindow(MusicMediaService spotifyService, SoundService? sound = null)
     {
         InitializeComponent();
+        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
         _spotifyService = spotifyService;
         _sound = sound;
         _hoverCollapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
@@ -59,6 +60,7 @@ public partial class MusicIslandWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        WindowClickThroughHelper.HideFromTaskSwitcher(this);
         WindowClickThroughHelper.EnableClickThrough(this);
     }
 

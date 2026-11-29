@@ -214,6 +214,7 @@ public partial class SettingsWindow : Window
             WindowScale,
             _sound,
             canCloseImmediately: () => _isExiting);
+        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
         Loaded += (_, _) => (SettingsTabControl.SelectedItem as UIElement)?.Focus();
         UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
         if (_prankService != null)

@@ -15,6 +15,7 @@ public partial class SpeechBubbleWindow : Window
     public SpeechBubbleWindow()
     {
         InitializeComponent();
+        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, BubbleContentClip, maxShiftX: 2.0);
         _autoHideTimer = new DispatcherTimer();
         _autoHideTimer.Tick += (_, _) =>
         {
@@ -29,6 +30,12 @@ public partial class SpeechBubbleWindow : Window
                 }
             });
         };
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowClickThroughHelper.HideFromTaskSwitcher(this);
     }
 
     public void ShowText(string message, string? header = null, string? status = null, int displaySeconds = 4)
