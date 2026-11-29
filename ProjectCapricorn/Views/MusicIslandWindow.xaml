@@ -143,7 +143,7 @@
                                Foreground="#f0f1f5" FontSize="10" Margin="0,3,0,0" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel x:Name="ControlsPanel" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="PrevBtn" Content="⏮" Style="{StaticResource IslandControlBtnStyle}"
                             Click="PrevBtn_Click" Margin="0,0,4,0" ToolTip="Предыдущий трек" />
                     <Button x:Name="PlayPauseBtn" Content="⏸" Style="{StaticResource IslandControlBtnStyle}"

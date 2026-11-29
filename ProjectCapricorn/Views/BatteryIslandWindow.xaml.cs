@@ -44,11 +44,26 @@ public partial class BatteryIslandWindow : Window
         _hoverCollapseTimer.Tick += (_, _) =>
         {
             _hoverCollapseTimer.Stop();
-            if (!IsMouseOver)
-            {
-                SetExpandedMode(false);
-            }
+            SetExpandedMode(false);
         };
+        WindowClickThroughHelper.AttachHoverTracking(
+            this,
+            () =>
+            {
+                _hoverCollapseTimer.Stop();
+                SetExpandedMode(true);
+            },
+            () =>
+            {
+                _hoverCollapseTimer.Stop();
+                _hoverCollapseTimer.Start();
+            });
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowClickThroughHelper.EnableClickThrough(this);
     }
 
     private static Brush CreateFrozenBrush(byte r, byte g, byte b)

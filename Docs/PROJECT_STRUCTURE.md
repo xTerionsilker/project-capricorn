@@ -82,7 +82,8 @@ project-capricorn/
     │   ├── SherpaSpeechRecognitionService.cs # Распознавание речи через Sherpa-ONNX
     │   ├── TrayIconService.cs                # Интеграция с системным треем (Shell_NotifyIcon)
     │   ├── UpdateService.cs                  # Проверка релизов GitHub, загрузка и перезапуск
-    │   └── WindowAnimationHelper.cs          # Единые глитч-анимации открытия/закрытия окон WPF
+    │   ├── WindowAnimationHelper.cs          # Единые глитч-анимации открытия/закрытия окон WPF
+    │   └── WindowClickThroughHelper.cs       # Включение click-through (WS_EX_TRANSPARENT) и hover-трекинг курсора
     ├── Resources/           # Системные ресурсы (app.ico)
     └── Assets/
         ├── Sprites/         # Графика и спрайты персонажа

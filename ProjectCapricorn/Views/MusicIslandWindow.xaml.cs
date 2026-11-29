@@ -39,11 +39,27 @@ public partial class MusicIslandWindow : Window
         _hoverCollapseTimer.Tick += (_, _) =>
         {
             _hoverCollapseTimer.Stop();
-            if (!IsMouseOver)
-            {
-                SetExpandedMode(false);
-            }
+            SetExpandedMode(false);
         };
+        WindowClickThroughHelper.AttachHoverTracking(
+            this,
+            () =>
+            {
+                _hoverCollapseTimer.Stop();
+                SetExpandedMode(true);
+            },
+            () =>
+            {
+                _hoverCollapseTimer.Stop();
+                _hoverCollapseTimer.Start();
+            },
+            ControlsPanel);
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowClickThroughHelper.EnableClickThrough(this);
     }
 
     public void UpdateTrack(SpotifyTrackInfo? track, string? monitorDeviceName)
