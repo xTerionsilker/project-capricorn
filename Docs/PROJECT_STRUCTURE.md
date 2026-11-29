@@ -38,6 +38,7 @@ project-capricorn/
 │       ├── CharacterVisualsTests.cs
 │       ├── CommandDispatcherTests.cs
 │       ├── DeviceBatteryServiceTests.cs
+│       ├── DragThrowPhysicsTests.cs
 │       ├── RegistryAuditServiceTests.cs
 │       ├── SettingsTests.cs
 │       ├── SoundServiceTests.cs
@@ -56,6 +57,7 @@ project-capricorn/
     │   ├── SpeechBubbleWindow.xaml(.cs)       # Текстовое HUD-облачко ответов
     │   ├── LightningOverlayWindow.xaml(.cs)   # Оверлей анимации красной молнии
     │   ├── ScreenGlitchOverlayWindow.xaml(.cs)# Полноэкранный click-through оверлей глитчей
+    │   ├── GlitchTrailOverlayWindow.xaml(.cs) # Оверлей глитч-следов и трейсеров при перетаскивании/броске Капри
     │   ├── BatteryIslandWindow.xaml(.cs)      # Островок заряда Bluetooth-девайсов в правом верхнем углу
     │   ├── CommandTerminalWindow.xaml(.cs)    # Терминал текстового ввода команд
     │   ├── HelpWindow.xaml(.cs)               # Окно справки по всем командам и псевдонимам
@@ -66,6 +68,7 @@ project-capricorn/
     │   ├── AudioDeviceHelper.cs              # Список и выбор микрофонов (NAudio WaveIn)
     │   ├── AutoStartService.cs               # Автозагрузка Windows через реестр (HKCU\...\Run)
     │   ├── DisplayMonitorHelper.cs           # Перечисление мониторов и DPI-границ (Win32)
+    │   ├── DragThrowPhysics.cs               # Расчёт инерции броска Drag&Drop и ухода от края экрана
     │   ├── SettingsService.cs                # Хранение настроек в %AppData%/ProjectCapricorn
     │   ├── SoundService.cs                   # Воспроизведение 16-битных звуковых эффектов (NAudio)
     │   ├── SpeechBubbleService.cs            # Управление HUD-облачком на UI-потоке

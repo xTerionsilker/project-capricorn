@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Diagnostics;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -38,6 +39,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource? _speechCts;
     private readonly TrayIconService _trayService = new();
     private readonly ScreenGlitchService _screenGlitchService = new();
+    private GlitchTrailOverlayWindow? _trailOverlay;
     private readonly DiscordRichPresenceService _discordRpcService = new();
     private readonly UpdateService _updateService = new();
     private UpdateDialogWindow? _activeUpdateDialog;
@@ -59,6 +61,11 @@ public partial class MainWindow : Window
     private bool _allowImmediateClose;
     private bool _isDragging;
     private Point _dragAnchor;
+    private readonly DragThrowPhysics _dragPhysics = new();
+    private bool _isGliding;
+    private double _glideVx;
+    private double _glideVy;
+    private long _lastGlideTicks;
     private readonly Random _rand = new();
 
     public static readonly SolidColorBrush[] PaletteBrushes =
@@ -146,6 +153,8 @@ public partial class MainWindow : Window
 
         _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
         _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
+        _trailOverlay = new GlitchTrailOverlayWindow();
+        _trailOverlay.SyncBounds(GetGlitchTargetBounds());
         App.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
 
         _musicIslandWindow = new MusicIslandWindow(_spotifyService, _soundService);
@@ -214,6 +223,7 @@ public partial class MainWindow : Window
     public void DepartWithLightning()
     {
         if (_isDeparted || _isAnimating) return;
+        StopGlide();
         _isAnimating = true;
         _bubbleService.Close();
 
@@ -718,6 +728,7 @@ public partial class MainWindow : Window
     private void ShutdownWithAnimation()
     {
         if (_isShuttingDown) return;
+        StopGlide();
         _isShuttingDown = true;
         _isAnimating = true;
 
@@ -728,6 +739,7 @@ public partial class MainWindow : Window
         _activeUpdateDialog?.Close();
         _musicIslandWindow?.Close();
         _batteryIslandWindow?.Close();
+        _trailOverlay?.Close();
         _bubbleService.Close();
 
         if (_isDeparted || Visibility != Visibility.Visible)
@@ -772,9 +784,11 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        StopGlide();
         _activeUpdateDialog?.Close();
         _musicIslandWindow?.Close();
         _batteryIslandWindow?.Close();
+        _trailOverlay?.Close();
         _idleTimer.Stop();
         _glitchTimer.Stop();
         _mediaPollTimer.Stop();
@@ -890,6 +904,7 @@ public partial class MainWindow : Window
         _settings.SelectedMonitorDeviceName = deviceName;
         _settingsService.Save(_settings);
         _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
+        _trailOverlay?.SyncBounds(GetGlitchTargetBounds());
         _musicIslandWindow?.UpdatePosition(_settings.SelectedMonitorDeviceName);
         _batteryIslandWindow?.UpdatePosition(_settings.SelectedMonitorDeviceName);
 
@@ -911,6 +926,7 @@ public partial class MainWindow : Window
         _settings.EffectsOnSelectedMonitorOnly = onlySelected;
         _settingsService.Save(_settings);
         _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
+        _trailOverlay?.SyncBounds(GetGlitchTargetBounds());
     }
 
     private DisplayMonitorInfo GetSelectedMonitor() =>
@@ -1110,11 +1126,14 @@ public partial class MainWindow : Window
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        StopGlide();
         ResetIdleTimer();
         if (e.ChangedButton == MouseButton.Left && !_isAnimating)
         {
             _isDragging = true;
             _dragAnchor = e.GetPosition(this);
+            _dragPhysics.Reset();
+            _trailOverlay?.ResetChain();
             CaptureMouse();
         }
     }
@@ -1135,6 +1154,15 @@ public partial class MainWindow : Window
         _isDragging = false;
         if (IsMouseCaptured) ReleaseMouseCapture();
         UpdateBubblePosition();
+
+        if (!_isAnimating && !_isDeparted && !_isShuttingDown)
+        {
+            (double vx, double vy) = _dragPhysics.ComputeReleaseVelocity(Stopwatch.GetTimestamp());
+            if (vx != 0.0 || vy != 0.0)
+            {
+                StartGlide(vx, vy);
+            }
+        }
     }
 
     private void Window_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
@@ -1149,10 +1177,161 @@ public partial class MainWindow : Window
         if (_isDragging && e.LeftButton == MouseButtonState.Pressed)
         {
             Point current = e.GetPosition(this);
-            Left += current.X - _dragAnchor.X;
-            Top += current.Y - _dragAnchor.Y;
+            double dx = current.X - _dragAnchor.X;
+            double dy = current.Y - _dragAnchor.Y;
+            Left += dx;
+            Top += dy;
+            _dragPhysics.RecordDragDelta(dx, dy, Stopwatch.GetTimestamp());
+            EmitCharacterTrail(isThrowGlide: false);
             UpdateBubblePosition();
         }
+    }
+
+    private void StartGlide(double vx, double vy)
+    {
+        _glideVx = vx;
+        _glideVy = vy;
+        _lastGlideTicks = Stopwatch.GetTimestamp();
+        if (_isGliding) return;
+
+        _isGliding = true;
+        CompositionTarget.Rendering += OnGlideRendering;
+    }
+
+    private void StopGlide()
+    {
+        if (!_isGliding) return;
+        _isGliding = false;
+        _trailOverlay?.ResetChain();
+        CompositionTarget.Rendering -= OnGlideRendering;
+    }
+
+    private void OnGlideRendering(object? sender, EventArgs e)
+    {
+        if (!_isGliding || _isAnimating || _isDeparted || _isShuttingDown)
+        {
+            StopGlide();
+            return;
+        }
+
+        long nowTicks = Stopwatch.GetTimestamp();
+        double dt = Math.Min(0.05, Math.Max(0.0, (nowTicks - _lastGlideTicks) / (double)Stopwatch.Frequency));
+        _lastGlideTicks = nowTicks;
+
+        double left = Left;
+        double top = Top;
+        bool moving = DragThrowPhysics.StepGlide(ref left, ref top, ref _glideVx, ref _glideVy, dt);
+        Left = left;
+        Top = top;
+        EmitCharacterTrail(isThrowGlide: true, _glideVx, _glideVy);
+        UpdateBubblePosition();
+        ResetIdleTimer();
+
+        double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+        double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+        var charBounds = new Rect(Left + AuraPadding, Top + AuraPadding, width, height);
+        var work = GetSelectedMonitor().WorkAreaDip;
+
+        if (DragThrowPhysics.IsApproachingEdge(charBounds, work, _glideVx, _glideVy))
+        {
+            StopGlide();
+            EvadeEdgeWithTeleport();
+            return;
+        }
+
+        if (!moving)
+        {
+            StopGlide();
+        }
+    }
+
+    private void EmitCharacterTrail(bool isThrowGlide, double vx = 0, double vy = 0)
+    {
+        if (_trailOverlay == null || _isDeparted || _isShuttingDown) return;
+        double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+        double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+        _trailOverlay.EmitTrail(
+            new Point(Left + AuraPadding, Top + AuraPadding),
+            width,
+            height,
+            CharacterImage.Source,
+            isThrowGlide,
+            vx,
+            vy);
+    }
+
+    private void EvadeEdgeWithTeleport()
+    {
+        if (_isAnimating || _isDeparted || _isShuttingDown) return;
+        _isAnimating = true;
+        _bubbleService.Close();
+
+        double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+        double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+        double scale = width / BaseSize;
+        double totalWidth = width + (AuraPadding * 2.0);
+        double totalHeight = height + (AuraPadding * 2.0);
+        Point startCenter = new(Left + AuraPadding + (width / 2.0), Top + AuraPadding + (height / 2.0));
+
+        SplitAura(spreadMultiplier: 2.5, opacity: 0.75);
+        _soundService.Play(SoundEffect.GlitchBurst);
+
+        var vanishDuration = TimeSpan.FromMilliseconds(120);
+        var vanishOp = new DoubleAnimation(1.0, 0.0, vanishDuration);
+        var vanishScaleX = new DoubleAnimation(1.0, 0.25, vanishDuration);
+        var vanishScaleY = new DoubleAnimation(1.0, 1.35, vanishDuration);
+
+        vanishOp.Completed += (_, _) =>
+        {
+            if (_isShuttingDown || _isDeparted)
+            {
+                _isAnimating = false;
+                return;
+            }
+
+            var work = GetSelectedMonitor().WorkAreaDip;
+            Point targetPos = DragThrowPhysics.PickSafeRespawnPosition(work, totalWidth, totalHeight, startCenter, _rand);
+            Point targetCenter = new(targetPos.X + AuraPadding + (width / 2.0), targetPos.Y + AuraPadding + (height / 2.0));
+
+            Left = targetPos.X;
+            Top = targetPos.Y;
+            ChangeToRandomSprite();
+            ResetCharacterTransforms();
+            SplitAura(spreadMultiplier: 2.4, opacity: 0.7);
+
+            _soundService.Play(SoundEffect.ArriveLightning);
+            _screenGlitchService.TriggerBurst(ScreenGlitchLevel.Medium, 160);
+            LightningOverlayWindow.StrikeCinematic(
+                startCenter,
+                targetCenter,
+                showLockOnReticle: false,
+                preStrikeMs: 0,
+                strikeMs: 260,
+                shockwaveRadius: 95 * scale,
+                shockwaveOrigin: targetCenter,
+                targetBounds: work);
+
+            var appearDuration = TimeSpan.FromMilliseconds(160);
+            var appearOp = new DoubleAnimation(0.0, 1.0, appearDuration);
+            var appearScaleX = new DoubleAnimation(1.25, 1.0, appearDuration) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.25 } };
+            var appearScaleY = new DoubleAnimation(0.75, 1.0, appearDuration) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.25 } };
+            appearOp.Completed += (_, _) =>
+            {
+                ResetCharacterTransforms();
+                JitterAura();
+                _isAnimating = false;
+                ResetIdleTimer();
+                UpdateBubblePosition();
+            };
+
+            BeginAnimation(OpacityProperty, appearOp);
+            CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, appearScaleX);
+            CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, appearScaleY);
+        };
+
+        BeginAnimation(OpacityProperty, vanishOp);
+        CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, vanishScaleX);
+        CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, vanishScaleY);
     }
 
     private void Window_MouseEnter(object sender, MouseEventArgs e)
