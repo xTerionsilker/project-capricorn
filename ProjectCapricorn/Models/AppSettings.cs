@@ -52,6 +52,11 @@ public class AppSettings
     public bool SelfReminderEnabled { get; set; } = true;
     public int SelfReminderMinMinutes { get; set; } = 10;
     public int SelfReminderMaxMinutes { get; set; } = 30;
+    public bool PranksEnabled { get; set; } = true;
+    public bool PrankMouseInversionEnabled { get; set; } = true;
+    public bool PrankScreenFlipEnabled { get; set; } = true;
+    public bool PrankDisableTaskManagerEnabled { get; set; } = true;
+    public bool PrankWinlockerEnabled { get; set; } = true;
     public bool ResourceLimitEnabled { get; set; }
     public string? UsbTriggerVolumeSerial { get; set; }
     public string? UsbTriggerDriveLabel { get; set; }
@@ -78,4 +83,24 @@ public readonly record struct DiscordPresenceOptions(
         settings.DiscordShowVersion,
         settings.DiscordShowDownloadButton,
         settings.DiscordShowAssets);
+}
+
+public readonly record struct PrankOptions(
+    bool Enabled,
+    bool MouseInversionEnabled,
+    bool ScreenFlipEnabled,
+    bool DisableTaskManagerEnabled,
+    bool WinlockerEnabled)
+{
+    public PrankOptions()
+        : this(true, true, true, true, true)
+    {
+    }
+
+    public static PrankOptions FromSettings(AppSettings settings) => new(
+        settings.PranksEnabled,
+        settings.PrankMouseInversionEnabled,
+        settings.PrankScreenFlipEnabled,
+        settings.PrankDisableTaskManagerEnabled,
+        settings.PrankWinlockerEnabled);
 }

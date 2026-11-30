@@ -165,4 +165,56 @@ public class CapriPrankServiceTests
             Assert.False(string.IsNullOrWhiteSpace(phrase));
         }
     }
+
+    [Fact]
+    public void SetOptions_WhenMasterDisabled_BlocksPranksAndRestoresActive()
+    {
+        var adapter = new FakePrankSystemAdapter();
+        using var service = new CapriPrankService(adapter, new Random(1));
+
+        Assert.True(service.TryStartPrank(CapriPrankType.MouseInversion, null, out _));
+        Assert.True(adapter.MouseSwapped);
+
+        service.SetOptions(new ProjectCapricorn.Models.PrankOptions(false, true, true, true, true));
+
+        Assert.False(adapter.MouseSwapped);
+        Assert.False(service.TryStartPrank(CapriPrankType.MouseInversion, null, out _));
+        Assert.False(service.TryTriggerRandomPrank(null, out _));
+    }
+
+    [Fact]
+    public void SetOptions_WhenSpecificPrankDisabled_BlocksOnlyDisabledPrank()
+    {
+        var adapter = new FakePrankSystemAdapter();
+        using var service = new CapriPrankService(adapter, new Random(1));
+
+        service.SetOptions(new ProjectCapricorn.Models.PrankOptions(
+            Enabled: true,
+            MouseInversionEnabled: false,
+            ScreenFlipEnabled: true,
+            DisableTaskManagerEnabled: false,
+            WinlockerEnabled: false));
+
+        Assert.False(service.TryStartPrank(CapriPrankType.MouseInversion, null, out _));
+        Assert.False(service.TryStartPrank(CapriPrankType.DisableTaskManager, null, out _));
+        Assert.False(service.TryStartPrank(CapriPrankType.Winlocker, null, out _));
+        Assert.True(service.TryStartPrank(CapriPrankType.ScreenFlip, @"\\.\DISPLAY1", out var result));
+        Assert.Equal(CapriPrankType.ScreenFlip, result.Type);
+    }
+
+    [Fact]
+    public void GetUpdateNotification_ReturnsValidNotificationContainingTag()
+    {
+        var rng = new Random(0);
+        var titles = new System.Collections.Generic.HashSet<string>();
+        for (int i = 0; i < 30; i++)
+        {
+            (string title, string message) = CapriPhrases.GetUpdateNotification("v1.1.0-release", rng);
+            Assert.Contains("v1.1.0-release", title);
+            Assert.Contains("v1.1.0-release", message);
+            titles.Add(title);
+        }
+
+        Assert.Equal(3, titles.Count);
+    }
 }

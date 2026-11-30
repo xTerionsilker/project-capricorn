@@ -770,9 +770,12 @@
                         <StackPanel>
                             <Border Style="{StaticResource CyberDangerCardBorderStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="[PRANK_CONSOLE] Ручной запуск пранков" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
-                                    <TextBlock Text="Принудительный вызов любого пранка Капри. Все изменения автоматически откатываются по таймеру или при нажатии сброса."
+                                    <TextBlock Text="[PRANK_CONSOLE] Пранки Капри" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
+                                    <TextBlock Text="Управление системой пранков и ручной вызов. Все изменения автоматически откатываются по таймеру или при нажатии сброса."
                                                Style="{StaticResource MutedHintStyle}" />
+                                    <CheckBox x:Name="PranksEnabledCheckBox" Content="Включить пранки Капри (случайные и ручные)"
+                                              IsChecked="True" Margin="0,8,0,0" Style="{StaticResource CyberCheckBoxStyle}"
+                                              Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                     <TextBlock x:Name="PrankTriggerStatusText" Text=" " Foreground="#0fff55" FontSize="11" FontWeight="Bold" Margin="0,6,0,0" />
                                 </StackPanel>
                             </Border>
@@ -780,10 +783,12 @@
                             <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <DockPanel LastChildFill="False">
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <TextBlock Text="[01] Инверсия кнопок мыши" Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" />
-                                        <TextBlock Text="Меняет местами левую и правую кнопки мыши на 5–13 сек" Style="{StaticResource MutedHintStyle}" />
+                                        <CheckBox x:Name="PrankMouseInversionCheckBox" Content="[01] Инверсия кнопок мыши"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Меняет местами левую и правую кнопки мыши на 5–13 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
                                     </StackPanel>
-                                    <Button Content="[ЗАПУСТИТЬ]" Tag="MouseInversion" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                    <Button x:Name="TriggerMousePrankBtn" Content="[ЗАПУСТИТЬ]" Tag="MouseInversion" DockPanel.Dock="Right" VerticalAlignment="Center"
                                             Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                 </DockPanel>
                             </Border>
@@ -791,10 +796,12 @@
                             <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <DockPanel LastChildFill="False">
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <TextBlock Text="[02] Переворот экрана 180°" Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" />
-                                        <TextBlock Text="Переворачивает изображение выбранного монитора на 5–13 сек" Style="{StaticResource MutedHintStyle}" />
+                                        <CheckBox x:Name="PrankScreenFlipCheckBox" Content="[02] Переворот экрана 180°"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Переворачивает изображение выбранного монитора на 5–13 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
                                     </StackPanel>
-                                    <Button Content="[ЗАПУСТИТЬ]" Tag="ScreenFlip" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                    <Button x:Name="TriggerScreenFlipPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="ScreenFlip" DockPanel.Dock="Right" VerticalAlignment="Center"
                                             Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                 </DockPanel>
                             </Border>
@@ -802,10 +809,12 @@
                             <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <DockPanel LastChildFill="False">
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <TextBlock Text="[03] Блокировка Диспетчера задач" Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" />
-                                        <TextBlock Text="Временно отключает Диспетчер задач в реестре на 1–10 мин" Style="{StaticResource MutedHintStyle}" />
+                                        <CheckBox x:Name="PrankDisableTaskManagerCheckBox" Content="[03] Блокировка Диспетчера задач"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Временно отключает Диспетчер задач в реестре на 1–10 мин" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
                                     </StackPanel>
-                                    <Button Content="[ЗАПУСТИТЬ]" Tag="DisableTaskManager" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                    <Button x:Name="TriggerTaskMgrPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="DisableTaskManager" DockPanel.Dock="Right" VerticalAlignment="Center"
                                             Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                 </DockPanel>
                             </Border>
@@ -813,10 +822,12 @@
                             <Border Style="{StaticResource CyberDangerCardBorderStyle}">
                                 <DockPanel LastChildFill="False">
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <TextBlock Text="[04] Винлокер Капри" Foreground="#fe092b" FontSize="12" FontWeight="Bold" />
-                                        <TextBlock Text="Экран блокировки со случайным неизвестным паролем и отсчётом 10–30 сек" Style="{StaticResource MutedHintStyle}" />
+                                        <CheckBox x:Name="PrankWinlockerCheckBox" Content="[04] Винлокер Капри"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Экран блокировки со случайным неизвестным паролем и отсчётом 10–30 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
                                     </StackPanel>
-                                    <Button Content="[ЗАПУСТИТЬ]" Tag="Winlocker" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                    <Button x:Name="TriggerWinlockerPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="Winlocker" DockPanel.Dock="Right" VerticalAlignment="Center"
                                             Padding="12,5" Background="#26fe092b" Style="{StaticResource CyberDangerButtonStyle}" Click="TriggerPrankButton_Click" />
                                 </DockPanel>
                             </Border>

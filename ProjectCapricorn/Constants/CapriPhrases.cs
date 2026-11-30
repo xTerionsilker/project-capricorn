@@ -65,6 +65,19 @@ public static class CapriPhrases
     public static string UpdateFound(string tagName) =>
         $"Ого, нашлась {tagName}! Обновляемся или оставишь меня старенькой?";
 
+    private static readonly (string Title, string Message)[] UpdateNotificationVariants =
+    [
+        ("Что нового? — {0}", "У меня тут апдейт {0} подкатился! Жми, посмотрим, чего я новенького умею~"),
+        ("Свежая Капри ({0})!", "Вышла версия {0}! Интересно, что нового? Тыкай сюда, расскажу все секреты~"),
+        ("Апдейт {0} // Что нового?", "Эй, там {0} уже ждёт! Нажми на уведомление, пока я не передумала его показывать~")
+    ];
+
+    public static (string Title, string Message) GetUpdateNotification(string tagName, Random random)
+    {
+        (string title, string message) = UpdateNotificationVariants[random.Next(UpdateNotificationVariants.Length)];
+        return (string.Format(title, tagName), string.Format(message, tagName));
+    }
+
     // --- Аудит реестра и очистка TEMP ---
     public const string RegistryScanning = "Лезу в реестр... Посмотрим, чего он там натворил~";
     public const string RegistryClean = "В реестре чисто! Даже скучно, придраться не к чему.";

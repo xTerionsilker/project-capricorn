@@ -36,6 +36,7 @@ public sealed class AppCoordinator : IDisposable
     private SettingsWindow? _activeSettingsWindow;
     private CommandTerminalWindow? _activeTerminalWindow;
     private UpdateDialogWindow? _activeUpdateDialog;
+    private UpdateInfo? _pendingUpdateInfo;
     private MusicIslandWindow? _musicIslandWindow;
     private BatteryIslandWindow? _batteryIslandWindow;
     private WinlockerOverlayWindow? _activeWinlockerWindow;
@@ -83,6 +84,7 @@ public sealed class AppCoordinator : IDisposable
         _trayService.Initialize(_window);
         _trayService.LeftClicked += () => _dispatcher.Invoke(_window.ToggleOrBringCapri);
         _trayService.RightClicked += () => _dispatcher.Invoke(OpenSettingsWindow);
+        _trayService.BalloonClicked += () => _dispatcher.Invoke(OpenPendingUpdateDialog);
 
         _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
         _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
@@ -102,6 +104,7 @@ public sealed class AppCoordinator : IDisposable
         _selfReminderTimer.Tick += SelfReminderTimer_Tick;
         ScheduleNextSelfReminder();
 
+        _prankService.SetOptions(PrankOptions.FromSettings(_settings));
         _prankService.WinlockerRequested += OnWinlockerRequested;
         _prankService.WinlockerCloseRequested += OnWinlockerCloseRequested;
 
@@ -286,7 +289,9 @@ public sealed class AppCoordinator : IDisposable
             _settings.UsbTriggerVolumeSerial,
             _settings.UsbTriggerDriveLabel,
             _usbTriggerService.GetRemovableDrives,
-            OnUsbTriggerSaved);
+            OnUsbTriggerSaved,
+            PrankOptions.FromSettings(_settings),
+            OnPrankOptionsChanged);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -389,7 +394,7 @@ public sealed class AppCoordinator : IDisposable
             _settingsService.Save(_settings);
             if (update != null && !_dispatcher.HasShutdownStarted)
             {
-                _dispatcher.Invoke(() => ShowUpdateDialog(update));
+                _dispatcher.Invoke(() => NotifyAboutAvailableUpdate(update));
             }
         }
         catch
@@ -410,12 +415,31 @@ public sealed class AppCoordinator : IDisposable
             _settingsService.Save(_settings);
             if (update == null) return CapriPhrases.UpdateLatestVersion;
 
+            _pendingUpdateInfo = update;
             ShowUpdateDialog(update);
             return CapriPhrases.UpdateFound(update.TagName);
         }
         catch
         {
             return CapriPhrases.UpdateCheckFailed;
+        }
+    }
+
+    private void NotifyAboutAvailableUpdate(UpdateInfo update)
+    {
+        _pendingUpdateInfo = update;
+        (string title, string message) = CapriPhrases.GetUpdateNotification(update.TagName, _rand);
+        if (!_trayService.ShowBalloonNotification(title, message))
+        {
+            ShowUpdateDialog(update);
+        }
+    }
+
+    private void OpenPendingUpdateDialog()
+    {
+        if (_pendingUpdateInfo != null && !_isShuttingDown)
+        {
+            ShowUpdateDialog(_pendingUpdateInfo);
         }
     }
 
@@ -518,6 +542,17 @@ public sealed class AppCoordinator : IDisposable
         string prankPhrase = CapriPhrases.GetPrankPhrase(prankResult.Type, _rand);
         _window.ArriveWithLightning(prankPhrase, "[CAPRI//PRANK]", "TRICK", 5);
         return true;
+    }
+
+    private void OnPrankOptionsChanged(PrankOptions options)
+    {
+        _settings.PranksEnabled = options.Enabled;
+        _settings.PrankMouseInversionEnabled = options.MouseInversionEnabled;
+        _settings.PrankScreenFlipEnabled = options.ScreenFlipEnabled;
+        _settings.PrankDisableTaskManagerEnabled = options.DisableTaskManagerEnabled;
+        _settings.PrankWinlockerEnabled = options.WinlockerEnabled;
+        _prankService.SetOptions(options);
+        _settingsService.Save(_settings);
     }
 
     private void OnWinlockerRequested(string? monitorDeviceName, TimeSpan duration, string secretPassword)

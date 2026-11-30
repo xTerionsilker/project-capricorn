@@ -190,6 +190,7 @@ public sealed class CapriPrankService : IDisposable
     private CancellationTokenSource? _winlockerCts;
     private bool _winlockerPrankActive;
     private bool _disposed;
+    private Models.PrankOptions _options = new();
 
     public event Action<bool>? TaskManagerStateChanged;
     public event Action<string?, TimeSpan, string>? WinlockerRequested;
@@ -208,15 +209,47 @@ public sealed class CapriPrankService : IDisposable
 
     public bool IsTaskManagerDisabled() => _adapter.IsTaskManagerDisabled();
 
+    public void SetOptions(Models.PrankOptions options)
+    {
+        bool shouldRestoreAll;
+        lock (_sync)
+        {
+            _options = options;
+            shouldRestoreAll = !options.Enabled;
+        }
+
+        if (shouldRestoreAll)
+        {
+            RestoreAll();
+        }
+    }
+
+    public bool IsPrankEnabled(CapriPrankType prankType)
+    {
+        lock (_sync)
+        {
+            return IsPrankEnabledLocked(prankType);
+        }
+    }
+
+    private bool IsPrankEnabledLocked(CapriPrankType prankType) =>
+        _options.Enabled && prankType switch
+        {
+            CapriPrankType.MouseInversion => _options.MouseInversionEnabled,
+            CapriPrankType.ScreenFlip => _options.ScreenFlipEnabled,
+            CapriPrankType.DisableTaskManager => _options.DisableTaskManagerEnabled,
+            CapriPrankType.Winlocker => _options.WinlockerEnabled,
+            _ => false
+        };
+
     public bool TryTriggerRandomPrank(string? monitorDeviceName, out PrankTriggerResult result)
     {
         result = default;
-        if (!ShouldTriggerPrank()) return false;
-
         List<CapriPrankType> candidates;
         lock (_sync)
         {
-            if (_disposed) return false;
+            if (_disposed || !_options.Enabled) return false;
+            if (!ShouldTriggerPrank()) return false;
             candidates = GetAvailablePranksLocked();
             if (candidates.Count == 0) return false;
         }
@@ -240,6 +273,8 @@ public sealed class CapriPrankService : IDisposable
     public bool TryStartPrank(CapriPrankType prankType, string? monitorDeviceName, out PrankTriggerResult result)
     {
         result = default;
+        if (!IsPrankEnabled(prankType)) return false;
+
         return prankType switch
         {
             CapriPrankType.MouseInversion => TryStartMouseInversion(out result),
@@ -335,11 +370,12 @@ public sealed class CapriPrankService : IDisposable
 
     private List<CapriPrankType> GetAvailablePranksLocked()
     {
+        if (!_options.Enabled) return [];
         var list = new List<CapriPrankType>(4);
-        if (!_mousePrankActive) list.Add(CapriPrankType.MouseInversion);
-        if (!_screenPrankActive) list.Add(CapriPrankType.ScreenFlip);
-        if (!_taskMgrPrankActive && !_adapter.IsTaskManagerDisabled()) list.Add(CapriPrankType.DisableTaskManager);
-        if (!_winlockerPrankActive) list.Add(CapriPrankType.Winlocker);
+        if (_options.MouseInversionEnabled && !_mousePrankActive) list.Add(CapriPrankType.MouseInversion);
+        if (_options.ScreenFlipEnabled && !_screenPrankActive) list.Add(CapriPrankType.ScreenFlip);
+        if (_options.DisableTaskManagerEnabled && !_taskMgrPrankActive && !_adapter.IsTaskManagerDisabled()) list.Add(CapriPrankType.DisableTaskManager);
+        if (_options.WinlockerEnabled && !_winlockerPrankActive) list.Add(CapriPrankType.Winlocker);
         return list;
     }
 

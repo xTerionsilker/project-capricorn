@@ -16,9 +16,15 @@ public class TrayIconService : IDisposable
     private const int NifMessage = 0x00000001;
     private const int NifIcon = 0x00000002;
     private const int NifTip = 0x00000004;
+    private const int NifInfo = 0x00000010;
+
+    private const int NiifInfo = 0x00000001;
+    private const int NiifUser = 0x00000004;
+    private const int NiifLargeIcon = 0x00000020;
 
     private const int WmLButtonUp = 0x0202;
     private const int WmRButtonUp = 0x0205;
+    private const int NinBalloonUserClick = 0x0405;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NOTIFYICONDATA
@@ -59,6 +65,31 @@ public class TrayIconService : IDisposable
 
     public event Action? LeftClicked;
     public event Action? RightClicked;
+    public event Action? BalloonClicked;
+
+    public bool ShowBalloonNotification(string title, string message)
+    {
+        if (!_isCreated || _hwnd == IntPtr.Zero) return false;
+
+        var data = new NOTIFYICONDATA
+        {
+            cbSize = Marshal.SizeOf<NOTIFYICONDATA>(),
+            hWnd = _hwnd,
+            uID = 1,
+            uFlags = NifInfo,
+            dwInfoFlags = _hIcon != IntPtr.Zero ? (NiifUser | NiifLargeIcon) : NiifInfo,
+            hBalloonIcon = _hIcon,
+            szInfoTitle = Truncate(title, 63),
+            szInfo = Truncate(message, 255)
+        };
+
+        return Shell_NotifyIcon(NimModify, ref data);
+    }
+
+    private static string Truncate(string value, int maxLength) =>
+        string.IsNullOrEmpty(value)
+            ? string.Empty
+            : (value.Length <= maxLength ? value : value[..(maxLength - 1)] + "…");
     public void Initialize(Window window)
     {
         _hwnd = new WindowInteropHelper(window).EnsureHandle();
@@ -95,6 +126,11 @@ public class TrayIconService : IDisposable
             else if (mouseMsg == WmRButtonUp)
             {
                 RightClicked?.Invoke();
+                handled = true;
+            }
+            else if (mouseMsg == NinBalloonUserClick)
+            {
+                BalloonClicked?.Invoke();
                 handled = true;
             }
         }

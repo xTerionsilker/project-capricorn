@@ -76,6 +76,7 @@ public partial class SettingsWindow : Window
     private readonly SoundService? _sound;
     private readonly CapriPrankService? _prankService;
     private readonly Func<CapriPrankType, bool>? _onTriggerPrank;
+    private readonly Action<PrankOptions>? _onPrankOptionsChanged;
     private readonly System.Collections.Generic.List<string?> _microphoneNames = [];
     private readonly System.Collections.Generic.List<string?> _monitorDeviceNames = [];
     private readonly System.Collections.Generic.List<UsbDriveInfo?> _usbDrives = [];
@@ -146,7 +147,9 @@ public partial class SettingsWindow : Window
         string? currentUsbTriggerSerial = null,
         string? currentUsbTriggerLabel = null,
         Func<System.Collections.Generic.IReadOnlyList<UsbDriveInfo>>? getRemovableDrives = null,
-        Func<UsbDriveInfo?, bool>? onUsbTriggerSaved = null)
+        Func<UsbDriveInfo?, bool>? onUsbTriggerSaved = null,
+        PrankOptions? currentPrankOptions = null,
+        Action<PrankOptions>? onPrankOptionsChanged = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -179,6 +182,7 @@ public partial class SettingsWindow : Window
         _getRemainingSelfReminderTime = getRemainingSelfReminderTime;
         _onFullUninstallRequested = onFullUninstallRequested;
         _onTriggerPrank = onTriggerPrank;
+        _onPrankOptionsChanged = onPrankOptionsChanged;
         _savedUsbSerial = currentUsbTriggerSerial;
         _savedUsbLabel = currentUsbTriggerLabel;
         _getRemovableDrives = getRemovableDrives;
@@ -277,6 +281,7 @@ public partial class SettingsWindow : Window
         Loaded += (_, _) => (SettingsTabControl.SelectedItem as UIElement)?.Focus();
         Closed += (_, _) => _reminderCountdownTimer.Stop();
         SyncReminderCountdownTimer();
+        ApplyPrankOptionsToUi(currentPrankOptions ?? new PrankOptions());
         UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
         if (_prankService != null)
         {
@@ -976,6 +981,43 @@ public partial class SettingsWindow : Window
             (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#0fff55"));
     }
 
+    private void PrankOptionsCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        UpdatePranksAvailability();
+        _onPrankOptionsChanged?.Invoke(new PrankOptions(
+            PranksEnabledCheckBox.IsChecked == true,
+            PrankMouseInversionCheckBox.IsChecked == true,
+            PrankScreenFlipCheckBox.IsChecked == true,
+            PrankDisableTaskManagerCheckBox.IsChecked == true,
+            PrankWinlockerCheckBox.IsChecked == true));
+    }
+
+    private void ApplyPrankOptionsToUi(PrankOptions options)
+    {
+        PranksEnabledCheckBox.IsChecked = options.Enabled;
+        PrankMouseInversionCheckBox.IsChecked = options.MouseInversionEnabled;
+        PrankScreenFlipCheckBox.IsChecked = options.ScreenFlipEnabled;
+        PrankDisableTaskManagerCheckBox.IsChecked = options.DisableTaskManagerEnabled;
+        PrankWinlockerCheckBox.IsChecked = options.WinlockerEnabled;
+        UpdatePranksAvailability();
+    }
+
+    private void UpdatePranksAvailability()
+    {
+        bool masterEnabled = PranksEnabledCheckBox.IsChecked == true;
+        PrankMouseInversionCheckBox.IsEnabled = masterEnabled;
+        PrankScreenFlipCheckBox.IsEnabled = masterEnabled;
+        PrankDisableTaskManagerCheckBox.IsEnabled = masterEnabled;
+        PrankWinlockerCheckBox.IsEnabled = masterEnabled;
+
+        TriggerMousePrankBtn.IsEnabled = masterEnabled && PrankMouseInversionCheckBox.IsChecked == true;
+        TriggerScreenFlipPrankBtn.IsEnabled = masterEnabled && PrankScreenFlipCheckBox.IsChecked == true;
+        TriggerTaskMgrPrankBtn.IsEnabled = masterEnabled && PrankDisableTaskManagerCheckBox.IsChecked == true;
+        TriggerWinlockerPrankBtn.IsEnabled = masterEnabled && PrankWinlockerCheckBox.IsChecked == true;
+    }
+
     private void ResourceLimitCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         if (!_isInitialized) return;
@@ -1002,6 +1044,7 @@ public partial class SettingsWindow : Window
         EffectsSelectedMonitorCheckBox.IsChecked = settings.EffectsOnSelectedMonitorOnly;
         AutoUpdateCheckBox.IsChecked = settings.AutoCheckUpdates;
         ResourceLimitCheckBox.IsChecked = settings.ResourceLimitEnabled;
+        ApplyPrankOptionsToUi(PrankOptions.FromSettings(settings));
         _isInitialized = true;
         SyncReminderCountdownTimer();
     }
