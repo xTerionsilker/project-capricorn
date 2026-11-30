@@ -270,6 +270,50 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="CyberCardBorderStyle" TargetType="Border">
+            <Setter Property="BorderBrush" Value="#4280f1" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource HudPanelBackgroundBrush}" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style x:Key="CyberDangerCardBorderStyle" TargetType="Border" BasedOn="{StaticResource CyberCardBorderStyle}">
+            <Setter Property="BorderBrush" Value="#fe092b" />
+        </Style>
+        <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#0fff55" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style x:Key="ValueBadgeStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#4280f1" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style x:Key="MutedHintStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#8fa8d6" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="CyberActionButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{DynamicResource HudWindowBackgroundBrush}" />
+            <Setter Property="Foreground" Value="#4280f1" />
+            <Setter Property="BorderBrush" Value="#4280f1" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style x:Key="CyberSuccessButtonStyle" TargetType="Button" BasedOn="{StaticResource CyberActionButtonStyle}">
+            <Setter Property="Foreground" Value="#0fff55" />
+            <Setter Property="BorderBrush" Value="#0fff55" />
+        </Style>
+        <Style x:Key="CyberDangerButtonStyle" TargetType="Button" BasedOn="{StaticResource CyberActionButtonStyle}">
+            <Setter Property="Foreground" Value="#fe092b" />
+            <Setter Property="BorderBrush" Value="#fe092b" />
+        </Style>
     </Window.Resources>
 
     <Window.RenderTransform>
@@ -316,15 +360,15 @@
                     </Style>
                 </TabControl.Resources>
 
-                <!-- Вкладка 1: Капри и экран -->
+                <!-- Вкладка 1: Персонаж и поведение -->
                 <TabItem Header="[01] КАПРИ" Style="{StaticResource CyberTabItemStyle}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                         <StackPanel>
-                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,6">
-                                        <TextBlock Text="[SCALE_PROTOCOL] Размер" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
-                                        <TextBlock x:Name="ScaleLabel" Text="[100%]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
+                                        <TextBlock Text="[SCALE_PROTOCOL] Размер" Style="{StaticResource SectionTitleStyle}" />
+                                        <TextBlock x:Name="ScaleLabel" Text="[100%]" Style="{StaticResource ValueBadgeStyle}" />
                                     </DockPanel>
                                     <Slider x:Name="ScaleSlider" Minimum="0" Maximum="7" TickFrequency="1"
                                             IsSnapToTickEnabled="True" TickPlacement="BottomRight"
@@ -332,11 +376,11 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,6">
-                                        <TextBlock Text="[IDLE_PROTOCOL] Таймер ухода" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
-                                        <TextBlock x:Name="TimeoutLabel" Text="[5 сек]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
+                                        <TextBlock Text="[IDLE_PROTOCOL] Таймер ухода" Style="{StaticResource SectionTitleStyle}" />
+                                        <TextBlock x:Name="TimeoutLabel" Text="[5 сек]" Style="{StaticResource ValueBadgeStyle}" />
                                     </DockPanel>
                                     <Slider x:Name="TimeoutSlider" Minimum="0" Maximum="2" TickFrequency="1"
                                             IsSnapToTickEnabled="True" TickPlacement="BottomRight"
@@ -344,20 +388,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                                <StackPanel>
-                                    <TextBlock Text="[DISPLAY_PROTOCOL] Монитор Капри" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
-                                    <ComboBox x:Name="MonitorComboBox" Height="28" FontWeight="Bold" FontSize="12"
-                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                              SelectionChanged="MonitorComboBox_SelectionChanged" Margin="0,0,0,10" />
-                                    <CheckBox x:Name="EffectsSelectedMonitorCheckBox" Content="Эффекты только на выбранном мониторе"
-                                              Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="EffectsSelectedMonitorCheckBox_Changed" Unchecked="EffectsSelectedMonitorCheckBox_Changed" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
+                            <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                                 <StackPanel>
                                     <CheckBox x:Name="SelfReminderEnabledCheckBox" Content="[REMINDER_PROTOCOL] Напоминание о себе"
                                               Style="{StaticResource CyberCheckBoxStyle}"
@@ -388,25 +419,38 @@
                     </ScrollViewer>
                 </TabItem>
 
-                <!-- Вкладка 2: Интерфейс и эффекты -->
-                <TabItem Header="[02] ИНТЕРФЕЙС" Style="{StaticResource CyberTabItemStyle}">
+                <!-- Вкладка 2: Экран, эффекты и HUD-островки -->
+                <TabItem Header="[02] ЭКРАН И HUD" Style="{StaticResource CyberTabItemStyle}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                         <StackPanel>
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
-                            <StackPanel>
-                                <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Text="[GLITCH_PROTOCOL] Глитчи экрана" Foreground="#0fff55" FontSize="12" FontWeight="Bold" />
-                                    <TextBlock x:Name="GlitchLabel" Text="[Выкл]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
-                                </DockPanel>
-                                <Slider x:Name="GlitchSlider" Minimum="0" Maximum="4" TickFrequency="1"
-                                        IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                                        ValueChanged="GlitchSlider_ValueChanged" Cursor="Hand" />
-                            </StackPanel>
-                        </Border>
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="[DISPLAY_PROTOCOL] Монитор и область эффектов" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,6" />
+                                    <ComboBox x:Name="MonitorComboBox" Height="28" FontWeight="Bold" FontSize="12"
+                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                              SelectionChanged="MonitorComboBox_SelectionChanged" Margin="0,0,0,10" />
+                                    <CheckBox x:Name="EffectsSelectedMonitorCheckBox" Content="Эффекты только на выбранном мониторе"
+                                              Style="{StaticResource CyberCheckBoxStyle}"
+                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="EffectsSelectedMonitorCheckBox_Changed" Unchecked="EffectsSelectedMonitorCheckBox_Changed" />
+                                </StackPanel>
+                            </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,10,0,0">
-                            <StackPanel>
-                                <TextBlock Text="[HUD_ISLANDS] Островки на экране" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock Text="[GLITCH_PROTOCOL] Глитчи экрана" Style="{StaticResource SectionTitleStyle}" />
+                                        <TextBlock x:Name="GlitchLabel" Text="[Выкл]" Style="{StaticResource ValueBadgeStyle}" />
+                                    </DockPanel>
+                                    <Slider x:Name="GlitchSlider" Minimum="0" Maximum="4" TickFrequency="1"
+                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                            ValueChanged="GlitchSlider_ValueChanged" Cursor="Hand" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="[HUD_ISLANDS] Островки на экране" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                 <CheckBox x:Name="MusicIslandEnabledCheckBox" Content="Музыкальный островок вверху экрана"
                                           Style="{StaticResource CyberCheckBoxStyle}"
                                           Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
@@ -427,9 +471,9 @@
                             </StackPanel>
                         </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,10,0,0">
+                        <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                             <StackPanel>
-                                <TextBlock Text="[TRANSPARENCY_PROTOCOL] Прозрачность" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+                                <TextBlock Text="[TRANSPARENCY_PROTOCOL] Прозрачность" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                 <CheckBox x:Name="IslandsTransparentCheckBox" Content="Прозрачный фон островков (музыка и заряд)"
                                           Style="{StaticResource CyberCheckBoxStyle}"
                                           Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
@@ -446,58 +490,61 @@
                 </TabItem>
                 <!-- Вкладка 3: Голос и звук -->
                 <TabItem Header="[03] ГОЛОС И ЗВУК" Style="{StaticResource CyberTabItemStyle}">
-                    <StackPanel>
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                            <StackPanel>
-                                <TextBlock Text="[VOICE_PROTOCOL] Распознавание речи" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
-                                <ComboBox x:Name="SpeechEngineComboBox" Height="28" FontWeight="Bold" FontSize="12"
-                                          Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                          SelectionChanged="SpeechEngineComboBox_SelectionChanged" Margin="0,0,0,8" />
-                                <TextBlock Text="Микрофон" Foreground="#4280f1" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
-                                <ComboBox x:Name="MicrophoneComboBox" Height="28" FontWeight="Bold" FontSize="12"
-                                          Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                          SelectionChanged="MicrophoneComboBox_SelectionChanged" />
-                            </StackPanel>
-                        </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                        <StackPanel>
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="[VOICE_PROTOCOL] Распознавание речи" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,6" />
+                                    <ComboBox x:Name="SpeechEngineComboBox" Height="28" FontWeight="Bold" FontSize="12"
+                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                              SelectionChanged="SpeechEngineComboBox_SelectionChanged" Margin="0,0,0,8" />
+                                    <TextBlock Text="Микрофон" Foreground="#4280f1" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
+                                    <ComboBox x:Name="MicrophoneComboBox" Height="28" FontWeight="Bold" FontSize="12"
+                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                              SelectionChanged="MicrophoneComboBox_SelectionChanged" />
+                                </StackPanel>
+                            </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
-                            <StackPanel>
-                                <DockPanel Margin="0,0,0,6">
-                                    <CheckBox x:Name="SoundEnabledCheckBox" Content="[AUDIO_PROTOCOL] Звуки 16-bit"
-                                              Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="SoundEnabledCheckBox_Changed" Unchecked="SoundEnabledCheckBox_Changed" />
-                                    <TextBlock x:Name="SoundVolumeLabel" Text="[70%]" Foreground="#4280f1" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right" />
-                                </DockPanel>
-                                <Slider x:Name="SoundVolumeSlider" Minimum="0" Maximum="100" TickFrequency="10"
-                                        IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                                        ValueChanged="SoundVolumeSlider_ValueChanged" Cursor="Hand" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
+                            <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <CheckBox x:Name="SoundEnabledCheckBox" Content="[AUDIO_PROTOCOL] Звуки 16-bit"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="SoundEnabledCheckBox_Changed" Unchecked="SoundEnabledCheckBox_Changed" />
+                                        <TextBlock x:Name="SoundVolumeLabel" Text="[70%]" Style="{StaticResource ValueBadgeStyle}" />
+                                    </DockPanel>
+                                    <Slider x:Name="SoundVolumeSlider" Minimum="0" Maximum="100" TickFrequency="10"
+                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                            ValueChanged="SoundVolumeSlider_ValueChanged" Cursor="Hand" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
                 </TabItem>
 
                 <!-- Вкладка 4: Медиа и Discord -->
                 <TabItem Header="[04] МЕДИА" Style="{StaticResource CyberTabItemStyle}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                         <StackPanel>
-                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="[MUSIC_PROTOCOL] Музыкальный сервис" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
+                                    <TextBlock Text="[MUSIC_PROTOCOL] Музыкальный сервис" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,6" />
                                     <ComboBox x:Name="MusicProviderComboBox" Height="28" FontWeight="Bold" FontSize="12"
                                               Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
                                               SelectionChanged="MusicProviderComboBox_SelectionChanged" />
                                 </StackPanel>
                             </Border>
 
-                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                                <CheckBox x:Name="DiscordRpcCheckBox" Content="[DISCORD_PROTOCOL] Включить Discord Rich Presence"
-                                          Style="{StaticResource CyberCheckBoxStyle}"
-                                          Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="DiscordRpcCheckBox_Changed" Unchecked="DiscordRpcCheckBox_Changed" />
-                            </Border>
-
-                            <Border x:Name="DiscordElementsPanel" BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
+                            <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                <StackPanel>
+                                    <CheckBox x:Name="DiscordRpcCheckBox" Content="[DISCORD_PROTOCOL] Discord Rich Presence"
+                                              Style="{StaticResource CyberCheckBoxStyle}"
+                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="DiscordRpcCheckBox_Changed" Unchecked="DiscordRpcCheckBox_Changed"
+                                              Margin="0,0,0,8" />
+                                    <Border x:Name="DiscordElementsPanel" BorderBrush="#1c3566" BorderThickness="1"
+                                            Background="{DynamicResource HudWindowBackgroundBrush}" Padding="12,8">
                                 <StackPanel>
                                     <TextBlock Text="[PRESENCE_ELEMENTS] Отображаемые элементы" Foreground="#0fff55"
                                                FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
@@ -525,161 +572,126 @@
                                               Style="{StaticResource CyberCheckBoxStyle}"
                                               Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                               Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                    </StackPanel>
+                                </Border>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
 
-                <!-- Вкладка 5: Система и инструменты -->
+                <!-- Вкладка 5: Система, обновления и инструменты -->
                 <TabItem Header="[05] СИСТЕМА" Style="{StaticResource CyberTabItemStyle}">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                         <StackPanel>
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                            <StackPanel>
-                                <DockPanel LastChildFill="False">
-                                    <CheckBox x:Name="AutoUpdateCheckBox" Content="[OTA_PROTOCOL] Автопроверка обновлений"
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <StackPanel>
+                                    <CheckBox x:Name="AutoStartCheckBox" Content="[STARTUP_PROTOCOL] Автозагрузка Windows"
                                               Style="{StaticResource CyberCheckBoxStyle}"
                                               Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="AutoUpdateCheckBox_Changed" Unchecked="AutoUpdateCheckBox_Changed" />
-                                    <Button x:Name="CheckUpdatesBtn" Content="[ПРОВЕРИТЬ]" DockPanel.Dock="Right"
-                                            Padding="10,4" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="CheckUpdatesButton_Click" />
-                                </DockPanel>
-                                <TextBlock x:Name="UpdateStatusText" Foreground="#4280f1" FontSize="11"
-                                           Margin="0,8,0,0" Visibility="Collapsed" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                            <CheckBox x:Name="AutoStartCheckBox" Content="[STARTUP_PROTOCOL] Автозагрузка Windows"
-                                      Style="{StaticResource CyberCheckBoxStyle}"
-                                      Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                      Checked="AutoStartCheckBox_Changed" Unchecked="AutoStartCheckBox_Changed" />
-                        </Border>
-
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                            <StackPanel>
-                                <TextBlock Text="[USB_TRIGGER_PROTOCOL] Запуск по USB-флешке"
-                                           Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <TextBlock Text="Статус: " Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
-                                    <TextBlock x:Name="UsbTriggerStatusText" Text="[НЕ НАСТРОЕНО]" Foreground="#8fa8d6" FontSize="11" FontWeight="Bold" />
+                                              Checked="AutoStartCheckBox_Changed" Unchecked="AutoStartCheckBox_Changed" />
+                                    <Rectangle Height="1" Fill="#1c3566" Margin="0,10,0,10" />
+                                    <DockPanel LastChildFill="False" Margin="0,0,0,6">
+                                        <TextBlock Text="[USB_TRIGGER_PROTOCOL] Запуск по USB-флешке" Style="{StaticResource SectionTitleStyle}" />
+                                        <TextBlock x:Name="UsbTriggerStatusText" Text="[НЕ НАСТРОЕНО]" DockPanel.Dock="Right"
+                                                   Foreground="#8fa8d6" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="UsbDriveComboBox" Grid.Column="0" Height="28" FontWeight="Bold" FontSize="12"
+                                                  Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}" Margin="0,0,8,0" />
+                                        <Button x:Name="RefreshUsbDrivesBtn" Grid.Column="1" Content="[↻]" ToolTip="Обновить список флешек"
+                                                Height="28" Margin="0,0,8,0" Style="{StaticResource CyberActionButtonStyle}"
+                                                Click="RefreshUsbDrivesButton_Click" />
+                                        <Button x:Name="SaveUsbTriggerBtn" Grid.Column="2" Content="[СОХРАНИТЬ]"
+                                                Height="28" Style="{StaticResource CyberSuccessButtonStyle}"
+                                                Click="SaveUsbTriggerButton_Click" />
+                                    </Grid>
+                                    <TextBlock Text="Создаёт задачу в Планировщике задач для запуска Капри при подключении выбранной флешки"
+                                               Style="{StaticResource MutedHintStyle}" Margin="0,6,0,0" />
                                 </StackPanel>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <ComboBox x:Name="UsbDriveComboBox" Grid.Column="0" Height="28" FontWeight="Bold" FontSize="12"
-                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}" Margin="0,0,8,0" />
-                                    <Button x:Name="RefreshUsbDrivesBtn" Grid.Column="1" Content="[↻]" ToolTip="Обновить список флешек"
-                                            Height="28" Padding="10,4" Margin="0,0,8,0"
-                                            Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="RefreshUsbDrivesButton_Click" />
-                                    <Button x:Name="SaveUsbTriggerBtn" Grid.Column="2" Content="[СОХРАНИТЬ]"
-                                            Height="28" Padding="10,4"
-                                            Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55"
-                                            BorderBrush="#0fff55" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="SaveUsbTriggerButton_Click" />
-                                </Grid>
-                                <TextBlock Text="Создаёт независимый скрипт в Планировщике задач для запуска Капри при подключении выбранной флешки"
-                                           Foreground="#8fa8d6" FontSize="10" Margin="0,6,0,0" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Border>
+                            </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                            <StackPanel>
-                                <CheckBox x:Name="ResourceLimitCheckBox" Content="[ECO_PROTOCOL] Жёсткое ограничение ресурсов"
-                                          Style="{StaticResource CyberCheckBoxStyle}"
-                                          Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="ResourceLimitCheckBox_Changed" Unchecked="ResourceLimitCheckBox_Changed" />
-                                <TextBlock Text="Отключает распознавание речи и глитчи, снижает частоту опроса и приоритет процесса"
-                                           Foreground="#8fa8d6" FontSize="10" Margin="24,4,0,0" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Border>
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="False">
+                                        <CheckBox x:Name="AutoUpdateCheckBox" Content="[OTA_PROTOCOL] Автопроверка обновлений"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="AutoUpdateCheckBox_Changed" Unchecked="AutoUpdateCheckBox_Changed" />
+                                        <Button x:Name="CheckUpdatesBtn" Content="[ПРОВЕРИТЬ]" DockPanel.Dock="Right"
+                                                Style="{StaticResource CyberActionButtonStyle}" Click="CheckUpdatesButton_Click" />
+                                    </DockPanel>
+                                    <TextBlock x:Name="UpdateStatusText" Foreground="#4280f1" FontSize="11"
+                                               Margin="0,8,0,0" Visibility="Collapsed" />
+                                </StackPanel>
+                            </Border>
 
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
-                            <DockPanel LastChildFill="False">
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="[PRANK_PROTOCOL] Диспетчер задач" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Статус: " Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
-                                        <TextBlock x:Name="TaskMgrStatusText" Text="[ДОСТУПЕН]" Foreground="#0fff55" FontSize="11" FontWeight="Bold" />
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <StackPanel>
+                                    <CheckBox x:Name="ResourceLimitCheckBox" Content="[ECO_PROTOCOL] Жёсткое ограничение ресурсов"
+                                              Style="{StaticResource CyberCheckBoxStyle}"
+                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Checked="ResourceLimitCheckBox_Changed" Unchecked="ResourceLimitCheckBox_Changed" />
+                                    <TextBlock Text="Отключает распознавание речи и глитчи, снижает частоту опроса и приоритет процесса"
+                                               Style="{StaticResource MutedHintStyle}" Margin="24,4,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="[TOOLS_PROTOCOL] Инструменты и ссылки" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
+                                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                                        <TextBlock Text="Текстовый ввод команд" Foreground="#f0f1f5"
+                                                   FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <Button x:Name="OpenTerminalBtn" Content="[ОТКРЫТЬ ТЕРМИНАЛ]" DockPanel.Dock="Right"
+                                                Style="{StaticResource CyberActionButtonStyle}" Click="OpenTerminalButton_Click" />
+                                    </DockPanel>
+                                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                                        <TextBlock Text="Доска задач проекта" Foreground="#f0f1f5"
+                                                   FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <Button x:Name="OpenTrelloBtn" Content="[ОТКРЫТЬ TRELLO]" DockPanel.Dock="Right"
+                                                Style="{StaticResource CyberActionButtonStyle}" Click="OpenTrelloButton_Click" />
+                                    </DockPanel>
+                                    <DockPanel LastChildFill="False">
+                                        <TextBlock Text="Сайт Капри" Foreground="#f0f1f5"
+                                                   FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <Button x:Name="OpenWebsiteBtn" Content="[ОТКРЫТЬ САЙТ]" DockPanel.Dock="Right"
+                                                Style="{StaticResource CyberActionButtonStyle}" Click="OpenWebsiteButton_Click" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberDangerCardBorderStyle}" Margin="0">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                            <TextBlock Text="[UNINSTALL_PROTOCOL] Полное удаление" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
+                                            <TextBlock Text="Удаляет модели STT, настройки, задачу планировщика, временные файлы и приложение"
+                                                       Style="{StaticResource MutedHintStyle}" />
+                                        </StackPanel>
+                                        <Button x:Name="UninstallBtn" Content="[УДАЛИТЬ ВСЁ]" DockPanel.Dock="Right"
+                                                VerticalAlignment="Center" Style="{StaticResource CyberDangerButtonStyle}"
+                                                Click="UninstallButton_Click" />
+                                    </DockPanel>
+                                    <StackPanel x:Name="UninstallConfirmPanel" Visibility="Collapsed" Margin="0,10,0,0">
+                                        <TextBlock Text="ВНИМАНИЕ: действие необратимо. Все данные и файлы Капри будут удалены."
+                                                   Foreground="#fe092b" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Button x:Name="CancelUninstallBtn" Content="[ОТМЕНА]" Margin="0,0,8,0"
+                                                    Style="{StaticResource CyberActionButtonStyle}" Click="CancelUninstallButton_Click" />
+                                            <Button x:Name="ConfirmUninstallBtn" Content="[ПОДТВЕРДИТЬ УДАЛЕНИЕ]"
+                                                    Background="#33fe092b" Style="{StaticResource CyberDangerButtonStyle}"
+                                                    Click="ConfirmUninstallButton_Click" />
+                                        </StackPanel>
                                     </StackPanel>
                                 </StackPanel>
-                                <Button x:Name="EnableTaskMgrBtn" Content="[ВКЛЮЧИТЬ]" DockPanel.Dock="Right"
-                                        VerticalAlignment="Center" Padding="10,4"
-                                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                                        BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                        Cursor="Hand" Click="EnableTaskMgrButton_Click" />
-                            </DockPanel>
-                        </Border>
-
-                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
-                            <StackPanel>
-                                <TextBlock Text="[TOOLS_PROTOCOL] Инструменты" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
-                                <DockPanel LastChildFill="False" Margin="0,0,0,8">
-                                    <TextBlock Text="Текстовый ввод команд" Foreground="#f0f1f5"
-                                               FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
-                                    <Button x:Name="OpenTerminalBtn" Content="[ОТКРЫТЬ ТЕРМИНАЛ]" DockPanel.Dock="Right"
-                                            Padding="10,4" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="OpenTerminalButton_Click" />
-                                </DockPanel>
-                                <DockPanel LastChildFill="False" Margin="0,0,0,8">
-                                    <TextBlock Text="Доска задач проекта" Foreground="#f0f1f5"
-                                               FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
-                                    <Button x:Name="OpenTrelloBtn" Content="[ОТКРЫТЬ TRELLO]" DockPanel.Dock="Right"
-                                            Padding="10,4" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="OpenTrelloButton_Click" />
-                                </DockPanel>
-                                <DockPanel LastChildFill="False">
-                                    <TextBlock Text="Сайт Капри" Foreground="#f0f1f5"
-                                               FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
-                                    <Button x:Name="OpenWebsiteBtn" Content="[ОТКРЫТЬ САЙТ]" DockPanel.Dock="Right"
-                                            Padding="10,4" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="OpenWebsiteButton_Click" />
-                                </DockPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border BorderBrush="#fe092b" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,10,0,0">
-                            <StackPanel>
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <TextBlock Text="[UNINSTALL_PROTOCOL] Полное удаление" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
-                                        <TextBlock Text="Удаляет модели STT, настройки, задачу планировщика, временные файлы и приложение"
-                                                   Foreground="#8fa8d6" FontSize="10" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                    <Button x:Name="UninstallBtn" Content="[УДАЛИТЬ ВСЁ]" DockPanel.Dock="Right"
-                                            VerticalAlignment="Center" Padding="10,4"
-                                            Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
-                                            BorderBrush="#fe092b" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="UninstallButton_Click" />
-                                </DockPanel>
-                                <StackPanel x:Name="UninstallConfirmPanel" Visibility="Collapsed" Margin="0,10,0,0">
-                                    <TextBlock Text="ВНИМАНИЕ: действие необратимо. Все данные и файлы Капри будут удалены."
-                                               Foreground="#fe092b" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <Button x:Name="CancelUninstallBtn" Content="[ОТМЕНА]" Padding="10,4" Margin="0,0,8,0"
-                                                Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                                                BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                                Cursor="Hand" Click="CancelUninstallButton_Click" />
-                                        <Button x:Name="ConfirmUninstallBtn" Content="[ПОДТВЕРДИТЬ УДАЛЕНИЕ]" Padding="10,4"
-                                                Background="#33fe092b" Foreground="#fe092b"
-                                                BorderBrush="#fe092b" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                                Cursor="Hand" Click="ConfirmUninstallButton_Click" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
+                            </Border>
+                        </StackPanel>
                     </ScrollViewer>
                 </TabItem>
 
@@ -691,9 +703,9 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <Border Grid.Row="0" BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                        <Border Grid.Row="0" Style="{StaticResource CyberCardBorderStyle}">
                             <StackPanel>
-                                <TextBlock Text="[BIND_EDITOR] Назначить бинд" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+                                <TextBlock Text="[BIND_EDITOR] Назначить бинд" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                 <ComboBox x:Name="BindSettingComboBox" Style="{StaticResource CyberComboBoxStyle}" Margin="0,0,0,8" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -702,25 +714,23 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <Button x:Name="BindCaptureBtn" Grid.Column="0" Content="[НАЖМИТЕ ДЛЯ ЗАХВАТА КЛАВИШ]"
-                                            Padding="10,6" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#f0f1f5"
-                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="BindCaptureButton_Click" />
+                                            Padding="10,6" Foreground="#f0f1f5" Style="{StaticResource CyberActionButtonStyle}"
+                                            Click="BindCaptureButton_Click" />
                                     <Button x:Name="AddBindBtn" Grid.Column="2" Content="[ДОБАВИТЬ]"
-                                            Padding="12,6" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55"
-                                            BorderBrush="#0fff55" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="AddBindButton_Click" />
+                                            Padding="12,6" Style="{StaticResource CyberSuccessButtonStyle}"
+                                            Click="AddBindButton_Click" />
                                 </Grid>
                                 <TextBlock x:Name="BindStatusText" Foreground="#fe092b" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Row="1" BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10">
+                        <Border Grid.Row="1" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="[BIND_LIST] Настроенные бинды" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+                                <TextBlock Grid.Row="0" Text="[BIND_LIST] Настроенные бинды" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                                     <StackPanel>
                                         <TextBlock x:Name="EmptyBindsText" Text="Бинды не настроены. Выберите настройку и назначьте клавишу выше."
@@ -758,71 +768,75 @@
                 <TabItem Header="[07] ПРАНКИ" Style="{StaticResource CyberTabItemStyle}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
                         <StackPanel>
-                            <Border BorderBrush="#fe092b" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                            <Border Style="{StaticResource CyberDangerCardBorderStyle}">
                                 <StackPanel>
                                     <TextBlock Text="[PRANK_CONSOLE] Ручной запуск пранков" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
                                     <TextBlock Text="Принудительный вызов любого пранка Капри. Все изменения автоматически откатываются по таймеру или при нажатии сброса."
-                                               Foreground="#8fa8d6" FontSize="10" TextWrapping="Wrap" />
+                                               Style="{StaticResource MutedHintStyle}" />
                                     <TextBlock x:Name="PrankTriggerStatusText" Text=" " Foreground="#0fff55" FontSize="11" FontWeight="Bold" Margin="0,6,0,0" />
                                 </StackPanel>
                             </Border>
 
-                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <DockPanel LastChildFill="False">
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
                                         <TextBlock Text="[01] Инверсия кнопок мыши" Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" />
-                                        <TextBlock Text="Меняет местами левую и правую кнопки мыши на 5–13 сек" Foreground="#8fa8d6" FontSize="10" TextWrapping="Wrap" />
+                                        <TextBlock Text="Меняет местами левую и правую кнопки мыши на 5–13 сек" Style="{StaticResource MutedHintStyle}" />
                                     </StackPanel>
                                     <Button Content="[ЗАПУСТИТЬ]" Tag="MouseInversion" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="TriggerPrankButton_Click" />
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                 </DockPanel>
                             </Border>
 
-                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <DockPanel LastChildFill="False">
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
                                         <TextBlock Text="[02] Переворот экрана 180°" Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" />
-                                        <TextBlock Text="Переворачивает изображение выбранного монитора на 5–13 сек" Foreground="#8fa8d6" FontSize="10" TextWrapping="Wrap" />
+                                        <TextBlock Text="Переворачивает изображение выбранного монитора на 5–13 сек" Style="{StaticResource MutedHintStyle}" />
                                     </StackPanel>
                                     <Button Content="[ЗАПУСТИТЬ]" Tag="ScreenFlip" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="TriggerPrankButton_Click" />
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                 </DockPanel>
                             </Border>
 
-                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <DockPanel LastChildFill="False">
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
                                         <TextBlock Text="[03] Блокировка Диспетчера задач" Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" />
-                                        <TextBlock Text="Временно отключает Диспетчер задач в реестре на 1–10 мин" Foreground="#8fa8d6" FontSize="10" TextWrapping="Wrap" />
+                                        <TextBlock Text="Временно отключает Диспетчер задач в реестре на 1–10 мин" Style="{StaticResource MutedHintStyle}" />
                                     </StackPanel>
                                     <Button Content="[ЗАПУСТИТЬ]" Tag="DisableTaskManager" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="TriggerPrankButton_Click" />
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                 </DockPanel>
                             </Border>
 
-                            <Border BorderBrush="#fe092b" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                            <Border Style="{StaticResource CyberDangerCardBorderStyle}">
                                 <DockPanel LastChildFill="False">
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
                                         <TextBlock Text="[04] Винлокер Капри" Foreground="#fe092b" FontSize="12" FontWeight="Bold" />
-                                        <TextBlock Text="Экран блокировки со случайным неизвестным паролем и отсчётом 10–30 сек" Foreground="#8fa8d6" FontSize="10" TextWrapping="Wrap" />
+                                        <TextBlock Text="Экран блокировки со случайным неизвестным паролем и отсчётом 10–30 сек" Style="{StaticResource MutedHintStyle}" />
                                     </StackPanel>
                                     <Button Content="[ЗАПУСТИТЬ]" Tag="Winlocker" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Background="#26fe092b" Foreground="#fe092b"
-                                            BorderBrush="#fe092b" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                            Cursor="Hand" Click="TriggerPrankButton_Click" />
+                                            Padding="12,5" Background="#26fe092b" Style="{StaticResource CyberDangerButtonStyle}" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="[TASKMGR_RECOVERY] Диспетчер задач" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,4" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Статус: " Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
+                                            <TextBlock x:Name="TaskMgrStatusText" Text="[ДОСТУПЕН]" Foreground="#0fff55" FontSize="11" FontWeight="Bold" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <Button x:Name="EnableTaskMgrBtn" Content="[ВКЛЮЧИТЬ]" DockPanel.Dock="Right"
+                                            VerticalAlignment="Center" Style="{StaticResource CyberActionButtonStyle}" Click="EnableTaskMgrButton_Click" />
                                 </DockPanel>
                             </Border>
 
                             <Button Content="[СБРОСИТЬ ВСЕ АКТИВНЫЕ ПРАНКИ]" Height="32"
-                                    Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55"
-                                    BorderBrush="#0fff55" BorderThickness="1" FontSize="11" FontWeight="Bold"
-                                    Cursor="Hand" Click="RestoreAllPranksButton_Click" />
+                                    Style="{StaticResource CyberSuccessButtonStyle}" Click="RestoreAllPranksButton_Click" />
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

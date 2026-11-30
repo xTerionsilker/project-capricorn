@@ -12,7 +12,7 @@
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
     <Title>Project Capricorn</Title>
     <Product>Project Capricorn</Product>
-    <Version>1.0.0-devbuild</Version>
+    <Version>1.0.0-release</Version>
   </PropertyGroup>
 
   <ItemGroup>
