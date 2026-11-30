@@ -52,6 +52,8 @@ public class AppSettings
     public bool SelfReminderEnabled { get; set; } = true;
     public int SelfReminderMinMinutes { get; set; } = 10;
     public int SelfReminderMaxMinutes { get; set; } = 30;
+    public bool ResourceLimitEnabled { get; set; }
+    public List<SettingKeybind> Keybinds { get; set; } = [];
 }
 
 public readonly record struct DiscordPresenceOptions(

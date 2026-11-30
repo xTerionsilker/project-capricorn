@@ -9,6 +9,8 @@ namespace ProjectCapricorn.Services;
 
 public static class WindowAnimationHelper
 {
+    public static bool IsLowResourceMode { get; set; }
+
     private static readonly SolidColorBrush[] GlitchBrushes =
     [
         CreateFrozenBrush(0xfe, 0x09, 0x2b), // Hazard Red
@@ -153,7 +155,11 @@ public static class WindowAnimationHelper
         pauseTimer.Tick += (_, _) =>
         {
             pauseTimer.Stop();
-            if (!window.IsVisible || window.WindowState == WindowState.Minimized) return;
+            if (IsLowResourceMode || !window.IsVisible || window.WindowState == WindowState.Minimized)
+            {
+                ScheduleNextPause();
+                return;
+            }
             burstFramesLeft = rand.Next(2, 5);
             burstTimer.Interval = TimeSpan.FromMilliseconds(rand.Next(45, 71));
             burstTimer.Start();
@@ -161,7 +167,7 @@ public static class WindowAnimationHelper
 
         burstTimer.Tick += (_, _) =>
         {
-            if (!window.IsVisible || window.WindowState == WindowState.Minimized || burstFramesLeft-- <= 0)
+            if (IsLowResourceMode || !window.IsVisible || window.WindowState == WindowState.Minimized || burstFramesLeft-- <= 0)
             {
                 StopBurst();
                 ScheduleNextPause();

@@ -41,6 +41,7 @@ project-capricorn/
 │       ├── CommandDispatcherTests.cs
 │       ├── DeviceBatteryServiceTests.cs
 │       ├── DragThrowPhysicsTests.cs
+│       ├── KeybindAndResourceTests.cs
 │       ├── MarkdownFlowDocumentRendererTests.cs
 │       ├── ProgramAndProcessServiceTests.cs
 │       ├── RegistryAuditServiceTests.cs
@@ -68,7 +69,7 @@ project-capricorn/
     │   ├── HelpWindow.xaml(.cs)               # Окно справки по всем командам и псевдонимам
     │   ├── MusicIslandWindow.xaml(.cs)        # Фиксированный музыкальный островок вверху экрана
     │   └── UpdateDialogWindow.xaml(.cs)       # Окно подтверждения и загрузки OTA-обновления
-    ├── Models/              # Модели данных (AppSettings, UpdateInfo, ReleaseHistoryItem)
+    ├── Models/              # Модели данных (AppSettings, KeybindModels, UpdateInfo, ReleaseHistoryItem)
     ├── Constants/           # Константы и шаблоны реплик (CapriPhrases)
     ├── Services/            # Сервисы бизнес-логики и интеграций
     │   ├── AppCoordinator.cs                 # Оркестрация сервисов, таймеров, STT и дочерних окон
@@ -77,6 +78,8 @@ project-capricorn/
     │   ├── CapriPrankService.cs              # Временные пранки Капри (мышь, реестр Диспетчера задач, переворот экрана)
     │   ├── DisplayMonitorHelper.cs           # Перечисление мониторов и DPI-границ (Win32)
     │   ├── DragThrowPhysics.cs               # Расчёт инерции броска Drag&Drop и ухода от края экрана
+    │   ├── GlobalHotkeyService.cs            # Глобальные бинды (Win32 RegisterHotKey / WM_HOTKEY)
+    │   ├── ResourceLimiterService.cs         # Режим жёсткого ограничения ресурсов (EcoQoS, приоритет, сжатие памяти)
     │   ├── SettingsService.cs                # Хранение настроек в %AppData%/ProjectCapricorn
     │   ├── SingleInstanceGuard.cs            # Защита от повторного запуска приложения (Mutex + пробуждение)
     │   ├── SoundService.cs                   # Воспроизведение 16-битных звуковых эффектов (NAudio)

@@ -28,6 +28,8 @@ public sealed class AppCoordinator : IDisposable
     private readonly UpdateService _updateService = new();
     private readonly DeviceBatteryService _batteryService = new();
     private readonly CapriPrankService _prankService = new();
+    private readonly ResourceLimiterService _resourceLimiter = new();
+    private readonly GlobalHotkeyService _hotkeyService = new();
 
     private SettingsWindow? _activeSettingsWindow;
     private CommandTerminalWindow? _activeTerminalWindow;
@@ -93,7 +95,16 @@ public sealed class AppCoordinator : IDisposable
         _selfReminderTimer.Tick += SelfReminderTimer_Tick;
         ScheduleNextSelfReminder();
 
-        StartSpeechRecognition(_settings.SpeechEngine);
+        ApplyResourceLimit(_settings.ResourceLimitEnabled, isInitialStartup: true);
+        if (!_settings.ResourceLimitEnabled)
+        {
+            StartSpeechRecognition(_settings.SpeechEngine);
+        }
+
+        _hotkeyService.Attach(_window);
+        _hotkeyService.HotkeyPressed += OnHotkeyPressed;
+        _hotkeyService.SyncHotkeys(_settings.Keybinds);
+
         _ = CheckForUpdatesOnStartupAsync();
     }
 
@@ -150,10 +161,11 @@ public sealed class AppCoordinator : IDisposable
         _bubbleService.Show(msg, "[CAPRI//VOICE]", status, 3);
     }
 
-    private void StartSpeechRecognition(SpeechRecognitionEngine engine)
+    private void StopSpeechRecognition()
     {
         _speechCts?.Cancel();
         _speechCts?.Dispose();
+        _speechCts = null;
         if (_speechService != null)
         {
             _speechService.SpeechRecognized -= OnSpeechRecognized;
@@ -161,6 +173,11 @@ public sealed class AppCoordinator : IDisposable
             _speechService.Dispose();
             _speechService = null;
         }
+    }
+
+    private void StartSpeechRecognition(SpeechRecognitionEngine engine)
+    {
+        StopSpeechRecognition();
 
         _speechCts = new CancellationTokenSource();
         CancellationToken ct = _speechCts.Token;
@@ -242,7 +259,12 @@ public sealed class AppCoordinator : IDisposable
             _settings.SelfReminderMinMinutes,
             _settings.SelfReminderMaxMinutes,
             OnSelfReminderChanged,
-            _prankService);
+            _prankService,
+            _settings.ResourceLimitEnabled,
+            OnResourceLimitChanged,
+            _settings.Keybinds,
+            OnKeybindsChanged,
+            () => _hotkeyService.FailedBindIds);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -452,7 +474,10 @@ public sealed class AppCoordinator : IDisposable
     {
         _settings.ScreenGlitchLevel = glitchLevel;
         _settingsService.Save(_settings);
-        _screenGlitchService.SetLevel(glitchLevel);
+        if (!_settings.ResourceLimitEnabled)
+        {
+            _screenGlitchService.SetLevel(glitchLevel);
+        }
     }
 
     private void OnSpeechEngineChanged(SpeechRecognitionEngine engine)
@@ -460,7 +485,10 @@ public sealed class AppCoordinator : IDisposable
         if (_settings.SpeechEngine == engine) return;
         _settings.SpeechEngine = engine;
         _settingsService.Save(_settings);
-        StartSpeechRecognition(engine);
+        if (!_settings.ResourceLimitEnabled)
+        {
+            StartSpeechRecognition(engine);
+        }
         _ = RefreshMediaStateAsync();
     }
 
@@ -469,7 +497,10 @@ public sealed class AppCoordinator : IDisposable
         if (string.Equals(_settings.MicrophoneDeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) return;
         _settings.MicrophoneDeviceName = deviceName;
         _settingsService.Save(_settings);
-        StartSpeechRecognition(_settings.SpeechEngine);
+        if (!_settings.ResourceLimitEnabled)
+        {
+            StartSpeechRecognition(_settings.SpeechEngine);
+        }
     }
 
     private void OnMonitorChanged(string? deviceName)
@@ -660,6 +691,89 @@ public sealed class AppCoordinator : IDisposable
         }
     }
 
+    private void OnResourceLimitChanged(bool enabled)
+    {
+        if (_settings.ResourceLimitEnabled == enabled) return;
+        _settings.ResourceLimitEnabled = enabled;
+        _settingsService.Save(_settings);
+        ApplyResourceLimit(enabled, isInitialStartup: false);
+    }
+
+    private void ApplyResourceLimit(bool enabled, bool isInitialStartup)
+    {
+        _resourceLimiter.Apply(enabled);
+        _window.SetLowResourceMode(enabled);
+        WindowAnimationHelper.IsLowResourceMode = enabled;
+        _screenGlitchService.SetLevel(enabled ? ScreenGlitchLevel.Off : _settings.ScreenGlitchLevel);
+        _mediaPollTimer.Interval = TimeSpan.FromSeconds(enabled ? 5 : 1);
+        _batteryPollTimer.Interval = TimeSpan.FromSeconds(enabled ? 120 : 30);
+
+        if (enabled)
+        {
+            StopSpeechRecognition();
+        }
+        else if (!isInitialStartup)
+        {
+            StartSpeechRecognition(_settings.SpeechEngine);
+        }
+    }
+
+    private void OnKeybindsChanged(List<SettingKeybind> keybinds)
+    {
+        _settings.Keybinds = keybinds;
+        _settingsService.Save(_settings);
+        _hotkeyService.SyncHotkeys(_settings.Keybinds);
+    }
+
+    private void OnHotkeyPressed(SettingKeybind bind)
+    {
+        if (_isShuttingDown) return;
+        bool newValue = ToggleSettingByBind(bind.Setting);
+        _activeSettingsWindow?.SyncToggleStates(_settings);
+        _soundService.Play(SoundEffect.UiClick);
+        string stateText = newValue ? "ВКЛ" : "ВЫКЛ";
+        _bubbleService.Show($"{KeybindFormatter.GetSettingLabel(bind.Setting)}: {stateText}", "[SYS//BIND]", stateText, 2);
+    }
+
+    private bool ToggleSettingByBind(BindableSetting setting)
+    {
+        switch (setting)
+        {
+            case BindableSetting.ResourceLimit:
+                OnResourceLimitChanged(!_settings.ResourceLimitEnabled);
+                return _settings.ResourceLimitEnabled;
+            case BindableSetting.SoundEnabled:
+                OnSoundSettingsChanged(!_settings.SoundEnabled, _settings.SoundVolume);
+                return _settings.SoundEnabled;
+            case BindableSetting.DiscordRpc:
+                OnDiscordRpcChanged(!_settings.DiscordRpcEnabled);
+                return _settings.DiscordRpcEnabled;
+            case BindableSetting.MusicIsland:
+                OnMusicIslandChanged(!_settings.MusicIslandEnabled);
+                return _settings.MusicIslandEnabled;
+            case BindableSetting.BatteryIsland:
+                OnBatteryIslandChanged(!_settings.BatteryIslandEnabled, _settings.BatteryLowThresholdPercent);
+                return _settings.BatteryIslandEnabled;
+            case BindableSetting.SelfReminder:
+                OnSelfReminderChanged(!_settings.SelfReminderEnabled, _settings.SelfReminderMinMinutes, _settings.SelfReminderMaxMinutes);
+                return _settings.SelfReminderEnabled;
+            case BindableSetting.IslandsTransparent:
+                OnIslandsTransparentChanged(!_settings.IslandsTransparent);
+                return _settings.IslandsTransparent;
+            case BindableSetting.WindowsTransparent:
+                OnWindowsTransparentChanged(!_settings.WindowsTransparent);
+                return _settings.WindowsTransparent;
+            case BindableSetting.EffectsOnSelectedMonitorOnly:
+                OnEffectsOnSelectedMonitorOnlyChanged(!_settings.EffectsOnSelectedMonitorOnly);
+                return _settings.EffectsOnSelectedMonitorOnly;
+            case BindableSetting.AutoCheckUpdates:
+                OnAutoCheckUpdatesChanged(!_settings.AutoCheckUpdates);
+                return _settings.AutoCheckUpdates;
+            default:
+                return false;
+        }
+    }
+
     public void PrepareForShutdown()
     {
         _isShuttingDown = true;
@@ -700,6 +814,7 @@ public sealed class AppCoordinator : IDisposable
         }
 
         _discordRpcService.Dispose();
+        _hotkeyService.Dispose();
         _screenGlitchService.Dispose();
         _trayService.Dispose();
         _soundService.Dispose();

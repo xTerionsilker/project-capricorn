@@ -121,7 +121,10 @@ public partial class MainWindow : Window, IDisposable
 
         _glitchTimer.Interval = TimeSpan.FromMilliseconds(50);
         _glitchTimer.Tick += GlitchTimer_Tick;
-        _glitchTimer.Start();
+        if (!_coordinator.Settings.ResourceLimitEnabled)
+        {
+            _glitchTimer.Start();
+        }
 
         _trailOverlay = new GlitchTrailOverlayWindow();
         _trailOverlay.SyncBounds(_coordinator.GetGlitchTargetBounds());
@@ -897,6 +900,19 @@ public partial class MainWindow : Window, IDisposable
         AuraTransform3.Y = (_rand.Next(0, 2) == 0 ? _rand.Next(-12, -4) : _rand.Next(5, 13)) * scale;
         AuraLayer3.Opacity = 0.30 + (_rand.NextDouble() * 0.20);
         AuraLayer3.Fill = AuraColorBrushes[_rand.Next(AuraColorBrushes.Length)];
+    }
+
+    public void SetLowResourceMode(bool enabled)
+    {
+        if (enabled)
+        {
+            _glitchTimer.Stop();
+            GlitchCanvas.Children.Clear();
+        }
+        else if (!_glitchTimer.IsEnabled)
+        {
+            _glitchTimer.Start();
+        }
     }
 
     private void GlitchTimer_Tick(object? sender, EventArgs e)

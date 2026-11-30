@@ -1,0 +1,70 @@
+using System.Diagnostics;
+using System.Windows.Input;
+using ProjectCapricorn.Models;
+using ProjectCapricorn.Services;
+
+namespace ProjectCapricorn.Tests;
+
+public class KeybindAndResourceTests
+{
+    [Fact]
+    public void AppSettings_Defaults_HaveEcoOffAndEmptyKeybinds()
+    {
+        var settings = new AppSettings();
+        Assert.False(settings.ResourceLimitEnabled);
+        Assert.NotNull(settings.Keybinds);
+        Assert.Empty(settings.Keybinds);
+    }
+
+    [Theory]
+    [InlineData(ModifierKeys.Control | ModifierKeys.Shift, Key.E, "Ctrl + Shift + E")]
+    [InlineData(ModifierKeys.Alt, Key.F9, "Alt + F9")]
+    [InlineData(ModifierKeys.None, Key.F10, "F10")]
+    [InlineData(ModifierKeys.Control, Key.D1, "Ctrl + 1")]
+    public void KeybindFormatter_FormatHotkey_FormatsReadableString(ModifierKeys modifiers, Key key, string expected)
+    {
+        Assert.Equal(expected, KeybindFormatter.FormatHotkey(modifiers, key));
+    }
+
+    [Fact]
+    public void GlobalHotkeyService_TryConvertToWin32_ValidatesAndConvertsKeys()
+    {
+        Assert.False(GlobalHotkeyService.TryConvertToWin32(ModifierKeys.Control, Key.None, out _, out _));
+        Assert.False(GlobalHotkeyService.TryConvertToWin32(ModifierKeys.Control, Key.LeftCtrl, out _, out _));
+
+        bool ok = GlobalHotkeyService.TryConvertToWin32(
+            ModifierKeys.Control | ModifierKeys.Shift,
+            Key.E,
+            out uint fsModifiers,
+            out uint vk);
+
+        Assert.True(ok);
+        Assert.Equal(0x0002u | 0x0004u, fsModifiers);
+        Assert.Equal((uint)KeyInterop.VirtualKeyFromKey(Key.E), vk);
+    }
+
+    [Fact]
+    public void ResourceLimiterService_Apply_TogglesPriorityAndRestoresNormal()
+    {
+        var limiter = new ResourceLimiterService();
+        using var process = Process.GetCurrentProcess();
+        var originalPriority = process.PriorityClass;
+
+        try
+        {
+            limiter.Apply(true);
+            Assert.True(limiter.IsEnabled);
+            process.Refresh();
+            Assert.Equal(ProcessPriorityClass.BelowNormal, process.PriorityClass);
+
+            limiter.Apply(false);
+            Assert.False(limiter.IsEnabled);
+            process.Refresh();
+            Assert.Equal(ProcessPriorityClass.Normal, process.PriorityClass);
+        }
+        finally
+        {
+            try { process.PriorityClass = originalPriority; } catch { }
+        }
+    }
+}
