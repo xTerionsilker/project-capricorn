@@ -73,4 +73,18 @@ public class SoundServiceTests
             Assert.InRange(idx, 0, 2);
         }
     }
+
+    [Fact]
+    public void PickVariantIndex_WithLastIndex_NeverRepeatsBackToBack()
+    {
+        var rng = new Random(42);
+        int last = 0;
+        for (int i = 0; i < 50; i++)
+        {
+            int next = SoundService.PickVariantIndex(3, last, rng);
+            Assert.InRange(next, 0, 2);
+            Assert.NotEqual(last, next);
+            last = next;
+        }
+    }
 }

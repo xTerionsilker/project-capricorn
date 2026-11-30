@@ -50,6 +50,7 @@ project-capricorn/
 │       ├── SoundServiceTests.cs
 │       ├── SystemVolumeServiceTests.cs
 │       ├── TempCleanupServiceTests.cs
+│       ├── UninstallServiceTests.cs
 │       ├── UpdateServiceTests.cs
 │       └── WakeWordDetectorTests.cs
 └── ProjectCapricorn/        # Основной проект WPF
@@ -103,6 +104,7 @@ project-capricorn/
     │   ├── WhisperSpeechRecognitionService.cs# Распознавание речи через Whisper.net
     │   ├── SherpaSpeechRecognitionService.cs # Распознавание речи через Sherpa-ONNX
     │   ├── TrayIconService.cs                # Интеграция с системным треем (Shell_NotifyIcon)
+    │   ├── UninstallService.cs               # Полное автоудаление настроек, моделей STT, задачи планировщика и приложения
     │   ├── UpdateService.cs                  # Проверка релизов GitHub, загрузка и перезапуск
     │   ├── MarkdownFlowDocumentRenderer.cs   # Рендеринг Markdown-описаний релизов в WPF FlowDocument
     │   ├── WindowAnimationHelper.cs          # Единые глитч-анимации открытия/закрытия и периодические микро-глитчи окон WPF
@@ -143,7 +145,7 @@ project-capricorn/
   - Обрабатывает ЛКМ (мгновенный призыв/отзыв Капри) и ПКМ (открытие окна настроек `SettingsWindow` по центру экрана).
 
 - **`SettingsWindow.xaml` / `SettingsWindow.xaml.cs`**  
-  Окно конфигурации с 5 вкладками (`[01] КАПРИ`, `[02] ИНТЕРФЕЙС`, `[03] ГОЛОС И ЗВУК`, `[04] МЕДИА`, `[05] СИСТЕМА`), скошенным корпусом, CRT-полосами и клавиатурной навигацией (стрелки, `Enter`, `Esc`): масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), выбор монитора Капри и ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`), напоминание Капри о себе с настройкой диапазона в минутах (`[REMINDER_PROTOCOL]`, по умолчанию 10–30 мин), уровень глитчей экрана, тумблеры островков музыки и заряда Bluetooth-девайсов с порогом (`[HUD_ISLANDS]`), раздельное переключение полупрозрачности островков и остальных окон (`[TRANSPARENCY_PROTOCOL]`), выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`), микрофона и 16-bit звука, выбор музыкального сервиса (`Spotify` / `YouTube Music`, `[MUSIC_PROTOCOL]`), детальные настройки Discord Rich Presence (`[DISCORD_PROTOCOL]` — общий тумблер и отдельные чекбоксы для трека, таймера, STT-модели, версии Капри, кнопки скачивания и иконок), блок OTA-обновлений (`[OTA_PROTOCOL]`), автозагрузка Windows через Планировщик заданий (`[STARTUP_PROTOCOL]`), разблокировка Диспетчера задач после пранка (`[PRANK_PROTOCOL]`), а также панель инструментов (`[TOOLS_PROTOCOL]`: текстовый терминал и доска Trello).
+  Окно конфигурации с 6 вкладками (`[01] КАПРИ`, `[02] ИНТЕРФЕЙС`, `[03] ГОЛОС И ЗВУК`, `[04] МЕДИА`, `[05] СИСТЕМА`, `[06] БИНДЫ`), скошенным корпусом, CRT-полосами и клавиатурной навигацией (стрелки, `Enter`, `Esc`): масштаб (25% – 250%), таймер бездействия (3, 5, 10 сек), выбор монитора Капри и ограничение эффектов выбранным монитором (`[DISPLAY_PROTOCOL]`), напоминание Капри о себе с настройкой диапазона в минутах и оптимизированным обратным отсчётом до следующего срабатывания (`[REMINDER_PROTOCOL]`, по умолчанию 10–30 мин), уровень глитчей экрана, тумблеры островков музыки и заряда Bluetooth-девайсов с порогом (`[HUD_ISLANDS]`), раздельное переключение полупрозрачности островков и остальных окон (`[TRANSPARENCY_PROTOCOL]`), выбор движка речи (`VOSK` / `WHISPER` / `SHERPA`), микрофона и 16-bit звука, выбор музыкального сервиса (`Spotify` / `YouTube Music`, `[MUSIC_PROTOCOL]`), детальные настройки Discord Rich Presence (`[DISCORD_PROTOCOL]`), блок OTA-обновлений (`[OTA_PROTOCOL]`), автозагрузка Windows через Планировщик заданий (`[STARTUP_PROTOCOL]`), режим экономии ресурсов (`[ECO_PROTOCOL]`), разблокировка Диспетчера задач после пранка (`[PRANK_PROTOCOL]`), панель инструментов (`[TOOLS_PROTOCOL]`), полное автоудаление с двухшаговым подтверждением (`[UNINSTALL_PROTOCOL]`) и глобальные бинды (`[06] БИНДЫ`).
 
 - **`Views/MusicIslandWindow.xaml` / `Views/MusicIslandWindow.xaml.cs`**  
   Фиксированный HUD-островок по центру вверху выбранного монитора (`ShowActivated="False"`, скошенные углы, угловые скобы и CRT-полосы): поддерживает компактный режим по умолчанию и плавный переход в полный режим при наведении курсора (обложка, название, исполнитель, статус воспроизведения/паузы, прогресс-бар, таймер и мини-кнопки `⏮`/`⏯`/`⏭`).
@@ -247,7 +249,7 @@ project-capricorn/
   Набор спрайтов персонажа (512×512, PNG, 32-bit color с альфа-каналом), встроенных в сборку как `Resource`.
 
 - **`Assets/Sounds/` (`*.wav`)**  
-  Набор 16-битных звуковых эффектов (44.1 kHz, Mono, PCM 16-bit), встроенных в сборку как `Resource`: `arrive_lightning.wav`, `depart_lightning.wav`, `startup_boot.wav`, `shutdown_poweroff.wav`, `tab_switch.wav`, `cmd_error.wav`, `ui_open.wav`, `ui_close.wav`, а также наборы вариаций для `wake_ping` (`wake_ping.wav`, `wake_ping_2..3.wav`), `cmd_ok` (`cmd_ok.wav`, `cmd_ok_2..3.wav`), `glitch_burst` (`glitch_burst.wav`, `glitch_burst_2..3.wav`), `bubble_blip` (`bubble_blip.wav`, `bubble_blip_2..3.wav`), `ui_click` (`ui_click.wav`, `ui_click_2.wav`) и `ui_tick` (`ui_tick.wav`, `ui_tick_2.wav`). Случайный выбор вариации при воспроизведении выполняется в `SoundService`.
+  Набор из 43 синтезированных 16-битных звуковых эффектов (44.1 kHz, Mono, PCM 16-bit), встроенных в сборку как `Resource` с выбором вариаций без повтора подряд в `SoundService`: `arrive_lightning` (1–3), `depart_lightning` (1–3), `wake_ping` (1–4), `cmd_ok` (1–4), `cmd_error` (1–3), `glitch_burst` (1–4), `bubble_blip` (1–4), `ui_open` (1–2), `ui_close` (1–2), `ui_click` (1–4), `ui_tick` (1–3), `tab_switch` (1–3), `startup_boot` (1–2) и `shutdown_poweroff` (1–2).
 
 ---
 

@@ -29,6 +29,7 @@ public sealed class AppCoordinator : IDisposable
     private readonly DeviceBatteryService _batteryService = new();
     private readonly CapriPrankService _prankService = new();
     private readonly ResourceLimiterService _resourceLimiter = new();
+    private readonly UninstallService _uninstallService = new();
     private readonly GlobalHotkeyService _hotkeyService = new();
 
     private SettingsWindow? _activeSettingsWindow;
@@ -42,6 +43,7 @@ public sealed class AppCoordinator : IDisposable
     private readonly DispatcherTimer _selfReminderTimer = new();
     private readonly DispatcherTimer _fullscreenCheckTimer = new();
     private readonly Random _rand = new();
+    private DateTimeOffset? _nextSelfReminderUtc;
 
     private bool _isMediaPollInFlight;
     private bool _isBatteryPollInFlight;
@@ -271,7 +273,9 @@ public sealed class AppCoordinator : IDisposable
             OnResourceLimitChanged,
             _settings.Keybinds,
             OnKeybindsChanged,
-            () => _hotkeyService.FailedBindIds);
+            () => _hotkeyService.FailedBindIds,
+            GetRemainingSelfReminderTime,
+            PerformFullUninstall);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -412,14 +416,28 @@ public sealed class AppCoordinator : IDisposable
         _activeUpdateDialog.Activate();
     }
 
+    public TimeSpan? GetRemainingSelfReminderTime()
+    {
+        if (!_settings.SelfReminderEnabled || _nextSelfReminderUtc is not { } targetUtc)
+            return null;
+
+        TimeSpan remaining = targetUtc - DateTimeOffset.UtcNow;
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+    }
+
     public void ScheduleNextSelfReminder()
     {
         _selfReminderTimer.Stop();
-        if (!_settings.SelfReminderEnabled || _isShuttingDown) return;
+        if (!_settings.SelfReminderEnabled || _isShuttingDown)
+        {
+            _nextSelfReminderUtc = null;
+            return;
+        }
 
         int minMin = Math.Clamp(_settings.SelfReminderMinMinutes, 1, 180);
         int maxMin = Math.Clamp(_settings.SelfReminderMaxMinutes, minMin, 180);
         int delaySeconds = _rand.Next(minMin * 60, (maxMin * 60) + 1);
+        _nextSelfReminderUtc = DateTimeOffset.UtcNow.AddSeconds(delaySeconds);
         _selfReminderTimer.Interval = TimeSpan.FromSeconds(delaySeconds);
         _selfReminderTimer.Start();
     }
@@ -427,10 +445,15 @@ public sealed class AppCoordinator : IDisposable
     private void SelfReminderTimer_Tick(object? sender, EventArgs e)
     {
         _selfReminderTimer.Stop();
-        if (_isShuttingDown || !_settings.SelfReminderEnabled) return;
+        if (_isShuttingDown || !_settings.SelfReminderEnabled)
+        {
+            _nextSelfReminderUtc = null;
+            return;
+        }
 
         if (_window.IsAnimating || _commandDispatcher.HasPendingSelection)
         {
+            _nextSelfReminderUtc = DateTimeOffset.UtcNow.AddSeconds(10);
             _selfReminderTimer.Interval = TimeSpan.FromSeconds(10);
             _selfReminderTimer.Start();
             return;
@@ -800,9 +823,38 @@ public sealed class AppCoordinator : IDisposable
         }
     }
 
+    public void PerformFullUninstall()
+    {
+        PrepareForShutdown();
+        _fullscreenCheckTimer.Stop();
+        _mediaPollTimer.Stop();
+        _batteryPollTimer.Stop();
+
+        var speechService = _speechService;
+        _speechService = null;
+        if (speechService != null)
+        {
+            speechService.SpeechRecognized -= OnSpeechRecognized;
+            speechService.StatusReported -= OnSpeechStatusReported;
+            try { speechService.Dispose(); } catch { }
+        }
+
+        _trayService.Dispose();
+        _discordRpcService.Dispose();
+        _hotkeyService.Dispose();
+        _soundService.Dispose();
+
+        _uninstallService.ExecuteUninstall(
+            restoreSystemState: _prankService.RestoreAll,
+            removeAutoStart: () => _autoStartService.TrySetEnabled(false, out _));
+
+        Application.Current.Shutdown();
+    }
+
     public void PrepareForShutdown()
     {
         _isShuttingDown = true;
+        _nextSelfReminderUtc = null;
         _selfReminderTimer.Stop();
         _prankService.RestoreAll();
         _activeSettingsWindow?.Close();

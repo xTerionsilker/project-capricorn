@@ -233,4 +233,14 @@ public class SettingsTests
         Assert.Equal(expected, SettingsWindow.AllowedMusicProviders);
         Assert.Equal(["Spotify", "YouTube Music"], SettingsWindow.MusicProviderLabels);
     }
+
+    [Fact]
+    public void SettingsWindow_FormatRemainingReminderTime_FormatsAllStates()
+    {
+        Assert.Equal("[отключено]", SettingsWindow.FormatRemainingReminderTime(TimeSpan.FromMinutes(5), enabled: false));
+        Assert.Equal("[ожидание...]", SettingsWindow.FormatRemainingReminderTime(null, enabled: true));
+        Assert.Equal("[скоро]", SettingsWindow.FormatRemainingReminderTime(TimeSpan.Zero, enabled: true));
+        Assert.Equal("[через 05:09]", SettingsWindow.FormatRemainingReminderTime(TimeSpan.FromSeconds(309), enabled: true));
+        Assert.Equal("[через 01:05:00]", SettingsWindow.FormatRemainingReminderTime(TimeSpan.FromMinutes(65), enabled: true));
+    }
 }

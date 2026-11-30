@@ -60,6 +60,10 @@ public partial class SettingsWindow : Window
     private readonly Action<bool>? _onResourceLimitChanged;
     private readonly Action<System.Collections.Generic.List<SettingKeybind>>? _onKeybindsChanged;
     private readonly Func<System.Collections.Generic.IReadOnlyCollection<Guid>>? _getFailedBindIds;
+    private readonly Func<TimeSpan?>? _getRemainingSelfReminderTime;
+    private readonly Action? _onFullUninstallRequested;
+    private readonly System.Windows.Threading.DispatcherTimer _reminderCountdownTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private string _lastCountdownText = string.Empty;
     private readonly System.Collections.Generic.List<SettingKeybind> _keybinds = [];
     private static readonly BindableSetting[] AllBindableSettings = Enum.GetValues<BindableSetting>();
     private bool _isCapturingKeybind;
@@ -127,7 +131,9 @@ public partial class SettingsWindow : Window
         Action<bool>? onResourceLimitChanged = null,
         System.Collections.Generic.IReadOnlyList<SettingKeybind>? currentKeybinds = null,
         Action<System.Collections.Generic.List<SettingKeybind>>? onKeybindsChanged = null,
-        Func<System.Collections.Generic.IReadOnlyCollection<Guid>>? getFailedBindIds = null)
+        Func<System.Collections.Generic.IReadOnlyCollection<Guid>>? getFailedBindIds = null,
+        Func<TimeSpan?>? getRemainingSelfReminderTime = null,
+        Action? onFullUninstallRequested = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -157,6 +163,9 @@ public partial class SettingsWindow : Window
         _onResourceLimitChanged = onResourceLimitChanged;
         _onKeybindsChanged = onKeybindsChanged;
         _getFailedBindIds = getFailedBindIds;
+        _getRemainingSelfReminderTime = getRemainingSelfReminderTime;
+        _onFullUninstallRequested = onFullUninstallRequested;
+        _reminderCountdownTimer.Tick += (_, _) => UpdateReminderCountdownLabel();
         if (currentKeybinds != null)
         {
             _keybinds.AddRange(currentKeybinds.Select(b => new SettingKeybind
@@ -246,6 +255,8 @@ public partial class SettingsWindow : Window
             canCloseImmediately: () => _isExiting);
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
         Loaded += (_, _) => (SettingsTabControl.SelectedItem as UIElement)?.Focus();
+        Closed += (_, _) => _reminderCountdownTimer.Stop();
+        SyncReminderCountdownTimer();
         UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
         if (_prankService != null)
         {
@@ -395,6 +406,27 @@ public partial class SettingsWindow : Window
     {
         _sound?.Play(SoundEffect.UiClick);
         OpenExternalUrl(WebsiteUrl, "сайт");
+    }
+
+    private void UninstallButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        UninstallBtn.Visibility = Visibility.Collapsed;
+        UninstallConfirmPanel.Visibility = Visibility.Visible;
+    }
+
+    private void CancelUninstallButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        UninstallConfirmPanel.Visibility = Visibility.Collapsed;
+        UninstallBtn.Visibility = Visibility.Visible;
+    }
+
+    private void ConfirmUninstallButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.ShutdownPowerOff);
+        _isExiting = true;
+        _onFullUninstallRequested?.Invoke();
     }
 
     private void OpenExternalUrl(string url, string targetName)
@@ -573,12 +605,53 @@ public partial class SettingsWindow : Window
         int minVal = (int)Math.Round(SelfReminderMinSlider.Value);
         int maxVal = (int)Math.Round(SelfReminderMaxSlider.Value);
         _onSelfReminderChanged?.Invoke(enabled, minVal, maxVal);
+        SyncReminderCountdownTimer();
+    }
+
+    private void SyncReminderCountdownTimer()
+    {
+        UpdateReminderCountdownLabel();
+        bool shouldRun = SettingsTabControl.SelectedIndex == 0
+            && SelfReminderEnabledCheckBox.IsChecked == true
+            && _getRemainingSelfReminderTime != null;
+        if (shouldRun)
+        {
+            if (!_reminderCountdownTimer.IsEnabled) _reminderCountdownTimer.Start();
+        }
+        else
+        {
+            _reminderCountdownTimer.Stop();
+        }
+    }
+
+    private void UpdateReminderCountdownLabel()
+    {
+        bool enabled = SelfReminderEnabledCheckBox.IsChecked == true;
+        string text = FormatRemainingReminderTime(_getRemainingSelfReminderTime?.Invoke(), enabled);
+        if (text == _lastCountdownText) return;
+        _lastCountdownText = text;
+        SelfReminderCountdownLabel.Text = text;
+    }
+
+    public static string FormatRemainingReminderTime(TimeSpan? remaining, bool enabled)
+    {
+        if (!enabled) return "[отключено]";
+        if (remaining is not { } span) return "[ожидание...]";
+        if (span <= TimeSpan.Zero) return "[скоро]";
+        int totalSeconds = (int)Math.Ceiling(span.TotalSeconds);
+        int hours = totalSeconds / 3600;
+        int minutes = (totalSeconds % 3600) / 60;
+        int seconds = totalSeconds % 60;
+        return hours > 0
+            ? $"[через {hours:D2}:{minutes:D2}:{seconds:D2}]"
+            : $"[через {minutes:D2}:{seconds:D2}]";
     }
 
     private void SettingsTabControl_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (!_isInitialized || !ReferenceEquals(e.OriginalSource, SettingsTabControl)) return;
         _sound?.Play(SoundEffect.TabSwitch);
+        SyncReminderCountdownTimer();
     }
 
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
@@ -813,6 +886,7 @@ public partial class SettingsWindow : Window
         AutoUpdateCheckBox.IsChecked = settings.AutoCheckUpdates;
         ResourceLimitCheckBox.IsChecked = settings.ResourceLimitEnabled;
         _isInitialized = true;
+        SyncReminderCountdownTimer();
     }
 
     private void BindCaptureButton_Click(object sender, RoutedEventArgs e)

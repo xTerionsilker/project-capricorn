@@ -31,23 +31,24 @@ public sealed class SoundService : IDisposable
 
     private static readonly Dictionary<SoundEffect, string[]> ResourcePaths = new()
     {
-        [SoundEffect.ArriveLightning] = ["Assets/Sounds/arrive_lightning.wav"],
-        [SoundEffect.DepartLightning] = ["Assets/Sounds/depart_lightning.wav"],
-        [SoundEffect.WakePing] = ["Assets/Sounds/wake_ping.wav", "Assets/Sounds/wake_ping_2.wav", "Assets/Sounds/wake_ping_3.wav"],
-        [SoundEffect.CmdOk] = ["Assets/Sounds/cmd_ok.wav", "Assets/Sounds/cmd_ok_2.wav", "Assets/Sounds/cmd_ok_3.wav"],
-        [SoundEffect.CmdError] = ["Assets/Sounds/cmd_error.wav"],
-        [SoundEffect.GlitchBurst] = ["Assets/Sounds/glitch_burst.wav", "Assets/Sounds/glitch_burst_2.wav", "Assets/Sounds/glitch_burst_3.wav"],
-        [SoundEffect.BubbleBlip] = ["Assets/Sounds/bubble_blip.wav", "Assets/Sounds/bubble_blip_2.wav", "Assets/Sounds/bubble_blip_3.wav"],
-        [SoundEffect.UiOpen] = ["Assets/Sounds/ui_open.wav"],
-        [SoundEffect.UiClose] = ["Assets/Sounds/ui_close.wav"],
-        [SoundEffect.UiClick] = ["Assets/Sounds/ui_click.wav", "Assets/Sounds/ui_click_2.wav"],
-        [SoundEffect.UiTick] = ["Assets/Sounds/ui_tick.wav", "Assets/Sounds/ui_tick_2.wav"],
-        [SoundEffect.StartupBoot] = ["Assets/Sounds/startup_boot.wav"],
-        [SoundEffect.ShutdownPowerOff] = ["Assets/Sounds/shutdown_poweroff.wav"],
-        [SoundEffect.TabSwitch] = ["Assets/Sounds/tab_switch.wav"]
+        [SoundEffect.ArriveLightning] = ["Assets/Sounds/arrive_lightning.wav", "Assets/Sounds/arrive_lightning_2.wav", "Assets/Sounds/arrive_lightning_3.wav"],
+        [SoundEffect.DepartLightning] = ["Assets/Sounds/depart_lightning.wav", "Assets/Sounds/depart_lightning_2.wav", "Assets/Sounds/depart_lightning_3.wav"],
+        [SoundEffect.WakePing] = ["Assets/Sounds/wake_ping.wav", "Assets/Sounds/wake_ping_2.wav", "Assets/Sounds/wake_ping_3.wav", "Assets/Sounds/wake_ping_4.wav"],
+        [SoundEffect.CmdOk] = ["Assets/Sounds/cmd_ok.wav", "Assets/Sounds/cmd_ok_2.wav", "Assets/Sounds/cmd_ok_3.wav", "Assets/Sounds/cmd_ok_4.wav"],
+        [SoundEffect.CmdError] = ["Assets/Sounds/cmd_error.wav", "Assets/Sounds/cmd_error_2.wav", "Assets/Sounds/cmd_error_3.wav"],
+        [SoundEffect.GlitchBurst] = ["Assets/Sounds/glitch_burst.wav", "Assets/Sounds/glitch_burst_2.wav", "Assets/Sounds/glitch_burst_3.wav", "Assets/Sounds/glitch_burst_4.wav"],
+        [SoundEffect.BubbleBlip] = ["Assets/Sounds/bubble_blip.wav", "Assets/Sounds/bubble_blip_2.wav", "Assets/Sounds/bubble_blip_3.wav", "Assets/Sounds/bubble_blip_4.wav"],
+        [SoundEffect.UiOpen] = ["Assets/Sounds/ui_open.wav", "Assets/Sounds/ui_open_2.wav"],
+        [SoundEffect.UiClose] = ["Assets/Sounds/ui_close.wav", "Assets/Sounds/ui_close_2.wav"],
+        [SoundEffect.UiClick] = ["Assets/Sounds/ui_click.wav", "Assets/Sounds/ui_click_2.wav", "Assets/Sounds/ui_click_3.wav", "Assets/Sounds/ui_click_4.wav"],
+        [SoundEffect.UiTick] = ["Assets/Sounds/ui_tick.wav", "Assets/Sounds/ui_tick_2.wav", "Assets/Sounds/ui_tick_3.wav"],
+        [SoundEffect.StartupBoot] = ["Assets/Sounds/startup_boot.wav", "Assets/Sounds/startup_boot_2.wav"],
+        [SoundEffect.ShutdownPowerOff] = ["Assets/Sounds/shutdown_poweroff.wav", "Assets/Sounds/shutdown_poweroff_2.wav"],
+        [SoundEffect.TabSwitch] = ["Assets/Sounds/tab_switch.wav", "Assets/Sounds/tab_switch_2.wav", "Assets/Sounds/tab_switch_3.wav"]
     };
 
     private readonly Dictionary<SoundEffect, List<float[]>> _cachedSounds = new();
+    private readonly Dictionary<SoundEffect, int> _lastVariantIndex = new();
     private readonly MixingSampleProvider? _mixer;
     private readonly WaveOut? _outputDevice;
     private readonly WaveFormat _mixerFormat = WaveFormat.CreateIeeeFloatWaveFormat(44100, 1);
@@ -115,13 +116,25 @@ public sealed class SoundService : IDisposable
         if (_disposed || !IsEnabled || Volume <= 0.001 || _mixer == null) return;
         if (!_cachedSounds.TryGetValue(effect, out var variants) || variants.Count == 0) return;
 
-        float[] samples = variants[PickVariantIndex(variants.Count)];
+        int lastIndex = _lastVariantIndex.GetValueOrDefault(effect, -1);
+        int idx = PickVariantIndex(variants.Count, lastIndex);
+        _lastVariantIndex[effect] = idx;
+        float[] samples = variants[idx];
         float vol = MapPerceptualVolume(Volume);
         _mixer.AddMixerInput(new CachedSoundSampleProvider(samples, _mixerFormat, vol));
     }
 
     public static int PickVariantIndex(int variantCount, Random? rand = null) =>
         variantCount <= 1 ? 0 : (rand ?? Random.Shared).Next(variantCount);
+
+    public static int PickVariantIndex(int variantCount, int lastIndex, Random? rand = null)
+    {
+        if (variantCount <= 1) return 0;
+        if (lastIndex < 0 || lastIndex >= variantCount) return PickVariantIndex(variantCount, rand);
+
+        int pick = (rand ?? Random.Shared).Next(variantCount - 1);
+        return pick >= lastIndex ? pick + 1 : pick;
+    }
 
     public static float MapPerceptualVolume(double volume)
     {
