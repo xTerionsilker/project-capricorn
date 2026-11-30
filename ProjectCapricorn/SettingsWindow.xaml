@@ -721,6 +721,79 @@
                         </Border>
                     </Grid>
                 </TabItem>
+
+                <!-- Вкладка 7: Пранки -->
+                <TabItem Header="[07] ПРАНКИ" Style="{StaticResource CyberTabItemStyle}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                        <StackPanel>
+                            <Border BorderBrush="#fe092b" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="[PRANK_CONSOLE] Ручной запуск пранков" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
+                                    <TextBlock Text="Принудительный вызов любого пранка Капри. Все изменения автоматически откатываются по таймеру или при нажатии сброса."
+                                               Foreground="#8fa8d6" FontSize="10" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="PrankTriggerStatusText" Text=" " Foreground="#0fff55" FontSize="11" FontWeight="Bold" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <TextBlock Text="[01] Инверсия кнопок мыши" Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" />
+                                        <TextBlock Text="Меняет местами левую и правую кнопки мыши на 5–13 сек" Foreground="#8fa8d6" FontSize="10" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Content="[ЗАПУСТИТЬ]" Tag="MouseInversion" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
+                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                            Cursor="Hand" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <TextBlock Text="[02] Переворот экрана 180°" Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" />
+                                        <TextBlock Text="Переворачивает изображение выбранного монитора на 5–13 сек" Foreground="#8fa8d6" FontSize="10" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Content="[ЗАПУСТИТЬ]" Tag="ScreenFlip" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
+                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                            Cursor="Hand" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <TextBlock Text="[03] Блокировка Диспетчера задач" Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" />
+                                        <TextBlock Text="Временно отключает Диспетчер задач в реестре на 1–10 мин" Foreground="#8fa8d6" FontSize="10" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Content="[ЗАПУСТИТЬ]" Tag="DisableTaskManager" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
+                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                            Cursor="Hand" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border BorderBrush="#fe092b" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <TextBlock Text="[04] Винлокер Капри" Foreground="#fe092b" FontSize="12" FontWeight="Bold" />
+                                        <TextBlock Text="Экран блокировки со случайным неизвестным паролем и отсчётом 10–30 сек" Foreground="#8fa8d6" FontSize="10" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Content="[ЗАПУСТИТЬ]" Tag="Winlocker" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Background="#26fe092b" Foreground="#fe092b"
+                                            BorderBrush="#fe092b" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                            Cursor="Hand" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Button Content="[СБРОСИТЬ ВСЕ АКТИВНЫЕ ПРАНКИ]" Height="32"
+                                    Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55"
+                                    BorderBrush="#0fff55" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                    Cursor="Hand" Click="RestoreAllPranksButton_Click" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
             </TabControl>
 
             <Grid Grid.Row="3">

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
@@ -11,7 +12,8 @@ public enum CapriPrankType
 {
     MouseInversion = 0,
     DisableTaskManager = 1,
-    ScreenFlip = 2
+    ScreenFlip = 2,
+    Winlocker = 3
 }
 
 public readonly record struct PrankTriggerResult(CapriPrankType Type, TimeSpan Duration);
@@ -164,6 +166,8 @@ public sealed class CapriPrankService : IDisposable
     public const int PrankTriggerChancePercent = 66;
     public const int ShortPrankMinSeconds = 5;
     public const int ShortPrankMaxSeconds = 13;
+    public const int WinlockerPrankMinSeconds = 10;
+    public const int WinlockerPrankMaxSeconds = 30;
     public const int TaskManagerPrankMinMinutes = 1;
     public const int TaskManagerPrankMaxMinutes = 10;
 
@@ -182,9 +186,14 @@ public sealed class CapriPrankService : IDisposable
 
     private CancellationTokenSource? _taskMgrCts;
     private bool _taskMgrPrankActive;
+
+    private CancellationTokenSource? _winlockerCts;
+    private bool _winlockerPrankActive;
     private bool _disposed;
 
     public event Action<bool>? TaskManagerStateChanged;
+    public event Action<string?, TimeSpan, string>? WinlockerRequested;
+    public event Action? WinlockerCloseRequested;
 
     public CapriPrankService(IPrankSystemAdapter? adapter = null, Random? random = null)
     {
@@ -236,6 +245,7 @@ public sealed class CapriPrankService : IDisposable
             CapriPrankType.MouseInversion => TryStartMouseInversion(out result),
             CapriPrankType.ScreenFlip => TryStartScreenFlip(monitorDeviceName, out result),
             CapriPrankType.DisableTaskManager => TryStartDisableTaskManager(out result),
+            CapriPrankType.Winlocker => TryStartWinlocker(monitorDeviceName, out result),
             _ => false
         };
     }
@@ -263,12 +273,14 @@ public sealed class CapriPrankService : IDisposable
         CancellationTokenSource? mouseCts;
         CancellationTokenSource? screenCts;
         CancellationTokenSource? taskMgrCts;
+        CancellationTokenSource? winlockerCts;
         bool restoreMouse;
         bool originalMouseSwapped;
         bool restoreScreen;
         string? deviceName;
         uint originalOrientation;
         bool restoreTaskMgr;
+        bool restoreWinlocker;
 
         lock (_sync)
         {
@@ -289,11 +301,17 @@ public sealed class CapriPrankService : IDisposable
             _taskMgrCts = null;
             restoreTaskMgr = _taskMgrPrankActive;
             _taskMgrPrankActive = false;
+
+            winlockerCts = _winlockerCts;
+            _winlockerCts = null;
+            restoreWinlocker = _winlockerPrankActive;
+            _winlockerPrankActive = false;
         }
 
         CancelAndDispose(mouseCts);
         CancelAndDispose(screenCts);
         CancelAndDispose(taskMgrCts);
+        CancelAndDispose(winlockerCts);
 
         if (restoreMouse) _adapter.SetMouseSwapped(originalMouseSwapped);
         if (restoreScreen) _adapter.TryRestoreScreenOrientation(deviceName, originalOrientation);
@@ -302,6 +320,7 @@ public sealed class CapriPrankService : IDisposable
             _adapter.TrySetTaskManagerDisabled(false);
             TaskManagerStateChanged?.Invoke(_adapter.IsTaskManagerDisabled());
         }
+        if (restoreWinlocker) WinlockerCloseRequested?.Invoke();
     }
 
     public void Dispose()
@@ -316,10 +335,11 @@ public sealed class CapriPrankService : IDisposable
 
     private List<CapriPrankType> GetAvailablePranksLocked()
     {
-        var list = new List<CapriPrankType>(3);
+        var list = new List<CapriPrankType>(4);
         if (!_mousePrankActive) list.Add(CapriPrankType.MouseInversion);
         if (!_screenPrankActive) list.Add(CapriPrankType.ScreenFlip);
         if (!_taskMgrPrankActive && !_adapter.IsTaskManagerDisabled()) list.Add(CapriPrankType.DisableTaskManager);
+        if (!_winlockerPrankActive) list.Add(CapriPrankType.Winlocker);
         return list;
     }
 
@@ -415,6 +435,55 @@ public sealed class CapriPrankService : IDisposable
         }
 
         if (shouldRestore) _adapter.TryRestoreScreenOrientation(deviceName, orientation);
+    }
+
+    private bool TryStartWinlocker(string? monitorDeviceName, out PrankTriggerResult result)
+    {
+        result = default;
+        TimeSpan duration;
+        string secretPassword;
+        lock (_sync)
+        {
+            if (_disposed || _winlockerPrankActive) return false;
+
+            _winlockerPrankActive = true;
+            duration = TimeSpan.FromSeconds(_random.Next(WinlockerPrankMinSeconds, WinlockerPrankMaxSeconds + 1));
+            secretPassword = GenerateUnknownPassword();
+            var cts = new CancellationTokenSource();
+            _winlockerCts = cts;
+            ScheduleRestore(duration, cts.Token, RestoreWinlocker);
+            result = new PrankTriggerResult(CapriPrankType.Winlocker, duration);
+        }
+
+        WinlockerRequested?.Invoke(monitorDeviceName, duration, secretPassword);
+        return true;
+    }
+
+    public void RestoreWinlocker()
+    {
+        CancellationTokenSource? cts;
+        bool shouldClose;
+        lock (_sync)
+        {
+            shouldClose = _winlockerPrankActive;
+            _winlockerPrankActive = false;
+            cts = _winlockerCts;
+            _winlockerCts = null;
+        }
+
+        CancelAndDispose(cts);
+        if (shouldClose) WinlockerCloseRequested?.Invoke();
+    }
+
+    private static string GenerateUnknownPassword()
+    {
+        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?";
+        Span<char> buffer = stackalloc char[16];
+        for (int i = 0; i < buffer.Length; i++)
+        {
+            buffer[i] = alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)];
+        }
+        return new string(buffer);
     }
 
     private static void ScheduleRestore(TimeSpan delay, CancellationToken token, Action restoreAction)

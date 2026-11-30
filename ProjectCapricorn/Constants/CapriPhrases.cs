@@ -190,6 +190,12 @@ public static class CapriPhrases
         "Держись за стол! Я на пару секунд перевернула тебе мир~"
     ];
 
+    public static readonly string[] WinlockerPrankPhrases =
+    [
+        "Ой, система заблокирована! Пароль? А я его сама не знаю, он же случайный~ Подождёшь чуть-чуть!",
+        "Тревога, критический сбой! Шучу, это просто мой карманный винлокер~ Посиди и подумай о своём поведении!"
+    ];
+
     public const string TaskManagerRestored = "Ладно-ладно, возвращаю Диспетчер задач на место~ Не дуйся!";
 
     public static string GetPrankPhrase(CapriPrankType prankType, Random random)
@@ -199,6 +205,7 @@ public static class CapriPhrases
             CapriPrankType.MouseInversion => MouseInversionPrankPhrases,
             CapriPrankType.DisableTaskManager => DisableTaskManagerPrankPhrases,
             CapriPrankType.ScreenFlip => ScreenFlipPrankPhrases,
+            CapriPrankType.Winlocker => WinlockerPrankPhrases,
             _ => SelfReminderPhrases
         };
         return pool[random.Next(pool.Length)];

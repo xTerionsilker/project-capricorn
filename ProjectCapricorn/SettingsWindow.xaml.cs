@@ -71,6 +71,7 @@ public partial class SettingsWindow : Window
     private Key _capturedKey;
     private readonly SoundService? _sound;
     private readonly CapriPrankService? _prankService;
+    private readonly Func<CapriPrankType, bool>? _onTriggerPrank;
     private readonly System.Collections.Generic.List<string?> _microphoneNames = [];
     private readonly System.Collections.Generic.List<string?> _monitorDeviceNames = [];
     private int _lastScaleIndex;
@@ -133,7 +134,8 @@ public partial class SettingsWindow : Window
         Action<System.Collections.Generic.List<SettingKeybind>>? onKeybindsChanged = null,
         Func<System.Collections.Generic.IReadOnlyCollection<Guid>>? getFailedBindIds = null,
         Func<TimeSpan?>? getRemainingSelfReminderTime = null,
-        Action? onFullUninstallRequested = null)
+        Action? onFullUninstallRequested = null,
+        Func<CapriPrankType, bool>? onTriggerPrank = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -165,6 +167,7 @@ public partial class SettingsWindow : Window
         _getFailedBindIds = getFailedBindIds;
         _getRemainingSelfReminderTime = getRemainingSelfReminderTime;
         _onFullUninstallRequested = onFullUninstallRequested;
+        _onTriggerPrank = onTriggerPrank;
         _reminderCountdownTimer.Tick += (_, _) => UpdateReminderCountdownLabel();
         if (currentKeybinds != null)
         {
@@ -857,6 +860,42 @@ public partial class SettingsWindow : Window
         _sound?.Play(SoundEffect.CmdOk);
         _prankService?.EnableTaskManager();
         UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
+    }
+
+    private void TriggerPrankButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button { Tag: string tag } ||
+            !Enum.TryParse<CapriPrankType>(tag, out CapriPrankType prankType))
+        {
+            return;
+        }
+
+        bool started = _onTriggerPrank?.Invoke(prankType) == true;
+        if (started)
+        {
+            _sound?.Play(SoundEffect.GlitchBurst);
+            PrankTriggerStatusText.Text = $"[ACTIVE] Пранк запущен: {prankType}";
+            PrankTriggerStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
+                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#0fff55"));
+            UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
+        }
+        else
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            PrankTriggerStatusText.Text = $"[BUSY] Пранк {prankType} уже активен или недоступен";
+            PrankTriggerStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
+                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#fe092b"));
+        }
+    }
+
+    private void RestoreAllPranksButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.CmdOk);
+        _prankService?.RestoreAll();
+        UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
+        PrankTriggerStatusText.Text = "[RESTORED] Все активные пранки сброшены";
+        PrankTriggerStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
+            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#0fff55"));
     }
 
     private void ResourceLimitCheckBox_Changed(object sender, RoutedEventArgs e)

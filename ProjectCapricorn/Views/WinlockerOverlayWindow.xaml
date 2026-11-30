@@ -1,0 +1,92 @@
+<Window x:Class="ProjectCapricorn.Views.WinlockerOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CAPRI // SYSTEM LOCKDOWN"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        FontFamily="Consolas"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing">
+    <Grid Background="#F2040014">
+        <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
+        <Border BorderBrush="#fe092b" BorderThickness="3" Margin="8" IsHitTestVisible="False" />
+
+        <Grid x:Name="CardRoot" MaxWidth="620" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
+            <Grid.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="CardScale" ScaleY="1" />
+                    <TranslateTransform x:Name="CardTranslate" />
+                </TransformGroup>
+            </Grid.RenderTransform>
+
+            <Border Background="#FF040014" BorderBrush="#fe092b" BorderThickness="2" Padding="24,20">
+                <StackPanel>
+                    <Border Background="#26fe092b" BorderBrush="#fe092b" BorderThickness="1" Padding="10,6" Margin="0,0,0,14">
+                        <DockPanel>
+                            <TextBlock x:Name="AlertHeaderText" Text="[CRITICAL_BREACH // CAPRI_LOCK_0xDEAD]"
+                                       Foreground="#fe092b" FontSize="13" FontWeight="Bold" />
+                            <TextBlock x:Name="AttemptCounterText" Text="ATTEMPTS: 0"
+                                       Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" HorizontalAlignment="Right" />
+                        </DockPanel>
+                    </Border>
+
+                    <TextBlock Text="СИСТЕМА ЗАБЛОКИРОВАНА"
+                               Foreground="#fe092b" FontSize="28" FontWeight="Bold"
+                               HorizontalAlignment="Center" Margin="0,0,0,6" />
+                    <TextBlock Text="ТЕРМИНАЛ ПЕРЕХВАЧЕН ПРОТОКОЛОМ КАПРИ"
+                               Foreground="#f0f1f5" FontSize="12" FontWeight="Bold"
+                               HorizontalAlignment="Center" Margin="0,0,0,14" />
+
+                    <Border BorderBrush="#40fe092b" BorderThickness="1" Background="#FF080220" Padding="14,10" Margin="0,0,0,14">
+                        <TextBlock x:Name="CapriTauntText"
+                                   Text="Доступ к рабочему столу закрыт! Введи секретный ключ разблокировки... А, точно, его никто не знает — даже я~ Хи-хи!"
+                                   Foreground="#f0f1f5" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" />
+                    </Border>
+
+                    <Border BorderBrush="#fe092b" BorderThickness="1" Background="#14fe092b" Padding="14,12" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="АВТОМАТИЧЕСКАЯ РАЗБЛОКИРОВКА ЧЕРЕЗ"
+                                       Foreground="#fe092b" FontSize="11" FontWeight="Bold"
+                                       HorizontalAlignment="Center" Margin="0,0,0,4" />
+                            <TextBlock x:Name="CountdownText" Text="00:30"
+                                       Foreground="#f0f1f5" FontSize="40" FontWeight="Bold"
+                                       HorizontalAlignment="Center" Margin="0,0,0,8" />
+                            <ProgressBar x:Name="CountdownProgressBar" Height="6" Minimum="0" Maximum="100" Value="100"
+                                         Background="#FF080220" Foreground="#fe092b" BorderBrush="#fe092b" BorderThickness="1" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="ВВЕДИТЕ КЛЮЧ РАЗБЛОКИРОВКИ:" Foreground="#fe092b" FontSize="11" FontWeight="Bold" Margin="0,0,0,6" />
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <PasswordBox x:Name="PasswordInputBox" Grid.Column="0" Height="34" Padding="10,6"
+                                     Background="#FF080220" Foreground="#f0f1f5" BorderBrush="#fe092b" BorderThickness="1"
+                                     CaretBrush="#fe092b" FontSize="14" FontWeight="Bold" VerticalContentAlignment="Center"
+                                     KeyDown="PasswordInputBox_KeyDown" />
+                        <Button x:Name="UnlockButton" Grid.Column="2" Content="[РАЗБЛОКИРОВАТЬ]" Height="34" Padding="14,0"
+                                Background="#26fe092b" Foreground="#fe092b" BorderBrush="#fe092b" BorderThickness="1"
+                                FontSize="12" FontWeight="Bold" Cursor="Hand" Click="UnlockButton_Click" />
+                    </Grid>
+
+                    <TextBlock x:Name="ErrorStatusText" Text=" " Foreground="#fe092b" FontSize="11" FontWeight="Bold"
+                               HorizontalAlignment="Center" Margin="0,0,0,10" />
+
+                    <Border BorderBrush="#40fe092b" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                        <DockPanel>
+                            <TextBlock Text="STATUS: LOCKED // VECTOR: CAPRI_RNG_KEY" Foreground="#8fa8d6" FontSize="10" />
+                            <TextBlock Text="ESCAPE: DENIED" Foreground="#fe092b" FontSize="10" FontWeight="Bold" HorizontalAlignment="Right" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

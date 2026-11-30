@@ -37,6 +37,7 @@ public sealed class AppCoordinator : IDisposable
     private UpdateDialogWindow? _activeUpdateDialog;
     private MusicIslandWindow? _musicIslandWindow;
     private BatteryIslandWindow? _batteryIslandWindow;
+    private WinlockerOverlayWindow? _activeWinlockerWindow;
 
     private readonly DispatcherTimer _mediaPollTimer = new();
     private readonly DispatcherTimer _batteryPollTimer = new();
@@ -98,6 +99,9 @@ public sealed class AppCoordinator : IDisposable
 
         _selfReminderTimer.Tick += SelfReminderTimer_Tick;
         ScheduleNextSelfReminder();
+
+        _prankService.WinlockerRequested += OnWinlockerRequested;
+        _prankService.WinlockerCloseRequested += OnWinlockerCloseRequested;
 
         _fullscreenCheckTimer.Interval = TimeSpan.FromSeconds(2);
         _fullscreenCheckTimer.Tick += (_, _) => CheckFullscreenAppState();
@@ -275,7 +279,8 @@ public sealed class AppCoordinator : IDisposable
             OnKeybindsChanged,
             () => _hotkeyService.FailedBindIds,
             GetRemainingSelfReminderTime,
-            PerformFullUninstall);
+            PerformFullUninstall,
+            TriggerManualPrank);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -472,6 +477,52 @@ public sealed class AppCoordinator : IDisposable
         }
 
         ScheduleNextSelfReminder();
+    }
+
+    private bool TriggerManualPrank(CapriPrankType prankType)
+    {
+        if (_isShuttingDown) return false;
+        string? monitorDeviceName = GetSelectedMonitor().DeviceName;
+        if (!_prankService.TryStartPrank(prankType, monitorDeviceName, out PrankTriggerResult prankResult))
+        {
+            return false;
+        }
+
+        string prankPhrase = CapriPhrases.GetPrankPhrase(prankResult.Type, _rand);
+        _window.ArriveWithLightning(prankPhrase, "[CAPRI//PRANK]", "TRICK", 5);
+        return true;
+    }
+
+    private void OnWinlockerRequested(string? monitorDeviceName, TimeSpan duration, string secretPassword)
+    {
+        _dispatcher.BeginInvoke(() =>
+        {
+            if (_isShuttingDown) return;
+
+            _activeWinlockerWindow?.ForceClose();
+            Rect bounds = GetGlitchTargetBounds() ?? new Rect(
+                SystemParameters.VirtualScreenLeft,
+                SystemParameters.VirtualScreenTop,
+                SystemParameters.VirtualScreenWidth,
+                SystemParameters.VirtualScreenHeight);
+
+            var window = new WinlockerOverlayWindow(bounds, duration, secretPassword, _soundService);
+            window.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_activeWinlockerWindow, window))
+                {
+                    _activeWinlockerWindow = null;
+                }
+                _prankService.RestoreWinlocker();
+            };
+            _activeWinlockerWindow = window;
+            window.Show();
+        });
+    }
+
+    private void OnWinlockerCloseRequested()
+    {
+        _dispatcher.BeginInvoke(() => _activeWinlockerWindow?.ForceClose());
     }
 
     private void OnScaleChanged(double scalePercent)

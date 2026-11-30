@@ -123,6 +123,39 @@ public class CapriPrankServiceTests
     }
 
     [Fact]
+    public void TryStartPrank_Winlocker_GeneratesRandomPasswordWith10To30sDurationAndClosesOnRestore()
+    {
+        var adapter = new FakePrankSystemAdapter();
+        using var service = new CapriPrankService(adapter, new Random(42));
+        var passwords = new System.Collections.Generic.List<string>();
+        TimeSpan capturedDuration = default;
+        int closeCalls = 0;
+
+        service.WinlockerRequested += (_, duration, password) =>
+        {
+            capturedDuration = duration;
+            passwords.Add(password);
+        };
+        service.WinlockerCloseRequested += () => closeCalls++;
+
+        bool started = service.TryStartPrank(CapriPrankType.Winlocker, null, out var result);
+        Assert.True(started);
+        Assert.Equal(CapriPrankType.Winlocker, result.Type);
+        Assert.InRange(result.Duration.TotalSeconds, 10, 30);
+        Assert.Equal(result.Duration, capturedDuration);
+        Assert.Single(passwords);
+        Assert.False(string.IsNullOrWhiteSpace(passwords[0]));
+        Assert.False(service.TryStartPrank(CapriPrankType.Winlocker, null, out _));
+
+        service.RestoreAll();
+        Assert.Equal(1, closeCalls);
+
+        Assert.True(service.TryStartPrank(CapriPrankType.Winlocker, null, out _));
+        Assert.Equal(2, passwords.Count);
+        Assert.NotEqual(passwords[0], passwords[1]);
+    }
+
+    [Fact]
     public void GetPrankPhrase_ReturnsNonEmptyPhraseForAllPrankTypes()
     {
         var rng = new Random(1);
