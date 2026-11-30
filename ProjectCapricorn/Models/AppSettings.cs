@@ -53,6 +53,8 @@ public class AppSettings
     public int SelfReminderMinMinutes { get; set; } = 10;
     public int SelfReminderMaxMinutes { get; set; } = 30;
     public bool ResourceLimitEnabled { get; set; }
+    public string? UsbTriggerVolumeSerial { get; set; }
+    public string? UsbTriggerDriveLabel { get; set; }
     public List<SettingKeybind> Keybinds { get; set; } = [];
 }
 

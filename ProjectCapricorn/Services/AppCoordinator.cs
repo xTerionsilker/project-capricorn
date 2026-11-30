@@ -12,6 +12,7 @@ public sealed class AppCoordinator : IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly SettingsService _settingsService = new();
     private readonly AutoStartService _autoStartService = new();
+    private readonly UsbTriggerService _usbTriggerService = new();
     private readonly AppSettings _settings;
 
     private readonly SoundService _soundService = new();
@@ -281,7 +282,11 @@ public sealed class AppCoordinator : IDisposable
             () => _hotkeyService.FailedBindIds,
             GetRemainingSelfReminderTime,
             PerformFullUninstall,
-            TriggerManualPrank);
+            TriggerManualPrank,
+            _settings.UsbTriggerVolumeSerial,
+            _settings.UsbTriggerDriveLabel,
+            _usbTriggerService.GetRemovableDrives,
+            OnUsbTriggerSaved);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -296,6 +301,27 @@ public sealed class AppCoordinator : IDisposable
 
         _soundService.Play(SoundEffect.CmdError);
         _bubbleService.Show(CapriPhrases.AutoStartError(errorMessage), "[SYS::ERROR]", "FAILED", 4);
+        return false;
+    }
+
+    private bool OnUsbTriggerSaved(UsbDriveInfo? drive)
+    {
+        if (_usbTriggerService.TryConfigure(drive?.VolumeSerial, out string? errorMessage))
+        {
+            _settings.UsbTriggerVolumeSerial = drive?.VolumeSerial;
+            _settings.UsbTriggerDriveLabel = drive?.DisplayLabel;
+            _settingsService.Save(_settings);
+
+            _soundService.Play(SoundEffect.CmdOk);
+            string message = drive != null
+                ? CapriPhrases.UsbTriggerSaved(drive.DisplayLabel)
+                : CapriPhrases.UsbTriggerDisabled;
+            _bubbleService.Show(message, "[USB_TRIGGER]", drive != null ? "ARMED" : "OFF", 4);
+            return true;
+        }
+
+        _soundService.Play(SoundEffect.CmdError);
+        _bubbleService.Show(CapriPhrases.UsbTriggerError(errorMessage), "[SYS::ERROR]", "FAILED", 4);
         return false;
     }
 
@@ -898,7 +924,11 @@ public sealed class AppCoordinator : IDisposable
 
         _uninstallService.ExecuteUninstall(
             restoreSystemState: _prankService.RestoreAll,
-            removeAutoStart: () => _autoStartService.TrySetEnabled(false, out _));
+            removeAutoStart: () =>
+            {
+                _autoStartService.TrySetEnabled(false, out _);
+                _usbTriggerService.TryConfigure(null, out _);
+            });
 
         Application.Current.Shutdown();
     }

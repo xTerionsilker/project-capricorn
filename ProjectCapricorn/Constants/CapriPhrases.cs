@@ -16,6 +16,15 @@ public static class CapriPhrases
     public static string AutoStartError(string? errorMessage) =>
         $"Ой, автозагрузка упёрлась: {errorMessage ?? "нет доступа"}. Похоже, он решил сам решать!";
 
+    public static string UsbTriggerSaved(string driveLabel) =>
+        $"Запомнила флешку {driveLabel}! Стоит только воткнуть — и я уже тут как тут~";
+
+    public const string UsbTriggerDisabled =
+        "Ладно, убрала слежку за флешкой. Но если соскучится — он знает, где меня искать!";
+
+    public static string UsbTriggerError(string? errorMessage) =>
+        $"Не вышло привязать флешку: {errorMessage ?? "нет доступа"}. Может, прав не хватило?";
+
     public static string VoiceModuleError(string errorMessage) =>
         $"Голосовой модуль словил клин: {errorMessage}. Но я тут ни при чём!";
 

@@ -561,6 +561,38 @@
 
                         <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
                             <StackPanel>
+                                <TextBlock Text="[USB_TRIGGER_PROTOCOL] Запуск по USB-флешке"
+                                           Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="Статус: " Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
+                                    <TextBlock x:Name="UsbTriggerStatusText" Text="[НЕ НАСТРОЕНО]" Foreground="#8fa8d6" FontSize="11" FontWeight="Bold" />
+                                </StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="UsbDriveComboBox" Grid.Column="0" Height="28" FontWeight="Bold" FontSize="12"
+                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}" Margin="0,0,8,0" />
+                                    <Button x:Name="RefreshUsbDrivesBtn" Grid.Column="1" Content="[↻]" ToolTip="Обновить список флешек"
+                                            Height="28" Padding="10,4" Margin="0,0,8,0"
+                                            Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
+                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                            Cursor="Hand" Click="RefreshUsbDrivesButton_Click" />
+                                    <Button x:Name="SaveUsbTriggerBtn" Grid.Column="2" Content="[СОХРАНИТЬ]"
+                                            Height="28" Padding="10,4"
+                                            Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55"
+                                            BorderBrush="#0fff55" BorderThickness="1" FontSize="11" FontWeight="Bold"
+                                            Cursor="Hand" Click="SaveUsbTriggerButton_Click" />
+                                </Grid>
+                                <TextBlock Text="Создаёт независимый скрипт в Планировщике задач для запуска Капри при подключении выбранной флешки"
+                                           Foreground="#8fa8d6" FontSize="10" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="14,10" Margin="0,0,0,10">
+                            <StackPanel>
                                 <CheckBox x:Name="ResourceLimitCheckBox" Content="[ECO_PROTOCOL] Жёсткое ограничение ресурсов"
                                           Style="{StaticResource CyberCheckBoxStyle}"
                                           Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"

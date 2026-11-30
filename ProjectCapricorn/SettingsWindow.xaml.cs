@@ -55,6 +55,8 @@ public partial class SettingsWindow : Window
     private readonly Action<bool>? _onWindowsTransparentChanged;
     private readonly Action<bool, int, int>? _onSelfReminderChanged;
     private readonly Func<bool, bool>? _onAutoStartChanged;
+    private readonly Func<System.Collections.Generic.IReadOnlyList<UsbDriveInfo>>? _getRemovableDrives;
+    private readonly Func<UsbDriveInfo?, bool>? _onUsbTriggerSaved;
     private readonly Action? _onOpenCommandTerminal;
     private readonly Action? _onExitApp;
     private readonly Action<bool>? _onResourceLimitChanged;
@@ -74,6 +76,9 @@ public partial class SettingsWindow : Window
     private readonly Func<CapriPrankType, bool>? _onTriggerPrank;
     private readonly System.Collections.Generic.List<string?> _microphoneNames = [];
     private readonly System.Collections.Generic.List<string?> _monitorDeviceNames = [];
+    private readonly System.Collections.Generic.List<UsbDriveInfo?> _usbDrives = [];
+    private string? _savedUsbSerial;
+    private string? _savedUsbLabel;
     private int _lastScaleIndex;
     private int _lastTimeoutIndex;
     private int _lastGlitchIndex;
@@ -135,7 +140,11 @@ public partial class SettingsWindow : Window
         Func<System.Collections.Generic.IReadOnlyCollection<Guid>>? getFailedBindIds = null,
         Func<TimeSpan?>? getRemainingSelfReminderTime = null,
         Action? onFullUninstallRequested = null,
-        Func<CapriPrankType, bool>? onTriggerPrank = null)
+        Func<CapriPrankType, bool>? onTriggerPrank = null,
+        string? currentUsbTriggerSerial = null,
+        string? currentUsbTriggerLabel = null,
+        Func<System.Collections.Generic.IReadOnlyList<UsbDriveInfo>>? getRemovableDrives = null,
+        Func<UsbDriveInfo?, bool>? onUsbTriggerSaved = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -168,6 +177,10 @@ public partial class SettingsWindow : Window
         _getRemainingSelfReminderTime = getRemainingSelfReminderTime;
         _onFullUninstallRequested = onFullUninstallRequested;
         _onTriggerPrank = onTriggerPrank;
+        _savedUsbSerial = currentUsbTriggerSerial;
+        _savedUsbLabel = currentUsbTriggerLabel;
+        _getRemovableDrives = getRemovableDrives;
+        _onUsbTriggerSaved = onUsbTriggerSaved;
         _reminderCountdownTimer.Tick += (_, _) => UpdateReminderCountdownLabel();
         if (currentKeybinds != null)
         {
@@ -217,6 +230,8 @@ public partial class SettingsWindow : Window
         UpdateDiscordElementsAvailability();
         AutoUpdateCheckBox.IsChecked = currentAutoCheckUpdates;
         AutoStartCheckBox.IsChecked = currentAutoStart;
+        RefreshUsbDrivesList();
+        UpdateUsbTriggerStatus();
         ResourceLimitCheckBox.IsChecked = currentResourceLimitEnabled;
         BindSettingComboBox.ItemsSource = AllBindableSettings.Select(KeybindFormatter.GetSettingLabel).ToArray();
         BindSettingComboBox.SelectedIndex = 0;
@@ -388,6 +403,67 @@ public partial class SettingsWindow : Window
             AutoStartCheckBox.IsChecked = !desired;
             _isInitialized = true;
         }
+    }
+
+    private void RefreshUsbDrivesButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        RefreshUsbDrivesList();
+    }
+
+    private void SaveUsbTriggerButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        int idx = UsbDriveComboBox.SelectedIndex;
+        UsbDriveInfo? selectedDrive = idx >= 0 && idx < _usbDrives.Count ? _usbDrives[idx] : null;
+        if (_onUsbTriggerSaved != null && !_onUsbTriggerSaved(selectedDrive))
+        {
+            return;
+        }
+
+        _savedUsbSerial = selectedDrive?.VolumeSerial;
+        _savedUsbLabel = selectedDrive?.DisplayLabel;
+        UpdateUsbTriggerStatus();
+    }
+
+    private void RefreshUsbDrivesList()
+    {
+        _usbDrives.Clear();
+        var labels = new System.Collections.Generic.List<string>();
+
+        _usbDrives.Add(null);
+        labels.Add("[НЕ ВЫБРАНО — ОТКЛЮЧИТЬ]");
+
+        var drives = _getRemovableDrives?.Invoke() ?? UsbTriggerService.EnumerateRemovableDrives();
+        int selectedIndex = 0;
+
+        foreach (UsbDriveInfo drive in drives)
+        {
+            _usbDrives.Add(drive);
+            labels.Add(drive.DisplayLabel);
+            if (!string.IsNullOrWhiteSpace(_savedUsbSerial) &&
+                string.Equals(drive.VolumeSerial, _savedUsbSerial, StringComparison.OrdinalIgnoreCase))
+            {
+                selectedIndex = _usbDrives.Count - 1;
+            }
+        }
+
+        UsbDriveComboBox.ItemsSource = labels;
+        UsbDriveComboBox.SelectedIndex = selectedIndex;
+    }
+
+    private void UpdateUsbTriggerStatus()
+    {
+        if (string.IsNullOrWhiteSpace(_savedUsbSerial))
+        {
+            UsbTriggerStatusText.Text = "[НЕ НАСТРОЕНО]";
+            UsbTriggerStatusText.Foreground = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString("#8fa8d6")!;
+            return;
+        }
+
+        string display = string.IsNullOrWhiteSpace(_savedUsbLabel) ? $"[{_savedUsbSerial}]" : _savedUsbLabel;
+        UsbTriggerStatusText.Text = $"[АКТИВНО: {display}]";
+        UsbTriggerStatusText.Foreground = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString("#0fff55")!;
     }
 
     private const string TrelloBoardUrl = "https://trello.com/b/9HtHksWT/project-capricorn";
