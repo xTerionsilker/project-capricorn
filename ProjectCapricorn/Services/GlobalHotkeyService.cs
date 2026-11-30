@@ -38,7 +38,7 @@ public sealed class GlobalHotkeyService : IDisposable
     {
         _failedBindIds.Clear();
         UnregisterAll();
-        if (_disposed || _hwndSource == null) return _failedBindIds;
+        if (_disposed || _hwndSource == null || keybinds is null) return _failedBindIds;
 
         IntPtr handle = _hwndSource.Handle;
         foreach (var bind in keybinds)

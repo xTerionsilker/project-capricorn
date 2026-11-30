@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security;
@@ -266,7 +267,7 @@ public class UsbTriggerService
 
             string driveLetter = drive.Name.TrimEnd('\\');
             string volumeLabel = drive.VolumeLabel ?? string.Empty;
-            drives.Add(new UsbDriveInfo(driveLetter, volumeLabel, serialNumber.ToString("X8"), drive.TotalSize));
+            drives.Add(new UsbDriveInfo(driveLetter, volumeLabel, serialNumber.ToString("X8", CultureInfo.InvariantCulture), drive.TotalSize));
         }
 
         return drives;
@@ -303,11 +304,11 @@ public class UsbTriggerService
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetVolumeInformationW(
         string lpRootPathName,
-        StringBuilder? lpVolumeNameBuffer,
+        [Out] char[]? lpVolumeNameBuffer,
         int nVolumeNameSize,
         out uint lpVolumeSerialNumber,
         out uint lpMaximumComponentLength,
         out uint lpFileSystemFlags,
-        StringBuilder? lpFileSystemNameBuffer,
+        [Out] char[]? lpFileSystemNameBuffer,
         int nFileSystemNameSize);
 }

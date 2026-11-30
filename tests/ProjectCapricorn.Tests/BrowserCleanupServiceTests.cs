@@ -27,6 +27,8 @@ public class BrowserCleanupServiceTests : IDisposable
         {
             Directory.Delete(_rootDir, recursive: true);
         }
+
+        GC.SuppressFinalize(this);
     }
 
     [Fact]

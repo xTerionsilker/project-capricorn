@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
 using ProjectCapricorn.Services;
@@ -8,6 +9,7 @@ namespace ProjectCapricorn;
 /// <summary>
 /// Interaction logic for App.xaml
 /// </summary>
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "_singleInstanceGuard is disposed in OnExit.")]
 public partial class App : Application
 {
     private static readonly SolidColorBrush OpaqueWindowBrush = CreateFrozenBrush(0xFF, 0x04, 0x00, 0x14);

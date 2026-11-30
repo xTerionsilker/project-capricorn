@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
@@ -8,6 +9,7 @@ using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn;
 
+[SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "_activeHelpWindow manages its own lifecycle via Closed.")]
 public partial class SettingsWindow : Window
 {
     public static readonly double[] AllowedScales = [25, 50, 75, 100, 125, 150, 200, 250];

@@ -41,11 +41,12 @@ public partial class HelpWindow : Window, IDisposable
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
     }
 
+    private static readonly JsonSerializerOptions HelpJsonOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly Lazy<IReadOnlyList<HelpCommandCategory>> CachedCategories = new(LoadCategories);
 
     public static IReadOnlyList<HelpCommandCategory> GetCategories() => CachedCategories.Value;
 
-    private static IReadOnlyList<HelpCommandCategory> LoadCategories()
+    private static List<HelpCommandCategory> LoadCategories()
     {
         const string resourceSuffix = ".Assets.Data.help_commands.json";
         Assembly assembly = typeof(HelpWindow).Assembly;
@@ -62,8 +63,7 @@ public partial class HelpWindow : Window, IDisposable
             throw new InvalidOperationException($"Не удалось открыть поток ресурса {resourceName}.");
         }
 
-        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        var categories = JsonSerializer.Deserialize<List<HelpCommandCategory>>(stream, options);
+        var categories = JsonSerializer.Deserialize<List<HelpCommandCategory>>(stream, HelpJsonOptions);
         return categories ?? [];
     }
 

@@ -113,15 +113,15 @@ public sealed class Win32PrankSystemAdapter : IPrankSystemAdapter
     [DllImport("user32.dll")]
     private static extern bool SwapMouseButton(bool fSwap);
 
-    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern bool EnumDisplaySettingsEx(
         string? lpszDeviceName, int iModeNum, ref DEVMODE lpDevMode, uint dwFlags);
 
-    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int ChangeDisplaySettingsEx(
         string? lpszDeviceName, ref DEVMODE lpDevMode, IntPtr hwnd, uint dwflags, IntPtr lParam);
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct DEVMODE
     {
         private const int CchDeviceName = 32;
@@ -357,7 +357,7 @@ public sealed class CapriPrankService : IDisposable
             TimeSpan duration = TimeSpan.FromSeconds(_random.Next(ShortPrankMinSeconds, ShortPrankMaxSeconds + 1));
             var cts = new CancellationTokenSource();
             _mouseCts = cts;
-            ScheduleRestore(duration, cts.Token, RestoreMouse);
+            ScheduleRestore(duration, RestoreMouse, cts.Token);
             result = new PrankTriggerResult(CapriPrankType.MouseInversion, duration);
             return true;
         }
@@ -377,7 +377,7 @@ public sealed class CapriPrankService : IDisposable
             TimeSpan duration = TimeSpan.FromSeconds(_random.Next(ShortPrankMinSeconds, ShortPrankMaxSeconds + 1));
             var cts = new CancellationTokenSource();
             _screenCts = cts;
-            ScheduleRestore(duration, cts.Token, RestoreScreen);
+            ScheduleRestore(duration, RestoreScreen, cts.Token);
             result = new PrankTriggerResult(CapriPrankType.ScreenFlip, duration);
             return true;
         }
@@ -395,7 +395,7 @@ public sealed class CapriPrankService : IDisposable
             TimeSpan duration = TimeSpan.FromMinutes(_random.Next(TaskManagerPrankMinMinutes, TaskManagerPrankMaxMinutes + 1));
             var cts = new CancellationTokenSource();
             _taskMgrCts = cts;
-            ScheduleRestore(duration, cts.Token, () => EnableTaskManager());
+            ScheduleRestore(duration, () => EnableTaskManager(), cts.Token);
             result = new PrankTriggerResult(CapriPrankType.DisableTaskManager, duration);
         }
 
@@ -451,7 +451,7 @@ public sealed class CapriPrankService : IDisposable
             secretPassword = GenerateUnknownPassword();
             var cts = new CancellationTokenSource();
             _winlockerCts = cts;
-            ScheduleRestore(duration, cts.Token, RestoreWinlocker);
+            ScheduleRestore(duration, RestoreWinlocker, cts.Token);
             result = new PrankTriggerResult(CapriPrankType.Winlocker, duration);
         }
 
@@ -486,7 +486,7 @@ public sealed class CapriPrankService : IDisposable
         return new string(buffer);
     }
 
-    private static void ScheduleRestore(TimeSpan delay, CancellationToken token, Action restoreAction)
+    private static void ScheduleRestore(TimeSpan delay, Action restoreAction, CancellationToken token)
     {
         _ = Task.Run(async () =>
         {

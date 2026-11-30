@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
@@ -85,7 +86,7 @@ public class UpdateService
                 && pubProp.ValueKind == JsonValueKind.String
                 && DateTimeOffset.TryParse(pubProp.GetString(), out var publishedAt))
             {
-                publishedText = publishedAt.ToLocalTime().ToString("dd.MM.yyyy");
+                publishedText = publishedAt.ToLocalTime().ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             }
 
             string notes = release.TryGetProperty("body", out var bodyProp)

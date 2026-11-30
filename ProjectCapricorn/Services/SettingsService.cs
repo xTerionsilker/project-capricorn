@@ -22,7 +22,9 @@ public class SettingsService
             if (File.Exists(SettingsFile))
             {
                 string json = File.ReadAllText(SettingsFile);
-                return JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
+                var settings = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
+                settings.Keybinds ??= [];
+                return settings;
             }
         }
         catch

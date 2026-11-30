@@ -1,6 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text;
-
 namespace ProjectCapricorn.Services;
 
 /// <summary>
@@ -33,9 +31,10 @@ public static class FullscreenAppDetector
             return false;
         }
 
-        var classBuf = new StringBuilder(64);
-        if (GetClassName(hwnd, classBuf, classBuf.Capacity) > 0 &&
-            IgnoredShellClasses.Contains(classBuf.ToString()))
+        char[] classBuf = new char[64];
+        int classLen = GetClassName(hwnd, classBuf, classBuf.Length);
+        if (classLen > 0 &&
+            IgnoredShellClasses.Contains(new string(classBuf, 0, classLen)))
         {
             return false;
         }
@@ -92,7 +91,7 @@ public static class FullscreenAppDetector
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+    private static extern int GetClassName(IntPtr hWnd, [Out] char[] lpClassName, int nMaxCount);
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

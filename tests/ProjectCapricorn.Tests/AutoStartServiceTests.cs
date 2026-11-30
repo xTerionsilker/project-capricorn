@@ -67,7 +67,7 @@ public class AutoStartServiceTests
         Assert.False(string.IsNullOrWhiteSpace(missingErr));
     }
 
-    private AutoStartService CreateMockService(string? exePath, Func<string?> getXml, Action<string?> setXml)
+    private static AutoStartService CreateMockService(string? exePath, Func<string?> getXml, Action<string?> setXml)
     {
         return new AutoStartService(
             taskName: "TestCapri",

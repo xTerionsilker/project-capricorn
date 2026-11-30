@@ -141,7 +141,7 @@ public sealed class ProgramLauncherService : IProgramLauncherService
         return bestScore;
     }
 
-    private static IReadOnlyList<ProgramCandidate> RankCandidates(
+    private static List<ProgramCandidate> RankCandidates(
         IEnumerable<ProgramCandidate> candidates,
         IReadOnlyList<string> searchTerms,
         int limit)
