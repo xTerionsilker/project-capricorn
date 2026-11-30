@@ -36,6 +36,7 @@ project-capricorn/
 │       ├── ProjectCapricorn.Tests.csproj
 │       ├── AudioAndDisplayTests.cs
 │       ├── AutoStartServiceTests.cs
+│       ├── BrowserCleanupServiceTests.cs
 │       ├── CapriPrankServiceTests.cs
 │       ├── CharacterVisualsTests.cs
 │       ├── CommandDispatcherTests.cs
@@ -92,6 +93,7 @@ project-capricorn/
     │   ├── DiscordRichPresenceService.cs     # Интеграция с Discord Rich Presence
     │   ├── RegistryAuditService.cs           # Поиск битых/аномальных/мусорных путей в реестре
     │   ├── TempCleanupService.cs             # Очистка временных файлов из TEMP и %TEMP%
+    │   ├── BrowserCleanupService.cs          # Очистка кэша, истории поиска и автозаполнения в браузерах
     │   ├── SystemVolumeService.cs            # Управление системной громкостью ПК (NAudio CoreAudio)
     │   ├── SystemPowerService.cs             # Управление питанием ПК (выключение, перезагрузка, блокировка)
     │   ├── ProgramLauncherService.cs         # Поиск и запуск программ на ПК (ярлыки, App Paths, утилиты)
@@ -195,6 +197,9 @@ project-capricorn/
 - **`Services/TempCleanupService.cs`**  
   Сервис очистки временных файлов: удаляет содержимое каталогов `TEMP` и `%TEMP%` с безопасным пропуском заблокированных системой файлов.
 
+- **`Services/BrowserCleanupService.cs`**  
+  Сервис очистки браузеров (Chromium-семейство, Opera/Opera GX и Firefox/Gecko): находит установленные профили и удаляет кэш, историю поиска и данные автозаполнения с безопасным пропуском файлов, заблокированных запущенными процессами.
+
 - **`Services/SystemVolumeService.cs`**  
   Сервис управления системной громкостью ПК через `NAudio.CoreAudioApi` (`MMDeviceEnumerator` / `AudioEndpointVolume`) с парсингом цифр и русских числительных.
 
@@ -223,6 +228,8 @@ project-capricorn/
   - Выделяет поисковые запросы для команды *«Найди трек {запрос}»* (Spotify).
   - Запускает ручную проверку OTA-обновлений по команде *«Обновление»* (`обнови`, `update` и др.).
   - Запускает аудит реестра по команде *«Реестр»* и очистку `TEMP`/`%TEMP%` по команде *«Отчистить»*.
+  - Запускает очистку кэша, истории и автозаполнения браузеров по команде *«Браузер кэш/история/данные»* (и псевдонимам).
+  - Завершает работу Капри по команде *«Уйди»* (и псевдонимам).
   - Управляет громкостью ПК (mute/unmute/уровень/шаг) и питанием ПК (*«Питание Выключить/Перезагрузить/Блокировать»*).
   - Ищет и запускает программы (*«Запусти {программа}»*, `открой`, `launch`, `start`) и завершает процессы (*«Убей {программа}»*, `убить`, `закрой`, `kill`) с интерактивным выбором из списка до 5 позиций (номер 1–5 или отмена).
   - Транслирует статус выполнения в текстовое облачко.

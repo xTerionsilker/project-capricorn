@@ -293,4 +293,82 @@ public class CommandDispatcherTests
         Assert.False(dispatcher.HasPendingSelection);
         Assert.Null(launcher.Launched);
     }
+
+    [Theory]
+    [InlineData("уйди")]
+    [InlineData("Уходи")]
+    [InlineData("выход")]
+    [InlineData("закройся")]
+    [InlineData("пока")]
+    [InlineData("exit")]
+    [InlineData("quit")]
+    [InlineData("bye")]
+    public void Execute_ExitCommandWithAliases_InvokesShutdownAndReturnsTrue(string input)
+    {
+        bool shutdownInvoked = false;
+        var dispatcher = new CommandDispatcher(
+            new MusicMediaService(),
+            new SpeechBubbleService(),
+            shutdownApp: () => shutdownInvoked = true);
+
+        bool result = dispatcher.Execute(input);
+
+        Assert.True(result);
+        Assert.True(shutdownInvoked);
+    }
+
+    [Theory]
+    [InlineData("браузер кэш", BrowserCleanupTargets.Cache)]
+    [InlineData("браузер история", BrowserCleanupTargets.History)]
+    [InlineData("браузер данные", BrowserCleanupTargets.Autofill)]
+    [InlineData("браузер кэш/история/данные", BrowserCleanupTargets.All)]
+    [InlineData("браузер всё", BrowserCleanupTargets.All)]
+    [InlineData("очисти браузер", BrowserCleanupTargets.All)]
+    [InlineData("кэш браузера", BrowserCleanupTargets.Cache)]
+    [InlineData("история браузера", BrowserCleanupTargets.History)]
+    [InlineData("автозаполнение браузера", BrowserCleanupTargets.Autofill)]
+    [InlineData("browser cache", BrowserCleanupTargets.Cache)]
+    [InlineData("browser history", BrowserCleanupTargets.History)]
+    [InlineData("browser autofill", BrowserCleanupTargets.Autofill)]
+    public void Execute_BrowserCleanupCommandWithAliases_InvokesBrowserCleanupWithExpectedTargets(
+        string input,
+        BrowserCleanupTargets expectedTargets)
+    {
+        var fakeBrowserCleanup = new FakeBrowserCleanupService();
+        var dispatcher = new CommandDispatcher(
+            new MusicMediaService(),
+            new SpeechBubbleService(),
+            browserCleanup: fakeBrowserCleanup);
+
+        bool result = dispatcher.Execute(input);
+
+        Assert.True(result);
+        Assert.Equal(expectedTargets, fakeBrowserCleanup.LastTargets);
+    }
+
+    [Fact]
+    public void Execute_BrowserCommandWithInvalidArgument_ReturnsFalseWithoutCleaning()
+    {
+        var fakeBrowserCleanup = new FakeBrowserCleanupService();
+        var dispatcher = new CommandDispatcher(
+            new MusicMediaService(),
+            new SpeechBubbleService(),
+            browserCleanup: fakeBrowserCleanup);
+
+        bool result = dispatcher.Execute("браузер неизвестно");
+
+        Assert.False(result);
+        Assert.Null(fakeBrowserCleanup.LastTargets);
+    }
+
+    private sealed class FakeBrowserCleanupService : IBrowserCleanupService
+    {
+        public BrowserCleanupTargets? LastTargets { get; private set; }
+
+        public Task<BrowserCleanupResult> CleanAsync(BrowserCleanupTargets targets)
+        {
+            LastTargets = targets;
+            return Task.FromResult(new BrowserCleanupResult(targets, 3, 1, 0, 1024, ["Google Chrome"]));
+        }
+    }
 }

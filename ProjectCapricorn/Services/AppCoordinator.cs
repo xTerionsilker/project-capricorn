@@ -73,7 +73,8 @@ public sealed class AppCoordinator : IDisposable
             _bubbleService,
             _soundService,
             checkUpdates: CheckForUpdatesManualAsync,
-            onDetailedOutput: WriteToCommandTerminal);
+            onDetailedOutput: WriteToCommandTerminal,
+            shutdownApp: () => _dispatcher.BeginInvoke(_window.ShutdownWithAnimation));
     }
 
     public void Initialize()

@@ -198,6 +198,18 @@ public static class CapriPhrases
 
     public const string TaskManagerRestored = "Ладно-ладно, возвращаю Диспетчер задач на место~ Не дуйся!";
 
+    // --- Завершение работы Капри ---
+    public const string ExitApp = "Ладно-ладно, ухожу! Только не скучай тут без меня~";
+
+    // --- Очистка браузеров ---
+    public const string BrowserCleaning = "Ща загляну во все браузеры и вымету лишнее~ Надеюсь, они не держат это в секрете!";
+    public const string BrowserCleanNoneFound = "Хм, ни одного браузера не нашла! Они от меня спрятались, что ли?";
+    public const string BrowserCleanInvalid = "Эй, уточни, что чистить: «браузер кэш», «браузер история», «браузер данные» или всё сразу!";
+    public const string BrowserCleanFailed = "Браузеры упёрлись и не дают себя почистить! Может, он сейчас открыт?";
+
+    public static string BrowserCleanDone(int browserCount, int deletedFiles, string freedSize) =>
+        $"Готово! Почистила браузеров: {browserCount}, минус {deletedFiles} файлов ({freedSize}). Никаких улик~";
+
     public static string GetPrankPhrase(CapriPrankType prankType, Random random)
     {
         string[] pool = prankType switch

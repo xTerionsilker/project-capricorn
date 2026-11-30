@@ -16,7 +16,9 @@ public class CommandDispatcher
     private readonly ISystemPowerService _power;
     private readonly IProgramLauncherService _programLauncher;
     private readonly IProcessKillerService _processKiller;
+    private readonly IBrowserCleanupService _browserCleanup;
     private readonly Action<string>? _onDetailedOutput;
+    private readonly Action? _shutdownApp;
     private PendingSelection? _pendingSelection;
 
     private sealed record PendingSelection(
@@ -53,6 +55,24 @@ public class CommandDispatcher
 
     private static readonly string[] CleanupAliases =
         ["отчистить", "очистить", "очистка", "очисти", "удали временные файлы", "clean", "cleanup", "clear temp"];
+
+    private static readonly string[] ExitAliases =
+        ["уйди", "уходи", "выход", "выйди", "закройся", "заверши работу", "пока", "до свидания", "exit", "quit", "bye", "goodbye"];
+
+    private static readonly string[] BrowserPrefixes =
+        ["браузер ", "очисти браузер ", "очистить браузер ", "почисти браузер ", "удали из браузера ", "browser "];
+
+    private static readonly string[] BrowserCleanAllExactAliases =
+        ["очисти браузер", "очистить браузер", "почисти браузер", "очистка браузера", "почистить браузер", "clear browser", "clean browser"];
+
+    private static readonly string[] BrowserCacheExactAliases =
+        ["кэш браузера", "кеш браузера", "очисти кэш браузера", "очисти кеш браузера", "удали кэш браузера", "удали кеш браузера", "browser cache"];
+
+    private static readonly string[] BrowserHistoryExactAliases =
+        ["история браузера", "историю браузера", "очисти историю браузера", "удали историю браузера", "очисти историю", "удали историю", "browser history"];
+
+    private static readonly string[] BrowserAutofillExactAliases =
+        ["данные браузера", "автозаполнение браузера", "очисти данные браузера", "очисти автозаполнение", "удали автозаполнение", "browser autofill", "browser data"];
 
     private static readonly string[] MuteAliases =
         ["замуть", "замутить", "мут", "выключи звук", "без звука", "тихо", "mute"];
@@ -121,7 +141,9 @@ public class CommandDispatcher
         ISystemVolumeService? volume = null,
         ISystemPowerService? power = null,
         IProgramLauncherService? programLauncher = null,
-        IProcessKillerService? processKiller = null)
+        IProcessKillerService? processKiller = null,
+        IBrowserCleanupService? browserCleanup = null,
+        Action? shutdownApp = null)
     {
         _spotify = spotify;
         _bubble = bubble;
@@ -135,6 +157,8 @@ public class CommandDispatcher
         _power = power ?? new SystemPowerService();
         _programLauncher = programLauncher ?? new ProgramLauncherService();
         _processKiller = processKiller ?? new ProcessKillerService();
+        _browserCleanup = browserCleanup ?? new BrowserCleanupService();
+        _shutdownApp = shutdownApp;
     }
 
     public bool Execute(string commandText)
@@ -215,6 +239,19 @@ public class CommandDispatcher
             _bubble.Show(CapriPhrases.TempCleaning, "[CMD::CLEANUP]", "CLEANING", 3);
             _ = RunTempCleanupAsync();
             return true;
+        }
+
+        if (ExitAliases.Contains(cmd))
+        {
+            _sound?.Play(SoundEffect.CmdOk);
+            _bubble.Show(CapriPhrases.ExitApp, "[CMD::EXIT]", "BYE", 2);
+            _shutdownApp?.Invoke();
+            return true;
+        }
+
+        if (TryHandleBrowserCleanupCommand(cmd, out bool browserHandled))
+        {
+            return browserHandled;
         }
 
         if (TryHandleVolumeCommand(cmd, out bool volumeHandled))
@@ -374,6 +411,135 @@ public class CommandDispatcher
             _sound?.Play(SoundEffect.CmdError);
             _bubble.Show(CapriPhrases.TempCleanupFailed, "[CMD::CLEANUP]", "FAILED", 4);
             _onDetailedOutput?.Invoke($"[TEMP_CLEANUP::ERR] {ex.Message}");
+        }
+    }
+
+    private bool TryHandleBrowserCleanupCommand(string cmd, out bool result)
+    {
+        result = false;
+        BrowserCleanupTargets targets = BrowserCleanupTargets.None;
+        bool matchedPrefix = false;
+
+        if (BrowserCleanAllExactAliases.Contains(cmd))
+        {
+            targets = BrowserCleanupTargets.All;
+        }
+        else if (BrowserCacheExactAliases.Contains(cmd))
+        {
+            targets = BrowserCleanupTargets.Cache;
+        }
+        else if (BrowserHistoryExactAliases.Contains(cmd))
+        {
+            targets = BrowserCleanupTargets.History;
+        }
+        else if (BrowserAutofillExactAliases.Contains(cmd))
+        {
+            targets = BrowserCleanupTargets.Autofill;
+        }
+        else
+        {
+            foreach (string prefix in BrowserPrefixes)
+            {
+                if (cmd.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    matchedPrefix = true;
+                    string arg = cmd[prefix.Length..].Trim();
+                    targets = ParseBrowserCleanupTargets(arg);
+                    break;
+                }
+            }
+        }
+
+        if (!matchedPrefix && targets == BrowserCleanupTargets.None)
+        {
+            return false;
+        }
+
+        if (targets == BrowserCleanupTargets.None)
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.BrowserCleanInvalid, "[CMD::BROWSER]", "INVALID", 4);
+            result = false;
+            return true;
+        }
+
+        _sound?.Play(SoundEffect.CmdOk);
+        _bubble.Show(CapriPhrases.BrowserCleaning, "[CMD::BROWSER]", "CLEANING", 3);
+        _ = RunBrowserCleanupAsync(targets);
+        result = true;
+        return true;
+    }
+
+    public static BrowserCleanupTargets ParseBrowserCleanupTargets(string arg)
+    {
+        if (string.IsNullOrWhiteSpace(arg))
+        {
+            return BrowserCleanupTargets.None;
+        }
+
+        string normalized = arg.Trim().ToLowerInvariant();
+        BrowserCleanupTargets targets = BrowserCleanupTargets.None;
+
+        if (normalized.Contains("кэш", StringComparison.Ordinal)
+            || normalized.Contains("кеш", StringComparison.Ordinal)
+            || normalized.Contains("cache", StringComparison.Ordinal))
+        {
+            targets |= BrowserCleanupTargets.Cache;
+        }
+
+        if (normalized.Contains("истори", StringComparison.Ordinal)
+            || normalized.Contains("history", StringComparison.Ordinal))
+        {
+            targets |= BrowserCleanupTargets.History;
+        }
+
+        if (normalized.Contains("данн", StringComparison.Ordinal)
+            || normalized.Contains("автозаполнен", StringComparison.Ordinal)
+            || normalized.Contains("autofill", StringComparison.Ordinal)
+            || normalized.Contains("data", StringComparison.Ordinal))
+        {
+            targets |= BrowserCleanupTargets.Autofill;
+        }
+
+        if (targets == BrowserCleanupTargets.None
+            && (normalized is "всё" or "все" or "all" or "полностью" or "очисти" or "очистить" or "очистка" or "clean" or "clear"))
+        {
+            targets = BrowserCleanupTargets.All;
+        }
+
+        return targets;
+    }
+
+    private async Task RunBrowserCleanupAsync(BrowserCleanupTargets targets)
+    {
+        try
+        {
+            var result = await _browserCleanup.CleanAsync(targets);
+            if (result.FoundBrowsers.Count == 0)
+            {
+                _bubble.Show(CapriPhrases.BrowserCleanNoneFound, "[CMD::BROWSER]", "NONE", 4);
+                _onDetailedOutput?.Invoke("[BROWSER_CLEANUP] Установленные браузеры не найдены.");
+                return;
+            }
+
+            string freed = TempCleanupService.FormatSize(result.FreedBytes);
+            _bubble.Show(
+                CapriPhrases.BrowserCleanDone(result.FoundBrowsers.Count, result.DeletedFiles, freed),
+                "[CMD::BROWSER]",
+                "DONE",
+                5);
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"[BROWSER_CLEANUP] Освобождено: {freed} (режим: {targets})");
+            sb.AppendLine($"  Браузеры ({result.FoundBrowsers.Count}): {string.Join(", ", result.FoundBrowsers)}");
+            sb.AppendLine($"  Удалено файлов: {result.DeletedFiles}, папок: {result.DeletedDirectories}, пропущено (занято): {result.SkippedEntries}");
+            _onDetailedOutput?.Invoke(sb.ToString().TrimEnd());
+        }
+        catch (Exception ex)
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.BrowserCleanFailed, "[CMD::BROWSER]", "FAILED", 4);
+            _onDetailedOutput?.Invoke($"[BROWSER_CLEANUP::ERR] {ex.Message}");
         }
     }
 
