@@ -78,6 +78,7 @@ project-capricorn/
     │   ├── CapriPrankService.cs              # Временные пранки Капри (мышь, реестр Диспетчера задач, переворот экрана)
     │   ├── DisplayMonitorHelper.cs           # Перечисление мониторов и DPI-границ (Win32)
     │   ├── DragThrowPhysics.cs               # Расчёт инерции броска Drag&Drop и ухода от края экрана
+    │   ├── FullscreenAppDetector.cs          # Детекция полноэкранных игр/приложений для авто-паузы эффектов
     │   ├── GlobalHotkeyService.cs            # Глобальные бинды (Win32 RegisterHotKey / WM_HOTKEY)
     │   ├── ResourceLimiterService.cs         # Режим жёсткого ограничения ресурсов (EcoQoS, приоритет, сжатие памяти)
     │   ├── SettingsService.cs                # Хранение настроек в %AppData%/ProjectCapricorn

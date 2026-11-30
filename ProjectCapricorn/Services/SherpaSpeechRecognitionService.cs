@@ -81,7 +81,7 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
         config.ModelConfig.Transducer.Joiner = joiner;
         config.ModelConfig.Tokens = tokens;
         config.ModelConfig.ModelType = "zipformer2";
-        config.ModelConfig.NumThreads = 2;
+        config.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount / 4, 1, 2);
         config.ModelConfig.Provider = "cpu";
         config.DecodingMethod = "greedy_search";
         config.EnableEndpoint = 1;

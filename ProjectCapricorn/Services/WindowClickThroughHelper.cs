@@ -59,7 +59,7 @@ public static class WindowClickThroughHelper
     {
         bool isHovered = false;
         bool isClickThrough = true;
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
 
         timer.Tick += (_, _) =>
         {

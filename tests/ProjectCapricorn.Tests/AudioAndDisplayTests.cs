@@ -50,4 +50,14 @@ public class AudioAndDisplayTests
         var defaultPrimary = DisplayMonitorHelper.ResolveMonitor(null, monitors);
         Assert.Equal(@"\\.\DISPLAY2", defaultPrimary.DeviceName);
     }
+
+    [Fact]
+    public void FullscreenAppDetector_IsRectCoveringMonitor_DetectsFullscreenAndWindowed()
+    {
+        Assert.True(FullscreenAppDetector.IsRectCoveringMonitor(0, 0, 1920, 1080, 0, 0, 1920, 1080));
+        Assert.True(FullscreenAppDetector.IsRectCoveringMonitor(-1, -1, 1921, 1081, 0, 0, 1920, 1080));
+        Assert.False(FullscreenAppDetector.IsRectCoveringMonitor(100, 100, 1280, 720, 0, 0, 1920, 1080));
+        Assert.False(FullscreenAppDetector.IsRectCoveringMonitor(0, 0, 1920, 1040, 0, 0, 1920, 1080));
+        Assert.False(FullscreenAppDetector.IsRectCoveringMonitor(0, 0, 0, 0, 0, 0, 0, 0));
+    }
 }

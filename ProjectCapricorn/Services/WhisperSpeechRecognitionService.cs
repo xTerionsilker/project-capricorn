@@ -12,9 +12,9 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
     private const string ModelFileName = "ggml-base-q5_1.bin";
     private const int SampleRate = 16000;
     private const float SpeechRmsThreshold = 0.015f;
-    private const int SilenceFlushMs = 700;
+    private const int SilenceFlushMs = 550;
     private const int MinSpeechSamples = SampleRate / 3; // ~330 ms
-    private const int MaxSpeechSamples = SampleRate * 12; // 12 sec
+    private const int MaxSpeechSamples = SampleRate * 6; // 6 sec
 
     private WhisperFactory? _factory;
     private WhisperProcessor? _processor;
@@ -59,8 +59,12 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
 
         StatusReported?.Invoke(CapriPhrases.WhisperInitializing, "INIT");
         _factory = WhisperFactory.FromPath(modelPath);
+        int threads = Math.Clamp(Environment.ProcessorCount / 4, 1, 2);
         _processor = _factory.CreateBuilder()
             .WithLanguage("ru")
+            .WithThreads(threads)
+            .WithNoContext()
+            .WithSingleSegment()
             .Build();
 
         if (WaveIn.DeviceCount == 0)
@@ -69,9 +73,13 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
             return;
         }
 
-        _segmentQueue = new BlockingCollection<float[]>(boundedCapacity: 8);
+        _segmentQueue = new BlockingCollection<float[]>(boundedCapacity: 4);
         _workerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        _workerTask = Task.Run(() => ProcessSegmentsLoop(_workerCts.Token), _workerCts.Token);
+        _workerTask = Task.Factory.StartNew(
+            () => ProcessSegmentsLoop(_workerCts.Token),
+            _workerCts.Token,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default).Unwrap();
 
         int deviceIndex = _deviceNumber >= 0 && _deviceNumber < WaveIn.DeviceCount ? _deviceNumber : 0;
         _waveIn = new WaveIn { DeviceNumber = deviceIndex, WaveFormat = new WaveFormat(SampleRate, 16, 1) };
@@ -139,6 +147,7 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
     private async Task ProcessSegmentsLoop(CancellationToken ct)
     {
         if (_segmentQueue == null || _processor == null) return;
+        try { Thread.CurrentThread.Priority = ThreadPriority.BelowNormal; } catch { }
 
         foreach (var segment in _segmentQueue.GetConsumingEnumerable(ct))
         {

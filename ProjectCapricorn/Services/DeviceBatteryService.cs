@@ -69,7 +69,7 @@ public class DeviceBatteryService
     {
         var samples = new List<RawDeviceBatterySample>();
 
-        CollectFromSetupApi(samples);
+        await Task.Run(() => CollectFromSetupApi(samples));
         await CollectFromKindAsync(DeviceInformationKind.AssociationEndpoint, samples);
 
         return BuildDeviceList(samples, lowThresholdPercent);

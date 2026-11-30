@@ -40,10 +40,12 @@ public sealed class AppCoordinator : IDisposable
     private readonly DispatcherTimer _mediaPollTimer = new();
     private readonly DispatcherTimer _batteryPollTimer = new();
     private readonly DispatcherTimer _selfReminderTimer = new();
+    private readonly DispatcherTimer _fullscreenCheckTimer = new();
     private readonly Random _rand = new();
 
     private bool _isMediaPollInFlight;
     private bool _isBatteryPollInFlight;
+    private bool _isFullscreenAppActive;
     private bool _isShuttingDown;
     private bool _disposed;
 
@@ -94,6 +96,11 @@ public sealed class AppCoordinator : IDisposable
 
         _selfReminderTimer.Tick += SelfReminderTimer_Tick;
         ScheduleNextSelfReminder();
+
+        _fullscreenCheckTimer.Interval = TimeSpan.FromSeconds(2);
+        _fullscreenCheckTimer.Tick += (_, _) => CheckFullscreenAppState();
+        _fullscreenCheckTimer.Start();
+        CheckFullscreenAppState();
 
         ApplyResourceLimit(_settings.ResourceLimitEnabled, isInitialStartup: true);
         if (!_settings.ResourceLimitEnabled)
@@ -705,8 +712,7 @@ public sealed class AppCoordinator : IDisposable
         _window.SetLowResourceMode(enabled);
         WindowAnimationHelper.IsLowResourceMode = enabled;
         _screenGlitchService.SetLevel(enabled ? ScreenGlitchLevel.Off : _settings.ScreenGlitchLevel);
-        _mediaPollTimer.Interval = TimeSpan.FromSeconds(enabled ? 5 : 1);
-        _batteryPollTimer.Interval = TimeSpan.FromSeconds(enabled ? 120 : 30);
+        UpdatePollIntervals();
 
         if (enabled)
         {
@@ -716,6 +722,26 @@ public sealed class AppCoordinator : IDisposable
         {
             StartSpeechRecognition(_settings.SpeechEngine);
         }
+    }
+
+    private void CheckFullscreenAppState()
+    {
+        if (_disposed || _isShuttingDown) return;
+        bool active = FullscreenAppDetector.IsFullscreenAppActive();
+        if (active == _isFullscreenAppActive) return;
+
+        _isFullscreenAppActive = active;
+        WindowAnimationHelper.IsFullscreenSuppressed = active;
+        _screenGlitchService.SetSuppressed(active);
+        _window.SetEffectsSuppressed(active);
+        UpdatePollIntervals();
+    }
+
+    private void UpdatePollIntervals()
+    {
+        bool limit = _settings.ResourceLimitEnabled;
+        _mediaPollTimer.Interval = TimeSpan.FromSeconds(limit ? 5 : (_isFullscreenAppActive ? 3 : 1));
+        _batteryPollTimer.Interval = TimeSpan.FromSeconds(limit ? 120 : (_isFullscreenAppActive ? 60 : 30));
     }
 
     private void OnKeybindsChanged(List<SettingKeybind> keybinds)
@@ -797,6 +823,7 @@ public sealed class AppCoordinator : IDisposable
         _musicIslandWindow?.Close();
         _batteryIslandWindow?.Close();
         _selfReminderTimer.Stop();
+        _fullscreenCheckTimer.Stop();
         _mediaPollTimer.Stop();
         _batteryPollTimer.Stop();
         _prankService.Dispose();

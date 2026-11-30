@@ -10,6 +10,8 @@ namespace ProjectCapricorn.Services;
 public static class WindowAnimationHelper
 {
     public static bool IsLowResourceMode { get; set; }
+    public static bool IsFullscreenSuppressed { get; set; }
+    private static bool AreEffectsSuppressed => IsLowResourceMode || IsFullscreenSuppressed;
 
     private static readonly SolidColorBrush[] GlitchBrushes =
     [
@@ -155,7 +157,7 @@ public static class WindowAnimationHelper
         pauseTimer.Tick += (_, _) =>
         {
             pauseTimer.Stop();
-            if (IsLowResourceMode || !window.IsVisible || window.WindowState == WindowState.Minimized)
+            if (AreEffectsSuppressed || !window.IsVisible || window.WindowState == WindowState.Minimized)
             {
                 ScheduleNextPause();
                 return;
@@ -167,7 +169,7 @@ public static class WindowAnimationHelper
 
         burstTimer.Tick += (_, _) =>
         {
-            if (IsLowResourceMode || !window.IsVisible || window.WindowState == WindowState.Minimized || burstFramesLeft-- <= 0)
+            if (AreEffectsSuppressed || !window.IsVisible || window.WindowState == WindowState.Minimized || burstFramesLeft-- <= 0)
             {
                 StopBurst();
                 ScheduleNextPause();

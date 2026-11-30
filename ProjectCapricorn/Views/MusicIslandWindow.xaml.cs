@@ -18,11 +18,18 @@ public partial class MusicIslandWindow : Window
     private const double ExpandedWidth = 410.0;
     private const double ExpandedHeight = 84.0;
 
+    private static readonly SolidColorBrush PlayingAccentBrush = CreateFrozenBrush(0x0f, 0xff, 0x55);
+    private static readonly SolidColorBrush PausedAccentBrush = CreateFrozenBrush(0xfe, 0x09, 0x2b);
+
     private readonly MusicMediaService _spotifyService;
     private readonly SoundService? _sound;
     private readonly DispatcherTimer _hoverCollapseTimer;
     private string? _lastCoverKey;
     private string? _lastMonitorDeviceName;
+    private bool? _lastAppliedPlayingState;
+    private string? _lastTitleText;
+    private string? _lastArtistText;
+    private bool _hasPositionedOnce;
     private TimeSpan _lastPosition;
     private TimeSpan _lastDuration;
     private bool _isPlaying;
@@ -57,6 +64,13 @@ public partial class MusicIslandWindow : Window
             ControlsPanel);
     }
 
+    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
@@ -66,6 +80,7 @@ public partial class MusicIslandWindow : Window
 
     public void UpdateTrack(MusicTrackInfo? track, string? monitorDeviceName)
     {
+        bool monitorChanged = !string.Equals(_lastMonitorDeviceName, monitorDeviceName, StringComparison.OrdinalIgnoreCase);
         _lastMonitorDeviceName = monitorDeviceName;
         if (track == null || string.IsNullOrWhiteSpace(track.Title))
         {
@@ -81,30 +96,41 @@ public partial class MusicIslandWindow : Window
             ? "YouTube Music"
             : "Spotify";
         string artist = string.IsNullOrWhiteSpace(track.Artist) ? fallbackArtist : track.Artist;
-        TitleText.Text = track.Title;
-        ArtistText.Text = artist;
-        CompactTitleText.Text = string.IsNullOrWhiteSpace(track.Artist)
-            ? track.Title
-            : $"{track.Title} — {track.Artist}";
 
-        var accent = track.IsPlaying
-            ? Color.FromRgb(0x0f, 0xff, 0x55)
-            : Color.FromRgb(0xfe, 0x09, 0x2b);
-        var accentBrush = new SolidColorBrush(accent);
-        accentBrush.Freeze();
-        StatusBadge.Text = track.IsPlaying ? "[▶ PLAYING]" : "[❚❚ PAUSED]";
-        StatusBadge.Foreground = accentBrush;
-        CompactStatusBadge.Text = track.IsPlaying ? "[▶]" : "[❚❚]";
-        CompactStatusBadge.Foreground = accentBrush;
-        ProgressFill.Background = accentBrush;
-        CompactProgressFill.Background = accentBrush;
-        TopLeftBracket.Stroke = accentBrush;
-        BottomRightBracket.Stroke = accentBrush;
-        PlayPauseBtn.Content = track.IsPlaying ? "⏸" : "▶";
+        if (!string.Equals(_lastTitleText, track.Title, StringComparison.Ordinal) ||
+            !string.Equals(_lastArtistText, artist, StringComparison.Ordinal))
+        {
+            _lastTitleText = track.Title;
+            _lastArtistText = artist;
+            TitleText.Text = track.Title;
+            ArtistText.Text = artist;
+            CompactTitleText.Text = string.IsNullOrWhiteSpace(track.Artist)
+                ? track.Title
+                : $"{track.Title} — {track.Artist}";
+        }
+
+        if (_lastAppliedPlayingState != track.IsPlaying)
+        {
+            _lastAppliedPlayingState = track.IsPlaying;
+            var accentBrush = track.IsPlaying ? PlayingAccentBrush : PausedAccentBrush;
+            StatusBadge.Text = track.IsPlaying ? "[▶ PLAYING]" : "[❚❚ PAUSED]";
+            StatusBadge.Foreground = accentBrush;
+            CompactStatusBadge.Text = track.IsPlaying ? "[▶]" : "[❚❚]";
+            CompactStatusBadge.Foreground = accentBrush;
+            ProgressFill.Background = accentBrush;
+            CompactProgressFill.Background = accentBrush;
+            TopLeftBracket.Stroke = accentBrush;
+            BottomRightBracket.Stroke = accentBrush;
+            PlayPauseBtn.Content = track.IsPlaying ? "⏸" : "▶";
+        }
 
         UpdateCover(track);
         UpdateProgress(track.Position, track.Duration);
-        UpdatePosition(monitorDeviceName);
+        if (!_hasPositionedOnce || monitorChanged)
+        {
+            _hasPositionedOnce = true;
+            UpdatePosition(monitorDeviceName);
+        }
 
         if (!IsVisible || _isHiding)
         {

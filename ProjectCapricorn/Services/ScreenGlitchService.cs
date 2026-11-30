@@ -35,6 +35,7 @@ public sealed class ScreenGlitchService : IDisposable
     private ScreenGlitchLevel _currentLevel = ScreenGlitchLevel.Off;
     private ScreenGlitchLevel? _burstLevel;
     private System.Windows.Rect? _targetMonitorBounds;
+    private bool _isSuppressed;
     private bool _disposed;
 
     public ScreenGlitchService()
@@ -48,6 +49,18 @@ public sealed class ScreenGlitchService : IDisposable
         if (_disposed) return;
         _targetMonitorBounds = bounds;
         _overlay?.SyncBounds(_targetMonitorBounds);
+    }
+
+    public void SetSuppressed(bool suppressed)
+    {
+        if (_disposed || _isSuppressed == suppressed) return;
+        _isSuppressed = suppressed;
+        if (suppressed)
+        {
+            _burstTimer.Stop();
+            _burstLevel = null;
+        }
+        ApplyEffectiveLevel();
     }
 
     public void SetLevel(ScreenGlitchLevel level)
@@ -85,7 +98,7 @@ public sealed class ScreenGlitchService : IDisposable
         _currentLevel = effective;
         _timer.Stop();
 
-        if (effective == ScreenGlitchLevel.Off || !Profiles.TryGetValue(effective, out var profile))
+        if (_isSuppressed || effective == ScreenGlitchLevel.Off || !Profiles.TryGetValue(effective, out var profile))
         {
             CloseOverlay();
             return;

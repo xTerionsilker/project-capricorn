@@ -270,7 +270,7 @@ public class MusicMediaService
             // Fallback на заголовок окна при сбое WinRT SMTC
         }
 
-        return Provider == MusicProvider.Spotify ? GetTrackFromWindowTitle() : null;
+        return Provider == MusicProvider.Spotify ? await Task.Run(GetTrackFromWindowTitle) : null;
     }
 
     private async Task<byte[]?> GetThumbnailBytesAsync(
@@ -308,18 +308,29 @@ public class MusicMediaService
 
     private MusicTrackInfo? GetTrackFromWindowTitle()
     {
-        foreach (var proc in Process.GetProcessesByName("Spotify"))
+        var processes = Process.GetProcessesByName("Spotify");
+        try
         {
-            string title = proc.MainWindowTitle?.Trim() ?? string.Empty;
-            int separatorIndex = title.IndexOf(" - ", StringComparison.Ordinal);
-            if (separatorIndex > 0)
+            foreach (var proc in processes)
             {
-                string artist = title[..separatorIndex].Trim();
-                string track = title[(separatorIndex + 3)..].Trim();
-                if (!string.IsNullOrWhiteSpace(track))
+                string title = proc.MainWindowTitle?.Trim() ?? string.Empty;
+                int separatorIndex = title.IndexOf(" - ", StringComparison.Ordinal);
+                if (separatorIndex > 0)
                 {
-                    return new MusicTrackInfo(artist, track, true, TimeSpan.Zero, TimeSpan.Zero);
+                    string artist = title[..separatorIndex].Trim();
+                    string track = title[(separatorIndex + 3)..].Trim();
+                    if (!string.IsNullOrWhiteSpace(track))
+                    {
+                        return new MusicTrackInfo(artist, track, true, TimeSpan.Zero, TimeSpan.Zero);
+                    }
                 }
+            }
+        }
+        finally
+        {
+            foreach (var proc in processes)
+            {
+                proc.Dispose();
             }
         }
 

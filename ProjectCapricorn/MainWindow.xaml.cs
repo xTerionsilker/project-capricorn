@@ -37,6 +37,8 @@ public partial class MainWindow : Window, IDisposable
     private int _glitchTicks;
     private bool _isDeparted;
     private bool _isAnimating;
+    private bool _isLowResourceMode;
+    private bool _isEffectsSuppressed;
     private bool _isShuttingDown;
     private bool _allowImmediateClose;
     private bool _isDragging;
@@ -46,6 +48,7 @@ public partial class MainWindow : Window, IDisposable
     private double _glideVx;
     private double _glideVy;
     private long _lastGlideTicks;
+    private readonly List<Rectangle> _glitchRectPool = new(16);
     private readonly Random _rand = new();
 
     public bool IsDeparted => _isDeparted;
@@ -119,12 +122,9 @@ public partial class MainWindow : Window, IDisposable
         _idleTimer.Tick += IdleTimer_Tick;
         _idleTimer.Start();
 
-        _glitchTimer.Interval = TimeSpan.FromMilliseconds(50);
+        _glitchTimer.Interval = TimeSpan.FromMilliseconds(90);
         _glitchTimer.Tick += GlitchTimer_Tick;
-        if (!_coordinator.Settings.ResourceLimitEnabled)
-        {
-            _glitchTimer.Start();
-        }
+        SyncGlitchTimerState();
 
         _trailOverlay = new GlitchTrailOverlayWindow();
         _trailOverlay.SyncBounds(_coordinator.GetGlitchTargetBounds());
@@ -225,7 +225,7 @@ public partial class MainWindow : Window, IDisposable
             _isDeparted = true;
             _isAnimating = false;
             Visibility = Visibility.Hidden;
-            GlitchCanvas.Children.Clear();
+            SyncGlitchTimerState();
             _coordinator.ResetWakeWord();
             BeginAnimation(LeftProperty, null);
             BeginAnimation(TopProperty, null);
@@ -358,6 +358,7 @@ public partial class MainWindow : Window, IDisposable
             ResetCharacterTransforms();
             _isDeparted = false;
             _isAnimating = false;
+            SyncGlitchTimerState();
             UpdateBubblePosition();
             string message = _pendingArrivalMessage ?? CapriPhrases.ArriveOnline;
             string header = _pendingArrivalHeader ?? "[CAPRI//ONLINE]";
@@ -904,14 +905,37 @@ public partial class MainWindow : Window, IDisposable
 
     public void SetLowResourceMode(bool enabled)
     {
-        if (enabled)
+        if (_isLowResourceMode == enabled) return;
+        _isLowResourceMode = enabled;
+        SyncGlitchTimerState();
+    }
+
+    public void SetEffectsSuppressed(bool suppressed)
+    {
+        if (_isEffectsSuppressed == suppressed) return;
+        _isEffectsSuppressed = suppressed;
+        SyncGlitchTimerState();
+    }
+
+    private void SyncGlitchTimerState()
+    {
+        bool shouldRun = !_isLowResourceMode && !_isEffectsSuppressed && !_isDeparted;
+        if (shouldRun)
+        {
+            if (!_glitchTimer.IsEnabled) _glitchTimer.Start();
+        }
+        else
         {
             _glitchTimer.Stop();
-            GlitchCanvas.Children.Clear();
+            HideAllGlitchRects();
         }
-        else if (!_glitchTimer.IsEnabled)
+    }
+
+    private void HideAllGlitchRects()
+    {
+        foreach (var rect in _glitchRectPool)
         {
-            _glitchTimer.Start();
+            rect.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -919,7 +943,7 @@ public partial class MainWindow : Window, IDisposable
     {
         if (_isDeparted || Visibility != Visibility.Visible || Opacity <= 0.05)
         {
-            if (GlitchCanvas.Children.Count > 0) GlitchCanvas.Children.Clear();
+            HideAllGlitchRects();
             return;
         }
 
@@ -934,8 +958,6 @@ public partial class MainWindow : Window, IDisposable
 
     private void RenderGlitchArtifacts(bool isBurst)
     {
-        GlitchCanvas.Children.Clear();
-
         double w = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
         double h = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
 
@@ -943,22 +965,35 @@ public partial class MainWindow : Window, IDisposable
 
         for (int i = 0; i < count; i++)
         {
+            Rectangle rect;
+            if (i < _glitchRectPool.Count)
+            {
+                rect = _glitchRectPool[i];
+                rect.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                rect = new Rectangle();
+                _glitchRectPool.Add(rect);
+                GlitchCanvas.Children.Add(rect);
+            }
+
             double barWidth = _rand.Next((int)(w * 0.15), (int)(w * 0.90));
             double barHeight = _rand.Next(2, isBurst ? 10 : 7);
             double left = _rand.Next(0, Math.Max(1, (int)(w - barWidth)));
             double top = _rand.Next(0, Math.Max(1, (int)(h - barHeight)));
 
-            var rect = new Rectangle
-            {
-                Width = barWidth,
-                Height = barHeight,
-                Fill = PaletteBrushes[_rand.Next(PaletteBrushes.Length)],
-                Opacity = 0.45 + (_rand.NextDouble() * 0.45)
-            };
-
+            rect.Width = barWidth;
+            rect.Height = barHeight;
+            rect.Fill = PaletteBrushes[_rand.Next(PaletteBrushes.Length)];
+            rect.Opacity = 0.45 + (_rand.NextDouble() * 0.45);
             Canvas.SetLeft(rect, left);
             Canvas.SetTop(rect, top);
-            GlitchCanvas.Children.Add(rect);
+        }
+
+        for (int i = count; i < _glitchRectPool.Count; i++)
+        {
+            _glitchRectPool[i].Visibility = Visibility.Collapsed;
         }
     }
 }
