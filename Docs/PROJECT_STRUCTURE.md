@@ -22,6 +22,7 @@
 project-capricorn/
 ├── .agents/                 # Локальные навыки (skills) для агентов Antigravity
 │   └── skills/
+│       ├── init-capricorn/SKILL.md       # Инициализация контекста: чтение Docs/PROJECT_STRUCTURE.md и всех файлов в Docs/
 │       ├── release-capricorn/SKILL.md    # Сборка, черновик релиза GitHub (gh) и push
 │       └── trello-release-sync/SKILL.md  # Перенос и форматирование карточек релиза в Trello
 ├── ProjectCapricorn.slnx    # Решение .NET (XML Solution)
