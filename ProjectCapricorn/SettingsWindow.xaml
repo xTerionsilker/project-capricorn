@@ -775,6 +775,7 @@
                                                Style="{StaticResource MutedHintStyle}" />
                                     <CheckBox x:Name="PranksEnabledCheckBox" Content="Включить пранки Капри (случайные и ручные)"
                                               IsChecked="True" Margin="0,8,0,0" Style="{StaticResource CyberCheckBoxStyle}"
+                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                               Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                     <TextBlock x:Name="PrankTriggerStatusText" Text=" " Foreground="#0fff55" FontSize="11" FontWeight="Bold" Margin="0,6,0,0" />
                                 </StackPanel>
@@ -785,6 +786,7 @@
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
                                         <CheckBox x:Name="PrankMouseInversionCheckBox" Content="[01] Инверсия кнопок мыши"
                                                   IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                         <TextBlock Text="Меняет местами левую и правую кнопки мыши на 5–13 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
                                     </StackPanel>
@@ -798,6 +800,7 @@
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
                                         <CheckBox x:Name="PrankScreenFlipCheckBox" Content="[02] Переворот экрана 180°"
                                                   IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                         <TextBlock Text="Переворачивает изображение выбранного монитора на 5–13 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
                                     </StackPanel>
@@ -811,6 +814,7 @@
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
                                         <CheckBox x:Name="PrankDisableTaskManagerCheckBox" Content="[03] Блокировка Диспетчера задач"
                                                   IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                         <TextBlock Text="Временно отключает Диспетчер задач в реестре на 1–10 мин" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
                                     </StackPanel>
@@ -824,6 +828,7 @@
                                     <StackPanel VerticalAlignment="Center" MaxWidth="340">
                                         <CheckBox x:Name="PrankWinlockerCheckBox" Content="[04] Винлокер Капри"
                                                   IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#fe092b" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                         <TextBlock Text="Экран блокировки со случайным неизвестным паролем и отсчётом 10–30 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
                                     </StackPanel>
