@@ -316,7 +316,7 @@ public class CapriPrankServiceTests
             titles.Add(title);
         }
 
-        Assert.Equal(3, titles.Count);
+        Assert.Equal(5, titles.Count);
     }
 
     [Fact]

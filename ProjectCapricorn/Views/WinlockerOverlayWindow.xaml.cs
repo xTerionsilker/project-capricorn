@@ -17,7 +17,9 @@ public partial class WinlockerOverlayWindow : Window
     [
         "[ACCESS_DENIED] НЕВЕРНЫЙ КЛЮЧ // ПОПРОБУЙ ЛУЧШЕ ВЗЛОМАТЬ МАТРИЦУ~",
         "[AUTH_FAILURE] МИМО! КАПРИ ВСЁ ВИДИТ И ХИХИКАЕТ~",
-        "[SECURITY_ALERT] ОШИБКА ДОСТУПА // СОБЕРИСЬ, ОПЕРАТОР!"
+        "[SECURITY_ALERT] ОШИБКА ДОСТУПА // СОБЕРИСЬ, ОПЕРАТОР!",
+        "[KEY_REJECTED] ДАЖЕ ПОДСКАЗКУ ДЛЯ СЛАБАКОВ НЕ ПЕРЕПЕЧАТАЛ?!",
+        "[LOCK_ACTIVE] НЕ УГАДАЛ~ ПОПРОБУЙ ЕЩЁ, ЭТО ЗАБАВНО!"
     ];
 
     private static readonly SolidColorBrush NodeIdleBg = CreateFrozenBrush(0x08, 0x02, 0x20);

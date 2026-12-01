@@ -45,7 +45,7 @@ public partial class App : Application
                 if (MainWindow is MainWindow activeWindow && activeWindow.IsLoaded)
                 {
                     activeWindow.ArriveWithLightning(
-                        "Я уже здесь. Клонировать меня — плохая идея.",
+                        ProjectCapricorn.Constants.CapriPhrases.DuplicateInstance,
                         "[SYS//INSTANCE]",
                         "ACTIVE",
                         3);

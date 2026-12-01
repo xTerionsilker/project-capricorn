@@ -61,4 +61,46 @@ public class ProgramAndProcessServiceTests
         Assert.Equal(10, CapriPhrases.SelfReminderPhrases.Length);
         Assert.All(CapriPhrases.SelfReminderPhrases, p => Assert.False(string.IsNullOrWhiteSpace(p)));
     }
+
+    [Fact]
+    public void CapriPhrases_AllPhrasePools_HaveAtLeastFiveUniqueNonEmptyVariants()
+    {
+        var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+        var stringArrayFields = typeof(CapriPhrases).GetFields(flags);
+
+        int checkedPools = 0;
+        foreach (var field in stringArrayFields)
+        {
+            if (field.FieldType == typeof(string[]))
+            {
+                var pool = Assert.IsType<string[]>(field.GetValue(null));
+                Assert.True(pool.Length >= 5, $"Pool '{field.Name}' has {pool.Length} variants, expected >= 5.");
+                Assert.All(pool, p => Assert.False(string.IsNullOrWhiteSpace(p)));
+                Assert.Equal(pool.Length, new System.Collections.Generic.HashSet<string>(pool).Count);
+                checkedPools++;
+            }
+            else if (field.FieldType == typeof((string Title, string Message)[]))
+            {
+                var pool = Assert.IsType<(string Title, string Message)[]>(field.GetValue(null));
+                Assert.True(pool.Length >= 5, $"Pool '{field.Name}' has {pool.Length} variants, expected >= 5.");
+                Assert.All(pool, item =>
+                {
+                    Assert.False(string.IsNullOrWhiteSpace(item.Title));
+                    Assert.False(string.IsNullOrWhiteSpace(item.Message));
+                });
+                checkedPools++;
+            }
+        }
+
+        Assert.True(checkedPools >= 50, $"Expected at least 50 phrase pools, found {checkedPools}.");
+
+        foreach (var prop in typeof(CapriPhrases).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+        {
+            if (prop.PropertyType == typeof(string))
+            {
+                string? value = prop.GetValue(null) as string;
+                Assert.False(string.IsNullOrWhiteSpace(value), $"Property '{prop.Name}' returned empty string.");
+            }
+        }
+    }
 }
