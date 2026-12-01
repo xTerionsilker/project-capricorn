@@ -54,9 +54,9 @@
                                 <TextBlock Text="ВЗЛОМ МАТРИЦЫ // ПОВТОРИ СИГНАЛ"
                                            Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
                                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                                    <TextBlock x:Name="BreachRoundText" Text="ЭТАП 1/3"
+                                    <TextBlock x:Name="BreachRoundText" Text="ЭТАП 1/4"
                                                Foreground="#0fff55" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                    <Button x:Name="ReplaySequenceButton" Content="[ПОВТОР]" Height="24" Padding="8,0"
+                                    <Button x:Name="ReplaySequenceButton" Content="[ПОВТОР (2)]" Height="24" Padding="8,0"
                                             Background="#1A4280f1" Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1"
                                             FontSize="10" FontWeight="Bold" Cursor="Hand" Click="ReplaySequenceButton_Click" />
                                 </StackPanel>
@@ -68,7 +68,18 @@
                         </StackPanel>
                     </Border>
 
-                    <TextBlock Text="ВВЕДИТЕ КЛЮЧ РАЗБЛОКИРОВКИ:" Foreground="#fe092b" FontSize="11" FontWeight="Bold" Margin="0,0,0,6" />
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="ВВЕДИТЕ КЛЮЧ РАЗБЛОКИРОВКИ:" Foreground="#fe092b" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" FontSize="11" VerticalAlignment="Center">
+                            <Run Text="СЛАБАК? КЛЮЧ: " Foreground="#A6f0f1f5" FontWeight="Bold" />
+                            <Run x:Name="WeakPasswordHintRun" Text="я_слабак" Foreground="#0fff55" FontWeight="Bold" />
+                        </TextBlock>
+                    </Grid>
                     <Grid Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />

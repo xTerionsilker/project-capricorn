@@ -212,22 +212,31 @@ public class CapriPrankServiceTests
     }
 
     [Fact]
-    public void WinlockerBreachGame_CompletesAllThreeRoundsAndResetsInputOnMiss()
+    public void WinlockerBreachGame_CompletesAllFourRoundsAndResetsToRoundOneOnMiss()
     {
         var game = new WinlockerBreachGame(new Random(7));
         Assert.Equal(1, game.CurrentRound);
-        Assert.Equal(3, game.TotalRounds);
-        Assert.Equal(3, game.CurrentSequence.Count);
+        Assert.Equal(4, game.TotalRounds);
+        Assert.Equal(4, game.CurrentSequence.Count);
+
+        // Проходим 1-й раунд и ошибаемся во 2-м раунде — прогресс должен сброситься на 1-й раунд
+        foreach (int node in System.Linq.Enumerable.ToArray(game.CurrentSequence))
+        {
+            game.SubmitNode(node);
+        }
+        Assert.Equal(2, game.CurrentRound);
+        Assert.Equal(5, game.CurrentSequence.Count);
 
         int wrongNode = (game.CurrentSequence[0] + 1) % WinlockerBreachGame.NodeCount;
         Assert.Equal(BreachStepResult.Miss, game.SubmitNode(wrongNode));
         Assert.Equal(0, game.InputIndex);
         Assert.Equal(1, game.CurrentRound);
+        Assert.Equal(4, game.CurrentSequence.Count);
 
-        for (int round = 1; round <= 3; round++)
+        for (int round = 1; round <= 4; round++)
         {
             Assert.Equal(round, game.CurrentRound);
-            int expectedLength = round + 2;
+            int expectedLength = round + 3;
             Assert.Equal(expectedLength, game.CurrentSequence.Count);
 
             var seq = System.Linq.Enumerable.ToArray(game.CurrentSequence);
@@ -236,7 +245,7 @@ public class CapriPrankServiceTests
                 BreachStepResult step = game.SubmitNode(seq[i]);
                 if (i < seq.Length - 1)
                     Assert.Equal(BreachStepResult.Hit, step);
-                else if (round < 3)
+                else if (round < 4)
                     Assert.Equal(BreachStepResult.RoundCleared, step);
                 else
                     Assert.Equal(BreachStepResult.GameWon, step);

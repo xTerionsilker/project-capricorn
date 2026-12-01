@@ -28,6 +28,8 @@ public partial class WinlockerOverlayWindow : Window
     private static readonly SolidColorBrush NodeMissBg = CreateFrozenBrush(0xfe, 0x09, 0x2b);
     private static readonly SolidColorBrush DarkTextFg = CreateFrozenBrush(0x04, 0x00, 0x14);
 
+    private const int MaxReplays = 2;
+
     private readonly string _secretPassword;
     private readonly SoundService? _soundService;
     private readonly Int32Rect? _boundsPx;
@@ -36,6 +38,7 @@ public partial class WinlockerOverlayWindow : Window
     private readonly List<Button> _nodeButtons = new(WinlockerBreachGame.NodeCount);
     private CancellationTokenSource? _playbackCts;
     private bool _isPlayingSequence;
+    private int _replaysRemaining = MaxReplays;
     private int _failedAttempts;
     private bool _allowClose;
 
@@ -64,6 +67,7 @@ public partial class WinlockerOverlayWindow : Window
         }
         else
         {
+            WeakPasswordHintRun.Text = _secretPassword;
             InitializeNodeGrid();
         }
 
@@ -102,7 +106,8 @@ public partial class WinlockerOverlayWindow : Window
                 BorderThickness = new Thickness(1),
                 FontSize = 13,
                 FontWeight = FontWeights.Bold,
-                Cursor = Cursors.Hand
+                Cursor = Cursors.Hand,
+                Focusable = false
             };
             btn.Click += NodeButton_Click;
             _nodeButtons.Add(btn);
@@ -161,6 +166,15 @@ public partial class WinlockerOverlayWindow : Window
         btn.BorderBrush = NodeIdleBorder;
     }
 
+    private void SetInputLocked(bool locked)
+    {
+        _isPlayingSequence = locked;
+        NodeGrid.IsHitTestVisible = !locked;
+        NodeGrid.Cursor = locked ? Cursors.Wait : Cursors.Hand;
+        ReplaySequenceButton.Content = $"[ПОВТОР ({_replaysRemaining})]";
+        ReplaySequenceButton.IsEnabled = !locked && !_breachGame.IsCompleted && _replaysRemaining > 0;
+    }
+
     private async Task PlaySequenceAsync(int initialDelayMs = 250)
     {
         CancelPlayback();
@@ -168,11 +182,14 @@ public partial class WinlockerOverlayWindow : Window
         _playbackCts = cts;
         CancellationToken token = cts.Token;
 
-        _isPlayingSequence = true;
-        ReplaySequenceButton.IsEnabled = false;
+        SetInputLocked(true);
         ResetAllNodeVisuals();
         BreachRoundText.Text = $"ЭТАП {_breachGame.CurrentRound}/{_breachGame.TotalRounds}";
         BreachStatusText.Text = "НАБЛЮДАЙ ЗА СИГНАЛОМ...";
+
+        int roundOffset = _breachGame.CurrentRound - 1;
+        int flashMs = Math.Max(180, 300 - (roundOffset * 38));
+        int gapMs = Math.Max(75, 120 - (roundOffset * 14));
 
         try
         {
@@ -180,8 +197,8 @@ public partial class WinlockerOverlayWindow : Window
             foreach (int nodeIndex in _breachGame.CurrentSequence)
             {
                 _soundService?.Play(SoundEffect.UiTick);
-                await FlashNodeAsync(nodeIndex, NodeSignalBg, 380, token);
-                await Task.Delay(160, token);
+                await FlashNodeAsync(nodeIndex, NodeSignalBg, flashMs, token);
+                await Task.Delay(gapMs, token);
             }
         }
         catch (OperationCanceledException)
@@ -189,20 +206,20 @@ public partial class WinlockerOverlayWindow : Window
             return;
         }
 
-        _isPlayingSequence = false;
-        ReplaySequenceButton.IsEnabled = true;
+        SetInputLocked(false);
         BreachStatusText.Text = $"ПОВТОРИ КОМБИНАЦИЮ (0/{_breachGame.CurrentSequence.Count})";
     }
 
     private void ReplaySequenceButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_isPlayingSequence || _breachGame.IsCompleted) return;
+        if (_isPlayingSequence || _breachGame.IsCompleted || _replaysRemaining <= 0) return;
+        _replaysRemaining--;
         _ = PlaySequenceAsync(initialDelayMs: 120);
     }
 
     private async void NodeButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_isPlayingSequence || _breachGame.IsCompleted) return;
+        if (_isPlayingSequence || !NodeGrid.IsHitTestVisible || _breachGame.IsCompleted) return;
         if (sender is not Button { Tag: int nodeIndex }) return;
 
         BreachStepResult result = _breachGame.SubmitNode(nodeIndex);
@@ -215,17 +232,15 @@ public partial class WinlockerOverlayWindow : Window
                 break;
 
             case BreachStepResult.RoundCleared:
-                _isPlayingSequence = true;
-                ReplaySequenceButton.IsEnabled = false;
+                SetInputLocked(true);
                 _soundService?.Play(SoundEffect.CmdOk);
                 BreachStatusText.Text = $"ЭТАП {_breachGame.CurrentRound - 1} ПРОЙДЕН // СЛЕДУЮЩИЙ...";
                 await FlashNodeAsync(nodeIndex, NodeHitBg, 220, CancellationToken.None);
-                if (!_allowClose) _ = PlaySequenceAsync(initialDelayMs: 350);
+                if (!_allowClose) _ = PlaySequenceAsync(initialDelayMs: 320);
                 break;
 
             case BreachStepResult.GameWon:
-                _isPlayingSequence = true;
-                ReplaySequenceButton.IsEnabled = false;
+                SetInputLocked(true);
                 _soundService?.Play(SoundEffect.CmdOk);
                 BreachStatusText.Text = "[ACCESS_GRANTED] МАТРИЦА ВЗЛОМАНА!";
                 ErrorStatusText.Text = "СИСТЕМА РАЗБЛОКИРОВАНА // ЛАДНО, ТЫ ПОБЕДИЛ~";
@@ -234,11 +249,10 @@ public partial class WinlockerOverlayWindow : Window
                 break;
 
             case BreachStepResult.Miss:
-                _isPlayingSequence = true;
-                ReplaySequenceButton.IsEnabled = false;
+                SetInputLocked(true);
                 _failedAttempts++;
                 AttemptCounterText.Text = $"ATTEMPTS: {_failedAttempts}";
-                ErrorStatusText.Text = "[NODE_MISMATCH] МИМО! ПОВТОРЯЮ СИГНАЛ~";
+                ErrorStatusText.Text = "[NODE_MISMATCH] МИМО! СБРОС НА ЭТАП 1~";
                 BreachStatusText.Text = "ОШИБКА ПОСЛЕДОВАТЕЛЬНОСТИ!";
                 _soundService?.Play(SoundEffect.CmdError);
                 await FlashNodeAsync(nodeIndex, NodeMissBg, 280, CancellationToken.None);

@@ -13,12 +13,12 @@ public enum BreachStepResult
 }
 
 /// <summary>
-/// Логика 3-раундовой мини-игры «Взлом матрицы узлов» для разблокировки винлокера.
+/// Логика 4-раундовой мини-игры «Взлом матрицы узлов» для разблокировки винлокера.
 /// </summary>
 public sealed class WinlockerBreachGame
 {
     public const int NodeCount = 9;
-    private static readonly int[] RoundLengths = [3, 4, 5];
+    private static readonly int[] RoundLengths = [4, 5, 6, 7];
 
     private readonly Random _random;
     private int _roundIndex;
@@ -43,7 +43,9 @@ public sealed class WinlockerBreachGame
 
         if (_sequence[InputIndex] != nodeIndex)
         {
+            _roundIndex = 0;
             InputIndex = 0;
+            GenerateSequenceForCurrentRound();
             return BreachStepResult.Miss;
         }
 

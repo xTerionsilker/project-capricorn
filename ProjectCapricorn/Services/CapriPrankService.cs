@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
@@ -582,7 +581,7 @@ public sealed class CapriPrankService : IDisposable
             if (_disposed || _winlockerPrankActive) return false;
 
             _winlockerPrankActive = true;
-            secretPassword = GenerateUnknownPassword();
+            secretPassword = GenerateWeaklingPassword();
             result = new PrankTriggerResult(CapriPrankType.Winlocker, TimeSpan.Zero);
         }
 
@@ -778,15 +777,31 @@ public sealed class CapriPrankService : IDisposable
         return true;
     }
 
-    private static string GenerateUnknownPassword()
+    private static readonly string[] WeaklingPasswords =
+    [
+        "я_слабак",
+        "сдаюсь_капри",
+        "я_нуб_помогите",
+        "слишком_сложно",
+        "слабак_без_скилла",
+        "капри_пощади"
+    ];
+
+    private string? _lastWinlockerPassword;
+
+    private string GenerateWeaklingPassword()
     {
-        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?";
-        Span<char> buffer = stackalloc char[16];
-        for (int i = 0; i < buffer.Length; i++)
+        if (WeaklingPasswords.Length == 1) return WeaklingPasswords[0];
+
+        int index = _random.Next(WeaklingPasswords.Length);
+        string candidate = WeaklingPasswords[index];
+        if (string.Equals(candidate, _lastWinlockerPassword, StringComparison.Ordinal))
         {
-            buffer[i] = alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)];
+            candidate = WeaklingPasswords[(index + 1) % WeaklingPasswords.Length];
         }
-        return new string(buffer);
+
+        _lastWinlockerPassword = candidate;
+        return candidate;
     }
 
     private static void ScheduleRestore(TimeSpan delay, Action restoreAction, CancellationToken token)
