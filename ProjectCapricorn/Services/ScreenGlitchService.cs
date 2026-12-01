@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Windows.Threading;
 using ProjectCapricorn.Models;
@@ -19,13 +20,14 @@ public sealed class ScreenGlitchService : IDisposable
         int MinFrameMs,
         int MaxFrameMs);
 
-    private static readonly Dictionary<ScreenGlitchLevel, GlitchProfile> Profiles = new()
+    private static readonly FrozenDictionary<ScreenGlitchLevel, GlitchProfile> Profiles =
+        new Dictionary<ScreenGlitchLevel, GlitchProfile>
     {
         [ScreenGlitchLevel.Weak] = new(1, 3, 0.18, 8, 0.12, 0.28, false, 30, 48),
         [ScreenGlitchLevel.Medium] = new(3, 6, 0.34, 14, 0.16, 0.38, true, 24, 38),
         [ScreenGlitchLevel.Strong] = new(6, 11, 0.56, 24, 0.20, 0.48, true, 20, 32),
         [ScreenGlitchLevel.Horrible] = new(10, 18, 0.88, 38, 0.24, 0.58, true, 16, 26)
-    };
+    }.ToFrozenDictionary();
 
     private readonly DispatcherTimer _timer = new();
     private readonly DispatcherTimer _burstTimer = new();

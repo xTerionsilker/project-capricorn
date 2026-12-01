@@ -111,8 +111,15 @@ public class MusicMediaService : IMusicMediaService
             return false;
         }
 
-        return BrowserSessionTokens.Any(token =>
-            sourceAppUserModelId.Contains(token, StringComparison.OrdinalIgnoreCase));
+        foreach (string token in BrowserSessionTokens)
+        {
+            if (sourceAppUserModelId.Contains(token, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static string BuildSearchUri(MusicProvider provider, string query)
@@ -127,24 +134,24 @@ public class MusicMediaService : IMusicMediaService
     {
         _sessionManager ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
         var provider = Provider;
-        var matching = _sessionManager.GetSessions()
-            .Where(s => IsSessionForProvider(s.SourceAppUserModelId, provider))
-            .ToList();
+        GlobalSystemMediaTransportControlsSession? firstMatch = null;
 
-        if (matching.Count == 0)
+        foreach (var session in _sessionManager.GetSessions())
         {
-            return null;
-        }
+            if (!IsSessionForProvider(session.SourceAppUserModelId, provider))
+            {
+                continue;
+            }
 
-        foreach (var session in matching)
-        {
             if (session.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
             {
                 return session;
             }
+
+            firstMatch ??= session;
         }
 
-        return matching[0];
+        return firstMatch;
     }
 
     private async Task SendYouTubeMusicCommandAsync(

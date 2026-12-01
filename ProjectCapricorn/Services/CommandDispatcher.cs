@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Diagnostics;
 using System.Globalization;
 using ProjectCapricorn.Constants;
@@ -109,7 +110,8 @@ public class CommandDispatcher
     private static readonly string[] CancelAliases =
         ["отмена", "отменить", "отбой", "стоп", "не надо", "нет", "0", "cancel", "abort"];
 
-    private static readonly Dictionary<string, int> SelectionNumberWords = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenDictionary<string, int> SelectionNumberWords =
+        new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
     {
         ["один"] = 1,
         ["одна"] = 1,
@@ -136,7 +138,7 @@ public class CommandDispatcher
         ["пятый"] = 5,
         ["пятая"] = 5,
         ["пятую"] = 5
-    };
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     private const int DefaultVolumeStep = 10;
 

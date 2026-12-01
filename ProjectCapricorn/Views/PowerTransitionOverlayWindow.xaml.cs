@@ -95,7 +95,7 @@ public partial class PowerTransitionOverlayWindow : Window
         }
         finally
         {
-            CompleteAndInvokePowerAction();
+            await CompleteAndInvokePowerActionAsync();
         }
     }
 
@@ -133,7 +133,7 @@ public partial class PowerTransitionOverlayWindow : Window
         await Task.Delay(250);
     }
 
-    private async void CompleteAndInvokePowerAction()
+    private async Task CompleteAndInvokePowerActionAsync()
     {
         if (_completed) return;
         _completed = true;

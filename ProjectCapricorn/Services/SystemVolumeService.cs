@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using NAudio.CoreAudioApi;
 
 namespace ProjectCapricorn.Services;
@@ -13,7 +14,8 @@ public interface ISystemVolumeService
 
 public sealed class SystemVolumeService : ISystemVolumeService
 {
-    private static readonly Dictionary<string, int> RussianNumberWords = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenDictionary<string, int> RussianNumberWords =
+        new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
     {
         ["ноль"] = 0,
         ["нуль"] = 0,
@@ -47,7 +49,7 @@ public sealed class SystemVolumeService : ISystemVolumeService
         ["восемьдесят"] = 80,
         ["девяносто"] = 90,
         ["сто"] = 100
-    };
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     public int GetVolumePercent()
     {

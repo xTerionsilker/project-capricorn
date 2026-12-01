@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Diagnostics;
 using System.IO;
 using Microsoft.Win32;
@@ -14,7 +15,8 @@ public interface IProgramLauncherService
 
 public sealed class ProgramLauncherService : IProgramLauncherService
 {
-    internal static readonly Dictionary<string, string[]> RussianAppSynonyms = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly FrozenDictionary<string, string[]> RussianAppSynonyms =
+        new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
     {
         ["блокнот"] = ["notepad"],
         ["калькулятор"] = ["calc", "calculator"],
@@ -47,7 +49,7 @@ public sealed class ProgramLauncherService : IProgramLauncherService
         ["ворд"] = ["winword", "word"],
         ["эксель"] = ["excel"],
         ["паверпоинт"] = ["powerpnt", "powerpoint"]
-    };
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     private static readonly (string DisplayName, string TargetPath)[] BuiltInUtilities =
     [

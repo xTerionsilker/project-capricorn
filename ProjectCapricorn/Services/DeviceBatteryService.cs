@@ -42,8 +42,13 @@ public sealed record RawDeviceBatterySample(
     IReadOnlyList<string>? AepCategories = null,
     string? InstanceId = null);
 
-public class DeviceBatteryService
+public partial class DeviceBatteryService
 {
+    [GeneratedRegex(@"\s+(Hands-Free AG Audio|Hands-Free AG|Hands-Free|Stereo)$", RegexOptions.IgnoreCase)]
+    private static partial Regex BluetoothAudioSuffixRegex();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespaceRunRegex();
     private const string PropBatteryPercent = "System.Devices.BatteryLifePercent";
     private const string PropIsConnected = "System.Devices.IsConnected";
     private const string PropAepIsConnected = "System.Devices.Aep.IsConnected";
@@ -223,11 +228,7 @@ public class DeviceBatteryService
 
     public static string CleanDisplayName(string name)
     {
-        string cleaned = Regex.Replace(
-            name.Trim(),
-            @"\s+(Hands-Free AG Audio|Hands-Free AG|Hands-Free|Stereo)$",
-            string.Empty,
-            RegexOptions.IgnoreCase);
+        string cleaned = BluetoothAudioSuffixRegex().Replace(name.Trim(), string.Empty);
         return string.IsNullOrWhiteSpace(cleaned) ? name.Trim() : cleaned.Trim();
     }
 
@@ -235,7 +236,7 @@ public class DeviceBatteryService
         needles.Any(n => text.Contains(n, StringComparison.Ordinal));
 
     private static string NormalizeDeviceKey(string name) =>
-        Regex.Replace(name.Trim().ToLowerInvariant(), @"\s+", " ");
+        WhitespaceRunRegex().Replace(name.Trim().ToLowerInvariant(), " ");
 
     private static int? TryReadBatteryPercent(IReadOnlyDictionary<string, object> props, string key = PropBatteryPercent)
     {

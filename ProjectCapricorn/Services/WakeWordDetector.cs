@@ -2,8 +2,11 @@ using System.Text.RegularExpressions;
 
 namespace ProjectCapricorn.Services;
 
-public class WakeWordDetector
+public partial class WakeWordDetector
 {
+    [GeneratedRegex(@"[^\w\s]")]
+    private static partial Regex NonWordOrWhitespaceRegex();
+
     private static readonly string[] WakeWords = ["капри", "каприкорн", "capri", "capricorn"];
     private static readonly string[] IgnoredPrefixes = ["эй", "привет", "слушай", "ну", "ок", "hey", "hello", "hi"];
     private readonly TimeSpan _activeDuration = TimeSpan.FromSeconds(5);
@@ -21,7 +24,7 @@ public class WakeWordDetector
             return false;
         }
 
-        string clean = Regex.Replace(rawText.ToLowerInvariant(), @"[^\w\s]", " ");
+        string clean = NonWordOrWhitespaceRegex().Replace(rawText.ToLowerInvariant(), " ");
         string[] tokens = clean.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (tokens.Length == 0) return false;
 

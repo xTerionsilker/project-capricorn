@@ -29,7 +29,7 @@ public sealed partial class RegistryAuditService : IRegistryAuditService
     private static readonly string[] ExecutableExtensions =
         [".exe", ".dll", ".sys", ".bat", ".cmd", ".msi", ".ps1", ".vbs", ".msc", ".cpl", ".scr"];
 
-    [GeneratedRegex(@"%[A-Za-z0-9_()]+%", RegexOptions.Compiled)]
+    [GeneratedRegex(@"%[A-Za-z0-9_()]+%")]
     private static partial Regex UnexpandedEnvVarRegex();
 
     public Task<IReadOnlyList<RegistryIssue>> ScanAsync() => Task.Run(Scan);

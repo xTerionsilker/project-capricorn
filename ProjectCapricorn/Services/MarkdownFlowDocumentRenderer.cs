@@ -36,7 +36,7 @@ public static class MarkdownFlowDocumentRenderer
             return doc;
         }
 
-        string[] lines = markdown.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        string[] lines = markdown.ReplaceLineEndings("\n").Split('\n');
         ParseBlocks(lines, doc.Blocks);
         return doc;
     }
