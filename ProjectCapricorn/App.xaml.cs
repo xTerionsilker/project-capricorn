@@ -33,7 +33,10 @@ public partial class App : Application
         base.OnStartup(e);
 
         bool launchedViaUsb = UsbTriggerService.TryParseUsbTriggerArgs(e.Args, out string? usbTriggerSerial);
-        var mainWindow = new MainWindow(launchedViaUsb, usbTriggerSerial);
+        var dispatcher = new WpfUiDispatcher(Dispatcher);
+        var mainWindow = new MainWindow(
+            view => new AppCoordinator(view, dispatcher, launchedViaUsb, usbTriggerSerial),
+            launchedViaUsb);
         MainWindow = mainWindow;
         mainWindow.Show();
 

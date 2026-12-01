@@ -15,7 +15,7 @@ using ProjectCapricorn.Views;
 
 namespace ProjectCapricorn;
 
-public partial class MainWindow : Window, IDisposable
+public partial class MainWindow : Window, ICharacterView, IDisposable
 {
     private const double BaseSize = 256.0;
     private const double AuraPadding = 40.0;
@@ -31,7 +31,7 @@ public partial class MainWindow : Window, IDisposable
     private const int DbtDeviceRemoveComplete = 0x8004;
     private readonly bool _launchedViaUsb;
     private HwndSource? _hwndSource;
-    private readonly AppCoordinator _coordinator;
+    private readonly IHudCoordinator _coordinator;
     private GlitchTrailOverlayWindow? _trailOverlay;
     private readonly DispatcherTimer _idleTimer = new();
     private readonly DispatcherTimer _glitchTimer = new();
@@ -60,6 +60,12 @@ public partial class MainWindow : Window, IDisposable
 
     public bool IsDeparted => _isDeparted;
     public bool IsAnimating => _isAnimating;
+    public void AttachHostServices(TrayIconService trayService, GlobalHotkeyService hotkeyService)
+    {
+        trayService.Initialize(this);
+        hotkeyService.Attach(this);
+    }
+
     public void AllowImmediateClose() => _allowImmediateClose = true;
     public void SyncTrailOverlayBounds(Rect? bounds) => _trailOverlay?.SyncBounds(bounds);
 
@@ -99,16 +105,15 @@ public partial class MainWindow : Window, IDisposable
         foreach (var b in AuraColorBrushes) b.Freeze();
     }
 
-    public MainWindow() : this(false, null)
+    public MainWindow(
+        Func<ICharacterView, IHudCoordinator> coordinatorFactory,
+        bool launchedViaUsb = false)
     {
-    }
-
-    public MainWindow(bool launchedViaUsb, string? usbTriggerSerial)
-    {
+        ArgumentNullException.ThrowIfNull(coordinatorFactory);
         InitializeComponent();
         InitializeSprites();
         _launchedViaUsb = launchedViaUsb;
-        _coordinator = new AppCoordinator(this, launchedViaUsb, usbTriggerSerial);
+        _coordinator = coordinatorFactory(this);
 
         ApplyScale(_coordinator.Settings.ScalePercent);
         Opacity = 0;

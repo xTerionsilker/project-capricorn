@@ -6,10 +6,10 @@ using ProjectCapricorn.Views;
 
 namespace ProjectCapricorn.Services;
 
-public sealed class AppCoordinator : IDisposable
+public sealed class AppCoordinator : IHudCoordinator
 {
-    private readonly MainWindow _window;
-    private readonly Dispatcher _dispatcher;
+    private readonly ICharacterView _window;
+    private readonly IUiDispatcher _dispatcher;
     private readonly SettingsService _settingsService = new();
     private readonly AutoStartService _autoStartService = new();
     private readonly UsbTriggerService _usbTriggerService = new();
@@ -66,10 +66,14 @@ public sealed class AppCoordinator : IDisposable
     public bool HasPendingSelection => _commandDispatcher.HasPendingSelection;
     public void ResetWakeWord() => _wakeWordDetector.Reset();
 
-    public AppCoordinator(MainWindow window, bool launchedViaUsb = false, string? usbTriggerSerial = null)
+    public AppCoordinator(
+        ICharacterView window,
+        IUiDispatcher dispatcher,
+        bool launchedViaUsb = false,
+        string? usbTriggerSerial = null)
     {
-        _window = window;
-        _dispatcher = window.Dispatcher;
+        _window = window ?? throw new ArgumentNullException(nameof(window));
+        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _settings = _settingsService.Load();
         _launchedViaUsb = launchedViaUsb;
         _usbTriggerSerial = !string.IsNullOrWhiteSpace(usbTriggerSerial)
@@ -91,7 +95,7 @@ public sealed class AppCoordinator : IDisposable
 
     public void Initialize()
     {
-        _trayService.Initialize(_window);
+        _window.AttachHostServices(_trayService, _hotkeyService);
         _trayService.LeftClicked += () => _dispatcher.Invoke(_window.ToggleOrBringCapri);
         _trayService.RightClicked += () => _dispatcher.Invoke(OpenSettingsWindow);
         _trayService.BalloonClicked += () => _dispatcher.Invoke(OpenPendingUpdateDialog);
@@ -129,7 +133,6 @@ public sealed class AppCoordinator : IDisposable
             StartSpeechRecognition(_settings.SpeechEngine);
         }
 
-        _hotkeyService.Attach(_window);
         _hotkeyService.HotkeyPressed += OnHotkeyPressed;
         _hotkeyService.SyncHotkeys(_settings.Keybinds);
 
@@ -153,7 +156,7 @@ public sealed class AppCoordinator : IDisposable
         try
         {
             bool isPresent = await Task.Run(() => _usbTriggerService.IsTargetDrivePresent(targetSerial));
-            if (!isPresent && !_isShuttingDown && !_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+            if (!isPresent && !_isShuttingDown && _dispatcher.IsAvailable)
             {
                 await _dispatcher.BeginInvoke(() =>
                 {
@@ -177,12 +180,11 @@ public sealed class AppCoordinator : IDisposable
             if (_commandDispatcher.HasPendingSelection)
             {
                 string trimmedRaw = rawText.Trim();
-                if (!string.IsNullOrEmpty(trimmedRaw) &&
-                    !(_dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished))
+                if (!string.IsNullOrEmpty(trimmedRaw) && _dispatcher.IsAvailable)
                 {
-                    _dispatcher.BeginInvoke(() =>
+                    _ = _dispatcher.BeginInvoke(() =>
                     {
-                        if (_dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
+                        if (!_dispatcher.IsAvailable) return;
                         if (_commandDispatcher.TryHandlePendingSelectionInput(trimmedRaw))
                         {
                             _window.ResetIdleTimer();
@@ -194,11 +196,11 @@ public sealed class AppCoordinator : IDisposable
             return;
         }
 
-        if (_dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
+        if (!_dispatcher.IsAvailable) return;
 
-        _dispatcher.BeginInvoke(() =>
+        _ = _dispatcher.BeginInvoke(() =>
         {
-            if (_dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
+            if (!_dispatcher.IsAvailable) return;
             _window.ResetIdleTimer();
             ScheduleNextSelfReminder();
             if (_window.IsDeparted)
@@ -437,7 +439,7 @@ public sealed class AppCoordinator : IDisposable
             var update = await _updateService.CheckForUpdatesAsync(App.AppVersion, _settings.SkippedUpdateVersion);
             _settings.LastUpdateCheckUtc = DateTime.UtcNow;
             _settingsService.Save(_settings);
-            if (update != null && !_dispatcher.HasShutdownStarted)
+            if (update != null && _dispatcher.IsAvailable)
             {
                 _dispatcher.Invoke(() => NotifyAboutAvailableUpdate(update));
             }

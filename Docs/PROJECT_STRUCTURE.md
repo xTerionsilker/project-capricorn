@@ -84,7 +84,10 @@ project-capricorn/
     ├── Models/              # Модели данных (AppSettings, KeybindModels, UpdateInfo, ReleaseHistoryItem)
     ├── Constants/           # Константы и шаблоны реплик (CapriPhrases)
     ├── Services/            # Сервисы бизнес-логики и интеграций
-    │   ├── AppCoordinator.cs                 # Оркестрация сервисов, таймеров, STT и дочерних окон
+    │   ├── AppCoordinator.cs                 # Оркестрация сервисов, таймеров, STT и дочерних окон (через ICharacterView / IUiDispatcher)
+    │   ├── ICharacterView.cs                 # Порт главного окна персонажа для инверсии зависимостей
+    │   ├── IHudCoordinator.cs                # Порт координатора для взаимодействия со стороны MainWindow
+    │   ├── IUiDispatcher.cs                  # Абстракция диспетчера UI-потока (IUiDispatcher / WpfUiDispatcher)
     │   ├── AudioInputDeviceHelper.cs         # Список и выбор микрофонов (NAudio WaveIn)
     │   ├── AutoStartService.cs               # Автозагрузка Windows через Планировщик заданий (Task Scheduler)
     │   ├── CapriPrankService.cs              # Временные пранки Капри (мышь, реестр Диспетчера задач, переворот экрана, блокировка ввода/сети/звука, краши, фейк-ошибки)
