@@ -131,7 +131,7 @@ public partial class BatteryIslandWindow : Window
             ExpandedStatusBadge.Text = "[! LOW_BATT]";
             ExpandedStatusBadge.Foreground = RedBrush;
 
-            if (!_isLowAlertActive)
+            if (!_isLowAlertActive && SystemParameters.ClientAreaAnimation)
             {
                 _isLowAlertActive = true;
                 var pulse = new DoubleAnimation(1.0, 0.25, TimeSpan.FromMilliseconds(650))
@@ -206,6 +206,19 @@ public partial class BatteryIslandWindow : Window
         CompactPanel.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
 
         var activePanel = expanded ? ExpandedPanel : CompactPanel;
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            BeginAnimation(WidthProperty, null);
+            BeginAnimation(HeightProperty, null);
+            BeginAnimation(LeftProperty, null);
+            activePanel.BeginAnimation(OpacityProperty, null);
+            Width = targetWidth;
+            Height = targetHeight;
+            Left = targetLeft;
+            activePanel.Opacity = 1.0;
+            return;
+        }
+
         var duration = TimeSpan.FromMilliseconds(180);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 

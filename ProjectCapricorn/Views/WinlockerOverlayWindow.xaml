@@ -44,7 +44,7 @@
 
                     <Border BorderBrush="#40fe092b" BorderThickness="1" Background="#12fe092b" Padding="14,10" Margin="0,0,0,14">
                         <TextBlock x:Name="CapriTauntText"
-                                   Text="Доступ к рабочему столу закрыт! Введи секретный ключ... или взломай мою матрицу узлов ниже, если хватит реакции~ Хи-хи!"
+                                   Text="Доступ к рабочему столу закрыт! Введи секретный ключ… или взломай мою матрицу узлов ниже, если хватит реакции~ Хи-хи!"
                                    Foreground="#f0f1f5" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" />
                     </Border>
 
@@ -58,10 +58,10 @@
                                                Foreground="#0fff55" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0" />
                                     <Button x:Name="ReplaySequenceButton" Content="[ПОВТОР (2)]" Height="24" Padding="8,0"
                                             Background="#1A4280f1" Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1"
-                                            FontSize="10" FontWeight="Bold" Cursor="Hand" Click="ReplaySequenceButton_Click" />
+                                            FontSize="10" FontWeight="Bold" Style="{StaticResource CyberHudButtonStyle}" Click="ReplaySequenceButton_Click" />
                                 </StackPanel>
                             </DockPanel>
-                            <TextBlock x:Name="BreachStatusText" Text="ИНИЦИАЛИЗАЦИЯ СИГНАЛА..."
+                            <TextBlock x:Name="BreachStatusText" Text="ИНИЦИАЛИЗАЦИЯ СИГНАЛА…"
                                        Foreground="#f0f1f5" FontSize="11" FontWeight="Bold"
                                        HorizontalAlignment="Center" Margin="0,0,0,10" />
                             <UniformGrid x:Name="NodeGrid" Rows="3" Columns="3" Width="300" HorizontalAlignment="Center" />
@@ -89,14 +89,15 @@
                         <PasswordBox x:Name="PasswordInputBox" Grid.Column="0" Height="34" Padding="10,6"
                                      Background="#040014" Foreground="#f0f1f5" BorderBrush="#fe092b" BorderThickness="1"
                                      CaretBrush="#fe092b" FontSize="14" FontWeight="Bold" VerticalContentAlignment="Center"
+                                     AutomationProperties.Name="Ключ разблокировки"
                                      KeyDown="PasswordInputBox_KeyDown" />
                         <Button x:Name="UnlockButton" Grid.Column="2" Content="[РАЗБЛОКИРОВАТЬ]" Height="34" Padding="14,0"
                                 Background="#26fe092b" Foreground="#fe092b" BorderBrush="#fe092b" BorderThickness="1"
-                                FontSize="12" FontWeight="Bold" Cursor="Hand" Click="UnlockButton_Click" />
+                                FontSize="12" FontWeight="Bold" Style="{StaticResource CyberHudButtonStyle}" Click="UnlockButton_Click" />
                     </Grid>
 
                     <TextBlock x:Name="ErrorStatusText" Text=" " Foreground="#fe092b" FontSize="11" FontWeight="Bold"
-                               HorizontalAlignment="Center" Margin="0,0,0,10" />
+                               HorizontalAlignment="Center" Margin="0,0,0,10" AutomationProperties.LiveSetting="Polite" />
 
                     <Border BorderBrush="#40fe092b" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                         <DockPanel>

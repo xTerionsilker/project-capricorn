@@ -7,6 +7,7 @@
         AllowsTransparency="True" Background="Transparent"
         Topmost="True" FontFamily="Consolas, 'Cascadia Code', monospace"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
+        PreviewKeyDown="Window_PreviewKeyDown"
         RenderTransformOrigin="0.5, 0.5">
     <Window.RenderTransform>
         <TransformGroup>
@@ -41,7 +42,9 @@
                 </TextBlock>
                 <Button x:Name="CloseBtn" Content="[X]" Width="32" Height="24"
                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b" BorderBrush="#fe092b"
-                        BorderThickness="1" Cursor="Hand" Click="LaterButton_Click"
+                        BorderThickness="1" Click="LaterButton_Click"
+                        Style="{StaticResource CyberHudButtonStyle}"
+                        AutomationProperties.Name="Закрыть окно обновления" ToolTip="Отложить (Esc)"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
                 <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
                         Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
@@ -75,7 +78,7 @@
             </Border>
 
             <StackPanel x:Name="ProgressPanel" Grid.Row="4" Visibility="Collapsed" Margin="0,0,0,10">
-                <TextBlock x:Name="StatusText" Text="Загрузка..." Foreground="#4280f1" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
+                <TextBlock x:Name="StatusText" Text="Загрузка…" Foreground="#4280f1" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" AutomationProperties.LiveSetting="Polite" />
                 <ProgressBar x:Name="DownloadProgressBar" Height="10" Minimum="0" Maximum="100"
                              Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55" BorderBrush="#4280f1" BorderThickness="1" />
             </StackPanel>
@@ -90,13 +93,13 @@
                 </Grid.ColumnDefinitions>
                 <Button x:Name="UpdateBtn" Grid.Column="0" Content="[ОБНОВИТЬ]" Height="32" Background="{DynamicResource HudWindowBackgroundBrush}"
                         Foreground="#0fff55" BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold"
-                        Cursor="Hand" Click="UpdateButton_Click" />
+                        Style="{StaticResource CyberHudButtonStyle}" Click="UpdateButton_Click" />
                 <Button x:Name="LaterBtn" Grid.Column="2" Content="[ПОЗЖЕ]" Height="32" Background="{DynamicResource HudWindowBackgroundBrush}"
                         Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold"
-                        Cursor="Hand" Click="LaterButton_Click" />
+                        Style="{StaticResource CyberHudButtonStyle}" Click="LaterButton_Click" />
                 <Button x:Name="SkipBtn" Grid.Column="4" Content="[ПРОПУСТИТЬ]" Height="32" Background="{DynamicResource HudWindowBackgroundBrush}"
                         Foreground="#fe092b" BorderBrush="#fe092b" BorderThickness="1" FontWeight="Bold"
-                        Cursor="Hand" Click="SkipButton_Click" />
+                        Style="{StaticResource CyberHudButtonStyle}" Click="SkipButton_Click" />
             </Grid>
         </Grid>
     </Grid>

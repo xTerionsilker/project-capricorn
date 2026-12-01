@@ -11,7 +11,8 @@ public static class WindowAnimationHelper
 {
     public static bool IsLowResourceMode { get; set; }
     public static bool IsFullscreenSuppressed { get; set; }
-    private static bool AreEffectsSuppressed => IsLowResourceMode || IsFullscreenSuppressed;
+    private static bool IsReducedMotion => !SystemParameters.ClientAreaAnimation;
+    private static bool AreEffectsSuppressed => IsLowResourceMode || IsFullscreenSuppressed || IsReducedMotion;
 
     private static readonly SolidColorBrush[] GlitchBrushes =
     [
@@ -58,6 +59,17 @@ public static class WindowAnimationHelper
         SoundService? sound = null)
     {
         sound?.Play(SoundEffect.UiOpen);
+        if (IsReducedMotion)
+        {
+            window.BeginAnimation(UIElement.OpacityProperty, null);
+            translate.BeginAnimation(TranslateTransform.XProperty, null);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            window.Opacity = 1.0;
+            translate.X = 0;
+            scale.ScaleY = 1.0;
+            return;
+        }
+
         var opAnim = new DoubleAnimationUsingKeyFrames();
         opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
         opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.9, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(40))));
@@ -92,6 +104,13 @@ public static class WindowAnimationHelper
         Action onComplete)
     {
         sound?.Play(SoundEffect.UiClose);
+        if (IsReducedMotion)
+        {
+            window.Opacity = 0.0;
+            onComplete();
+            return;
+        }
+
         var opAnim = new DoubleAnimationUsingKeyFrames();
         opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.3, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(40))));
         opAnim.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.8, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(80))));

@@ -40,7 +40,9 @@
                 </TextBlock>
                 <Button Content="[X]" Width="32" Height="24"
                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b" BorderBrush="#fe092b"
-                        BorderThickness="1" Cursor="Hand" Click="CloseButton_Click"
+                        BorderThickness="1" Click="CloseButton_Click"
+                        Style="{StaticResource CyberHudButtonStyle}"
+                        AutomationProperties.Name="Закрыть терминал" ToolTip="Закрыть (Esc)"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
                 <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
                         Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
@@ -57,8 +59,24 @@
 
             <Border Grid.Row="3" BorderBrush="#664280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="12,10" Margin="0,0,0,10">
                 <ScrollViewer x:Name="OutputScrollViewer" VerticalScrollBarVisibility="Auto">
-                    <TextBlock x:Name="OutputTextBlock" Foreground="#f0f1f5" FontSize="12"
-                               TextWrapping="Wrap" LineHeight="18" />
+                    <TextBox x:Name="OutputTextBlock" Foreground="#f0f1f5" FontSize="12"
+                             Background="Transparent" BorderThickness="0" Padding="0"
+                             IsReadOnly="True" IsReadOnlyCaretVisible="False" IsTabStop="False"
+                             TextWrapping="Wrap" VerticalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="Вывод терминала"
+                             AutomationProperties.LiveSetting="Polite">
+                        <TextBox.Style>
+                            <Style TargetType="TextBox">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="TextBox">
+                                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False" />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </TextBox.Style>
+                    </TextBox>
                 </ScrollViewer>
             </Border>
 
@@ -74,12 +92,24 @@
                 </Border>
                 <TextBox x:Name="CommandInputBox" Grid.Column="1" Height="32" Padding="10,5"
                          Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#f0f1f5" CaretBrush="#0fff55"
-                         BorderBrush="#4280f1" BorderThickness="1" FontSize="12"
-                         VerticalContentAlignment="Center" KeyDown="CommandInputBox_KeyDown" />
+                         BorderThickness="1" FontSize="12"
+                         AutomationProperties.Name="Поле ввода команды"
+                         VerticalContentAlignment="Center" KeyDown="CommandInputBox_KeyDown">
+                    <TextBox.Style>
+                        <Style TargetType="TextBox">
+                            <Setter Property="BorderBrush" Value="#4280f1" />
+                            <Style.Triggers>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter Property="BorderBrush" Value="#0fff55" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBox.Style>
+                </TextBox>
                 <Button Grid.Column="3" Content="[RUN]" Width="84" Height="32"
                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55" BorderBrush="#0fff55"
                         BorderThickness="1" FontWeight="Bold" FontSize="11.5"
-                        Cursor="Hand" Click="RunButton_Click" />
+                        Style="{StaticResource CyberHudButtonStyle}" Click="RunButton_Click" />
             </Grid>
         </Grid>
     </Grid>

@@ -184,6 +184,20 @@ public partial class MusicIslandWindow : Window
         CompactPanel.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
 
         var activePanel = expanded ? ExpandedPanel : CompactPanel;
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            BeginAnimation(WidthProperty, null);
+            BeginAnimation(HeightProperty, null);
+            BeginAnimation(LeftProperty, null);
+            activePanel.BeginAnimation(OpacityProperty, null);
+            Width = targetWidth;
+            Height = targetHeight;
+            Left = targetLeft;
+            activePanel.Opacity = 1.0;
+            UpdateProgress(_lastPosition, _lastDuration);
+            return;
+        }
+
         var duration = TimeSpan.FromMilliseconds(180);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 

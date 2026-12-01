@@ -781,6 +781,41 @@ public partial class MainWindow : Window, IDisposable
         _coordinator.OpenSettingsWindow();
     }
 
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        ResetIdleTimer();
+        const double step = 24.0;
+        switch (e.Key)
+        {
+            case Key.Left:
+                Left -= step;
+                e.Handled = true;
+                break;
+            case Key.Right:
+                Left += step;
+                e.Handled = true;
+                break;
+            case Key.Up:
+                Top -= step;
+                e.Handled = true;
+                break;
+            case Key.Down:
+                Top += step;
+                e.Handled = true;
+                break;
+            case Key.Enter:
+            case Key.Space:
+            case Key.Apps:
+                _coordinator.OpenSettingsWindow();
+                e.Handled = true;
+                break;
+            case Key.Escape:
+                DepartWithLightning();
+                e.Handled = true;
+                break;
+        }
+    }
+
     private void Window_MouseMove(object sender, MouseEventArgs e)
     {
         ResetIdleTimer();

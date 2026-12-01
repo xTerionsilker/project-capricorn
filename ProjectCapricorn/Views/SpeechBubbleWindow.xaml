@@ -57,11 +57,12 @@
                     </Grid>
                     <Rectangle Height="1" Fill="#fe092b" Margin="0,0,0,7" Opacity="0.7" />
                     <TextBlock x:Name="MessageText"
-                               Text="..."
+                               Text="…"
                                Foreground="#f0f1f5"
                                FontSize="12"
                                TextWrapping="Wrap"
-                               LineHeight="17" />
+                               LineHeight="17"
+                               AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
             </Grid>
         </Grid>

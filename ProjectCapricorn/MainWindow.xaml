@@ -18,7 +18,8 @@
         MouseRightButtonUp="Window_MouseRightButtonUp"
         MouseMove="Window_MouseMove"
         MouseEnter="Window_MouseEnter"
-        LostMouseCapture="Window_LostMouseCapture">
+        LostMouseCapture="Window_LostMouseCapture"
+        PreviewKeyDown="Window_PreviewKeyDown">
     <Grid Margin="40">
         <Grid x:Name="CharacterContainer"
               Width="256" Height="256"
@@ -60,6 +61,7 @@
             <Image x:Name="CharacterImage"
                    Source="Assets/Sprites/Character/1.png"
                    Width="256" Height="256"
+                   AutomationProperties.Name="Персонаж Капри"
                    RenderOptions.BitmapScalingMode="HighQuality"
                    Cursor="SizeAll" />
 

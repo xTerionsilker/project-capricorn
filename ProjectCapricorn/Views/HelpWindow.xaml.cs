@@ -124,7 +124,7 @@ public partial class HelpWindow : Window, IDisposable
 
         VersionsStatusPanel.Visibility = Visibility.Visible;
         RetryVersionsButton.Visibility = Visibility.Collapsed;
-        VersionsStatusText.Text = "Загрузка списка релизов с GitHub...";
+        VersionsStatusText.Text = "Загрузка списка релизов с GitHub…";
 
         try
         {

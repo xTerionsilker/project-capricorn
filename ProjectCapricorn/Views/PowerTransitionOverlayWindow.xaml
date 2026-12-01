@@ -49,7 +49,7 @@
                     </DockPanel>
 
                     <TextBlock x:Name="TitleText"
-                               Text="INITIATING SYSTEM SHUTDOWN..."
+                               Text="INITIATING SYSTEM SHUTDOWN…"
                                Foreground="#f0f1f5"
                                FontFamily="Consolas"
                                FontSize="17"

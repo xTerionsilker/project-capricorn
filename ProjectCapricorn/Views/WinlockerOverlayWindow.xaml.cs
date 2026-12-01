@@ -108,9 +108,9 @@ public partial class WinlockerOverlayWindow : Window
                 BorderThickness = new Thickness(1),
                 FontSize = 13,
                 FontWeight = FontWeights.Bold,
-                Cursor = Cursors.Hand,
-                Focusable = false
+                Cursor = Cursors.Hand
             };
+            System.Windows.Automation.AutomationProperties.SetName(btn, $"Узел матрицы {i + 1}");
             btn.Click += NodeButton_Click;
             _nodeButtons.Add(btn);
             NodeGrid.Children.Add(btn);

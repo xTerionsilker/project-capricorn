@@ -25,7 +25,7 @@
     </Window.RenderTransform>
     <Window.Resources>
         <Style x:Key="IslandControlBtnStyle" TargetType="Button">
-            <Setter Property="Focusable" Value="False" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Width" Value="26" />
             <Setter Property="Height" Value="24" />
             <Setter Property="Background" Value="{DynamicResource IslandBackgroundBrush}" />
@@ -48,6 +48,10 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#0fff55" />
                                 <Setter Property="Foreground" Value="#0fff55" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f0f1f5" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#184280f1" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="BtnBorder" Property="Background" Value="#264280f1" />
@@ -82,6 +86,7 @@
                                        Foreground="#4280f1" FontSize="12" FontWeight="Bold"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                             <Image x:Name="CompactCoverImage" Stretch="UniformToFill"
+                                   AutomationProperties.Name="Обложка трека"
                                    RenderOptions.BitmapScalingMode="HighQuality" />
                         </Grid>
                     </Border>
@@ -91,6 +96,7 @@
                                Margin="8,0,8,0" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock x:Name="CompactTimeText" Text="00:00"
+                                   Typography.NumeralAlignment="Tabular"
                                    Foreground="#4280f1" FontSize="10" FontWeight="Bold"
                                    VerticalAlignment="Center" Margin="0,0,6,0" />
                         <TextBlock x:Name="CompactStatusBadge" Text="[▶]"
@@ -120,6 +126,7 @@
                                    Foreground="#4280f1" FontSize="20" FontWeight="Bold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                         <Image x:Name="CoverImage" Stretch="UniformToFill"
+                               AutomationProperties.Name="Обложка трека"
                                RenderOptions.BitmapScalingMode="HighQuality" />
                     </Grid>
                 </Border>
@@ -140,15 +147,19 @@
                                 Width="0" Background="#0fff55" />
                     </Grid>
                     <TextBlock x:Name="TimeText" Text="00:00 / 00:00"
+                               Typography.NumeralAlignment="Tabular"
                                Foreground="#f0f1f5" FontSize="10" Margin="0,3,0,0" />
                 </StackPanel>
 
                 <StackPanel x:Name="ControlsPanel" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="PrevBtn" Content="⏮" Style="{StaticResource IslandControlBtnStyle}"
+                            AutomationProperties.Name="Предыдущий трек"
                             Click="PrevBtn_Click" Margin="0,0,4,0" ToolTip="Предыдущий трек" />
                     <Button x:Name="PlayPauseBtn" Content="⏸" Style="{StaticResource IslandControlBtnStyle}"
+                            AutomationProperties.Name="Пауза или воспроизведение"
                             Click="PlayPauseBtn_Click" Margin="0,0,4,0" ToolTip="Пауза / Воспроизведение" />
                     <Button x:Name="NextBtn" Content="⏭" Style="{StaticResource IslandControlBtnStyle}"
+                            AutomationProperties.Name="Следующий трек"
                             Click="NextBtn_Click" ToolTip="Следующий трек" />
                 </StackPanel>
             </Grid>

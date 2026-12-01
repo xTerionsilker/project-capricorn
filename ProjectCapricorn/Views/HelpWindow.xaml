@@ -38,6 +38,11 @@
                                 <Setter TargetName="TabBorder" Property="BorderBrush" Value="#f0f1f5" />
                                 <Setter Property="Foreground" Value="#f0f1f5" />
                             </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#0fff55" />
+                                <Setter TargetName="TabBorder" Property="BorderThickness" Value="1.5" />
+                                <Setter TargetName="TabBorder" Property="Background" Value="#220fff55" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -75,7 +80,9 @@
                 </TextBlock>
                 <Button Content="[X]" Width="32" Height="24"
                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b" BorderBrush="#fe092b"
-                        BorderThickness="1" Cursor="Hand" Click="CloseButton_Click"
+                        BorderThickness="1" Click="CloseButton_Click"
+                        Style="{StaticResource CyberHudButtonStyle}"
+                        AutomationProperties.Name="Закрыть справку" ToolTip="Закрыть (Esc)"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
                 <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
                         Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
@@ -101,7 +108,12 @@
                 </TabControl.Template>
                 <TabItem Header="[01] КОМАНДЫ" Style="{StaticResource HelpTabItemStyle}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
-                        <ItemsControl x:Name="CategoriesItemsControl">
+                        <ItemsControl x:Name="CategoriesItemsControl" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border BorderBrush="#664280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Margin="0,0,0,8">
@@ -128,6 +140,11 @@
                                                                         </Trigger>
                                                                         <Trigger Property="IsMouseOver" Value="True">
                                                                             <Setter TargetName="HeaderBorder" Property="Background" Value="#144280f1" />
+                                                                        </Trigger>
+                                                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                                                            <Setter TargetName="HeaderBorder" Property="Background" Value="#1A0fff55" />
+                                                                            <Setter TargetName="HeaderBorder" Property="BorderBrush" Value="#0fff55" />
+                                                                            <Setter TargetName="HeaderBorder" Property="BorderThickness" Value="1" />
                                                                         </Trigger>
                                                                     </ControlTemplate.Triggers>
                                                                 </ControlTemplate>
@@ -209,14 +226,21 @@
                         <DockPanel Grid.Row="0" x:Name="VersionsStatusPanel" Margin="0,0,0,8" Visibility="Collapsed">
                             <Button x:Name="RetryVersionsButton" Content="[ПОВТОРИТЬ]" Height="24" Padding="10,0"
                                     Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55" BorderBrush="#0fff55"
-                                    BorderThickness="1" FontWeight="Bold" FontSize="11" Cursor="Hand"
+                                    BorderThickness="1" FontWeight="Bold" FontSize="11"
+                                    Style="{StaticResource CyberHudButtonStyle}"
                                     DockPanel.Dock="Right" Visibility="Collapsed" Click="RetryVersionsButton_Click" />
                             <TextBlock x:Name="VersionsStatusText" Foreground="#4280f1" FontSize="12"
+                                       AutomationProperties.LiveSetting="Polite"
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                         </DockPanel>
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
-                            <ItemsControl x:Name="ReleasesItemsControl">
+                            <ItemsControl x:Name="ReleasesItemsControl" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border BorderBrush="#664280f1" BorderThickness="1"
@@ -262,7 +286,7 @@
                 <Button Content="[ESC] Закрыть" Height="32" Width="160" DockPanel.Dock="Right"
                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55"
                         BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold"
-                        Cursor="Hand" Click="CloseButton_Click" />
+                        Style="{StaticResource CyberHudButtonStyle}" Click="CloseButton_Click" />
             </DockPanel>
         </Grid>
     </Grid>

@@ -58,7 +58,7 @@
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
                                 <TextBlock Text="{Binding ShortTag}" Foreground="#4280f1" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,3,0" />
-                                <TextBlock Text="{Binding PercentText}" Foreground="{Binding StatusBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding PercentText}" Foreground="{Binding StatusBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -92,26 +92,28 @@
                                VerticalAlignment="Center" />
                 </DockPanel>
 
-                <ItemsControl x:Name="ExpandedDevicesItems" Grid.Row="1">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Grid Margin="0,0,0,5">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="34" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="48" />
-                                    <ColumnDefinition Width="36" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{Binding BracketTag}" Foreground="#4280f1" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="#f0f1f5" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="4,0,6,0" />
-                                <Grid Grid.Column="2" Height="5" Background="#224280f1" VerticalAlignment="Center" ClipToBounds="True">
-                                    <Border HorizontalAlignment="Left" Width="{Binding BarWidth}" Background="{Binding StatusBrush}" />
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,2,0">
+                    <ItemsControl x:Name="ExpandedDevicesItems">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="48" />
+                                        <ColumnDefinition Width="36" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding BracketTag}" Foreground="#4280f1" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="#f0f1f5" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="4,0,6,0" />
+                                    <Grid Grid.Column="2" Height="5" Background="#224280f1" VerticalAlignment="Center" ClipToBounds="True">
+                                        <Border HorizontalAlignment="Left" Width="{Binding BarWidth}" Background="{Binding StatusBrush}" />
+                                    </Grid>
+                                    <TextBlock Grid.Column="3" Text="{Binding PercentText}" Foreground="{Binding StatusBrush}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                                 </Grid>
-                                <TextBlock Grid.Column="3" Text="{Binding PercentText}" Foreground="{Binding StatusBrush}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
 
                 <TextBlock x:Name="ExpandedEmptyText"
                            Grid.Row="1"

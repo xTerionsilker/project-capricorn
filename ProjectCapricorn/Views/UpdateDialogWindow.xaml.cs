@@ -45,6 +45,15 @@ public partial class UpdateDialogWindow : Window, IDisposable
         if (e.ChangedButton == MouseButton.Left) DragMove();
     }
 
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            LaterButton_Click(this, new RoutedEventArgs());
+        }
+    }
+
     private async void UpdateButton_Click(object sender, RoutedEventArgs e)
     {
         if (_isDownloading) return;
@@ -55,7 +64,7 @@ public partial class UpdateDialogWindow : Window, IDisposable
         SkipBtn.IsEnabled = false;
         LaterBtn.Content = "[ОТМЕНА]";
         ProgressPanel.Visibility = Visibility.Visible;
-        StatusText.Text = "Загрузка обновления...";
+        StatusText.Text = "Загрузка обновления…";
         DownloadProgressBar.Value = 0;
 
         _downloadCts = new CancellationTokenSource();
@@ -63,13 +72,13 @@ public partial class UpdateDialogWindow : Window, IDisposable
         {
             double percent = p * 100.0;
             DownloadProgressBar.Value = percent;
-            StatusText.Text = $"Загрузка обновления... {percent:F0}%";
+            StatusText.Text = $"Загрузка обновления… {percent:F0}%";
         });
 
         try
         {
             string zipPath = await _updateService.DownloadUpdateAsync(_updateInfo, progress, _downloadCts.Token);
-            StatusText.Text = "Распаковка и перезапуск...";
+            StatusText.Text = "Распаковка и перезапуск…";
             _updateService.ApplyUpdateAndRestart(zipPath, _beforeShutdown);
         }
         catch (OperationCanceledException)
