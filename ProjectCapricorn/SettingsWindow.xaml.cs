@@ -991,7 +991,17 @@ public partial class SettingsWindow : Window
             PrankMouseInversionCheckBox.IsChecked == true,
             PrankScreenFlipCheckBox.IsChecked == true,
             PrankDisableTaskManagerCheckBox.IsChecked == true,
-            PrankWinlockerCheckBox.IsChecked == true));
+            PrankWinlockerCheckBox.IsChecked == true,
+            PrankKeyboardLockCheckBox.IsChecked == true,
+            PrankCrashSpotifyCheckBox.IsChecked == true,
+            PrankCrashSteamCheckBox.IsChecked == true,
+            PrankDisconnectInternetCheckBox.IsChecked == true,
+            PrankMuteSoundCheckBox.IsChecked == true,
+            PrankCrashDiscordCheckBox.IsChecked == true,
+            PrankCrashBrowserCheckBox.IsChecked == true,
+            PrankFakeSystemErrorsCheckBox.IsChecked == true,
+            PrankMouseLockCheckBox.IsChecked == true,
+            PrankBrowserSearchCheckBox.IsChecked == true));
     }
 
     private void ApplyPrankOptionsToUi(PrankOptions options)
@@ -1001,21 +1011,45 @@ public partial class SettingsWindow : Window
         PrankScreenFlipCheckBox.IsChecked = options.ScreenFlipEnabled;
         PrankDisableTaskManagerCheckBox.IsChecked = options.DisableTaskManagerEnabled;
         PrankWinlockerCheckBox.IsChecked = options.WinlockerEnabled;
+        PrankKeyboardLockCheckBox.IsChecked = options.KeyboardLockEnabled;
+        PrankCrashSpotifyCheckBox.IsChecked = options.CrashSpotifyEnabled;
+        PrankCrashSteamCheckBox.IsChecked = options.CrashSteamEnabled;
+        PrankDisconnectInternetCheckBox.IsChecked = options.DisconnectInternetEnabled;
+        PrankMuteSoundCheckBox.IsChecked = options.MuteSoundEnabled;
+        PrankCrashDiscordCheckBox.IsChecked = options.CrashDiscordEnabled;
+        PrankCrashBrowserCheckBox.IsChecked = options.CrashBrowserEnabled;
+        PrankFakeSystemErrorsCheckBox.IsChecked = options.FakeSystemErrorsEnabled;
+        PrankMouseLockCheckBox.IsChecked = options.MouseLockEnabled;
+        PrankBrowserSearchCheckBox.IsChecked = options.BrowserSearchEnabled;
         UpdatePranksAvailability();
     }
 
     private void UpdatePranksAvailability()
     {
         bool masterEnabled = PranksEnabledCheckBox.IsChecked == true;
-        PrankMouseInversionCheckBox.IsEnabled = masterEnabled;
-        PrankScreenFlipCheckBox.IsEnabled = masterEnabled;
-        PrankDisableTaskManagerCheckBox.IsEnabled = masterEnabled;
-        PrankWinlockerCheckBox.IsEnabled = masterEnabled;
+        (System.Windows.Controls.CheckBox CheckBox, System.Windows.Controls.Button TriggerBtn)[] pairs =
+        [
+            (PrankMouseInversionCheckBox, TriggerMousePrankBtn),
+            (PrankScreenFlipCheckBox, TriggerScreenFlipPrankBtn),
+            (PrankDisableTaskManagerCheckBox, TriggerTaskMgrPrankBtn),
+            (PrankWinlockerCheckBox, TriggerWinlockerPrankBtn),
+            (PrankKeyboardLockCheckBox, TriggerKeyboardLockPrankBtn),
+            (PrankCrashSpotifyCheckBox, TriggerCrashSpotifyPrankBtn),
+            (PrankCrashSteamCheckBox, TriggerCrashSteamPrankBtn),
+            (PrankDisconnectInternetCheckBox, TriggerDisconnectInternetPrankBtn),
+            (PrankMuteSoundCheckBox, TriggerMuteSoundPrankBtn),
+            (PrankCrashDiscordCheckBox, TriggerCrashDiscordPrankBtn),
+            (PrankCrashBrowserCheckBox, TriggerCrashBrowserPrankBtn),
+            (PrankFakeSystemErrorsCheckBox, TriggerFakeSystemErrorsPrankBtn),
+            (PrankMouseLockCheckBox, TriggerMouseLockPrankBtn),
+            (PrankBrowserSearchCheckBox, TriggerBrowserSearchPrankBtn)
+        ];
 
-        TriggerMousePrankBtn.IsEnabled = masterEnabled && PrankMouseInversionCheckBox.IsChecked == true;
-        TriggerScreenFlipPrankBtn.IsEnabled = masterEnabled && PrankScreenFlipCheckBox.IsChecked == true;
-        TriggerTaskMgrPrankBtn.IsEnabled = masterEnabled && PrankDisableTaskManagerCheckBox.IsChecked == true;
-        TriggerWinlockerPrankBtn.IsEnabled = masterEnabled && PrankWinlockerCheckBox.IsChecked == true;
+        foreach (var (checkBox, triggerBtn) in pairs)
+        {
+            checkBox.IsEnabled = masterEnabled;
+            triggerBtn.IsEnabled = masterEnabled && checkBox.IsChecked == true;
+        }
     }
 
     private void ResourceLimitCheckBox_Changed(object sender, RoutedEventArgs e)

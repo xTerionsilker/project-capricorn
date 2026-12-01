@@ -839,6 +839,146 @@
 
                             <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <CheckBox x:Name="PrankKeyboardLockCheckBox" Content="[05] Блокировка клавиатуры"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Временно блокирует ввод с клавиатуры на 7–11 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="TriggerKeyboardLockPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="KeyboardLock" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <CheckBox x:Name="PrankMouseLockCheckBox" Content="[06] Блокировка мыши"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Временно замораживает курсор и кнопки мыши на 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="TriggerMouseLockPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="MouseLock" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <CheckBox x:Name="PrankDisconnectInternetCheckBox" Content="[07] Отключение интернета"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Отключает активные сетевые адаптеры на 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="TriggerDisconnectInternetPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="DisconnectInternet" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <CheckBox x:Name="PrankMuteSoundCheckBox" Content="[08] Выключение звука"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Временно переводит системный звук в Mute на 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="TriggerMuteSoundPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="MuteSound" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <CheckBox x:Name="PrankCrashSpotifyCheckBox" Content="[09] Краш Spotify"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Внезапно завершает запущенный процесс Spotify" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="TriggerCrashSpotifyPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="CrashSpotify" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <CheckBox x:Name="PrankCrashSteamCheckBox" Content="[10] Краш Steam"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Внезапно завершает запущенный клиент Steam" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="TriggerCrashSteamPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="CrashSteam" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <CheckBox x:Name="PrankCrashDiscordCheckBox" Content="[11] Краш Discord"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Внезапно завершает запущенный клиент Discord" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="TriggerCrashDiscordPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="CrashDiscord" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <CheckBox x:Name="PrankCrashBrowserCheckBox" Content="[12] Краш браузера"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Закрывает запущенные браузеры (Chrome, Edge, Firefox, Opera и др.)" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="TriggerCrashBrowserPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="CrashBrowser" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberDangerCardBorderStyle}">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <CheckBox x:Name="PrankFakeSystemErrorsCheckBox" Content="[13] Фейковые системные ошибки"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#fe092b" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Показывает пугающие критические ошибки Windows (полностью безопасны)" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="TriggerFakeSystemErrorsPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="FakeSystemErrors" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Background="#26fe092b" Style="{StaticResource CyberDangerButtonStyle}" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
+                                        <CheckBox x:Name="PrankBrowserSearchCheckBox" Content="[14] Поисковые запросы в браузере"
+                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                        <TextBlock Text="Открывает в браузере случайный поисковый запрос про Капри" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                    </StackPanel>
+                                    <Button x:Name="TriggerBrowserSearchPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="BrowserSearch" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <DockPanel LastChildFill="False">
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="[TASKMGR_RECOVERY] Диспетчер задач" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,4" />
                                         <StackPanel Orientation="Horizontal">

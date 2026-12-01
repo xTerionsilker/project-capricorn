@@ -12,6 +12,15 @@ public class CapriPrankServiceTests
         public bool MouseSwapped { get; set; }
         public bool TaskManagerDisabled { get; set; }
         public uint ScreenOrientation { get; set; }
+        public bool KeyboardLocked { get; set; }
+        public bool MouseLocked { get; set; }
+        public bool AudioMuted { get; set; }
+        public bool InternetDisconnected { get; set; }
+        public bool CrashResult { get; set; } = true;
+        public System.Collections.Generic.List<string> LastCrashedProcesses { get; } = [];
+        public System.Collections.Generic.List<(string Title, string Message)> ShownFakeErrors { get; } = [];
+        public int FakeErrorsClosedCalls { get; private set; }
+        public string? LastOpenedUrl { get; private set; }
         public string? LastMonitorDeviceName { get; private set; }
         public int MouseSetCalls { get; private set; }
         public int ScreenFlipCalls { get; private set; }
@@ -50,6 +59,59 @@ public class CapriPrankServiceTests
         {
             TaskMgrSetCalls++;
             TaskManagerDisabled = disabled;
+            return true;
+        }
+
+        public bool TrySetKeyboardLocked(bool locked)
+        {
+            KeyboardLocked = locked;
+            return true;
+        }
+
+        public bool TrySetMouseLocked(bool locked)
+        {
+            MouseLocked = locked;
+            return true;
+        }
+
+        public bool TryCrashProcesses(System.Collections.Generic.IReadOnlyList<string> processNames)
+        {
+            LastCrashedProcesses.Clear();
+            LastCrashedProcesses.AddRange(processNames);
+            return CrashResult;
+        }
+
+        public bool TryDisconnectInternet(out System.Collections.Generic.IReadOnlyList<string> disabledAdapters)
+        {
+            InternetDisconnected = true;
+            disabledAdapters = ["Ethernet"];
+            return true;
+        }
+
+        public void RestoreInternet(System.Collections.Generic.IReadOnlyList<string> disabledAdapters)
+        {
+            InternetDisconnected = false;
+        }
+
+        public bool IsAudioMuted() => AudioMuted;
+
+        public bool TrySetAudioMuted(bool muted)
+        {
+            AudioMuted = muted;
+            return true;
+        }
+
+        public bool TryShowFakeSystemErrors(System.Collections.Generic.IReadOnlyList<(string Title, string Message)> errors)
+        {
+            ShownFakeErrors.AddRange(errors);
+            return true;
+        }
+
+        public void CloseFakeSystemErrors() => FakeErrorsClosedCalls++;
+
+        public bool TryOpenBrowserUrl(string url)
+        {
+            LastOpenedUrl = url;
             return true;
         }
     }
@@ -246,5 +308,88 @@ public class CapriPrankServiceTests
         }
 
         Assert.Equal(3, titles.Count);
+    }
+
+    [Fact]
+    public void TryStartPrank_KeyboardAndMouseLock_UseExpectedDurationsAndRestore()
+    {
+        var adapter = new FakePrankSystemAdapter();
+        using var service = new CapriPrankService(adapter, new Random(42));
+
+        Assert.True(service.TryStartPrank(CapriPrankType.KeyboardLock, null, out var kbResult));
+        Assert.InRange(kbResult.Duration.TotalSeconds, 7, 11);
+        Assert.True(adapter.KeyboardLocked);
+
+        Assert.True(service.TryStartPrank(CapriPrankType.MouseLock, null, out var mouseResult));
+        Assert.InRange(mouseResult.Duration.TotalSeconds, 3, 17);
+        Assert.True(adapter.MouseLocked);
+
+        service.RestoreAll();
+        Assert.False(adapter.KeyboardLocked);
+        Assert.False(adapter.MouseLocked);
+    }
+
+    [Fact]
+    public void TryStartPrank_DisconnectInternetAndMuteSound_Use3To17sAndRestore()
+    {
+        var adapter = new FakePrankSystemAdapter();
+        using var service = new CapriPrankService(adapter, new Random(42));
+
+        Assert.True(service.TryStartPrank(CapriPrankType.DisconnectInternet, null, out var netResult));
+        Assert.InRange(netResult.Duration.TotalSeconds, 3, 17);
+        Assert.True(adapter.InternetDisconnected);
+
+        Assert.True(service.TryStartPrank(CapriPrankType.MuteSound, null, out var muteResult));
+        Assert.InRange(muteResult.Duration.TotalSeconds, 3, 17);
+        Assert.True(adapter.AudioMuted);
+
+        service.RestoreAll();
+        Assert.False(adapter.InternetDisconnected);
+        Assert.False(adapter.AudioMuted);
+    }
+
+    [Theory]
+    [InlineData(CapriPrankType.CrashSpotify, "Spotify")]
+    [InlineData(CapriPrankType.CrashSteam, "steam")]
+    [InlineData(CapriPrankType.CrashDiscord, "Discord")]
+    [InlineData(CapriPrankType.CrashBrowser, "chrome")]
+    public void TryStartPrank_CrashApp_TargetsExpectedProcessNames(CapriPrankType prankType, string expectedProcess)
+    {
+        var adapter = new FakePrankSystemAdapter { CrashResult = true };
+        using var service = new CapriPrankService(adapter, new Random(42));
+
+        Assert.True(service.TryStartPrank(prankType, null, out var result));
+        Assert.Equal(prankType, result.Type);
+        Assert.Equal(TimeSpan.Zero, result.Duration);
+        Assert.Contains(expectedProcess, adapter.LastCrashedProcesses);
+    }
+
+    [Fact]
+    public void TryStartPrank_FakeSystemErrorsAndBrowserSearch_WorkAndCanBeDisabled()
+    {
+        var adapter = new FakePrankSystemAdapter();
+        using var service = new CapriPrankService(adapter, new Random(42));
+
+        Assert.True(service.TryStartPrank(CapriPrankType.FakeSystemErrors, null, out var errResult));
+        Assert.Equal(TimeSpan.Zero, errResult.Duration);
+        Assert.InRange(adapter.ShownFakeErrors.Count, 3, 4);
+
+        Assert.True(service.TryStartPrank(CapriPrankType.BrowserSearch, null, out var searchResult));
+        Assert.Equal(TimeSpan.Zero, searchResult.Duration);
+        Assert.StartsWith("https://www.google.com/search?q=", adapter.LastOpenedUrl);
+
+        service.RestoreAll();
+        Assert.Equal(1, adapter.FakeErrorsClosedCalls);
+
+        service.SetOptions(new ProjectCapricorn.Models.PrankOptions(
+            Enabled: true,
+            MouseInversionEnabled: true,
+            ScreenFlipEnabled: true,
+            DisableTaskManagerEnabled: true,
+            WinlockerEnabled: true,
+            FakeSystemErrorsEnabled: false,
+            BrowserSearchEnabled: false));
+        Assert.False(service.TryStartPrank(CapriPrankType.FakeSystemErrors, null, out _));
+        Assert.False(service.TryStartPrank(CapriPrankType.BrowserSearch, null, out _));
     }
 }

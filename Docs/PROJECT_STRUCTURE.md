@@ -79,7 +79,8 @@ project-capricorn/
     │   ├── AppCoordinator.cs                 # Оркестрация сервисов, таймеров, STT и дочерних окон
     │   ├── AudioInputDeviceHelper.cs         # Список и выбор микрофонов (NAudio WaveIn)
     │   ├── AutoStartService.cs               # Автозагрузка Windows через Планировщик заданий (Task Scheduler)
-    │   ├── CapriPrankService.cs              # Временные пранки Капри (мышь, реестр Диспетчера задач, переворот экрана)
+    │   ├── CapriPrankService.cs              # Временные пранки Капри (мышь, реестр Диспетчера задач, переворот экрана, блокировка ввода/сети/звука, краши, фейк-ошибки)
+    │   ├── Win32PrankSystemAdapter.Extended.cs # Win32-реализация хуков клавиатуры/мыши, отключения сети, краша процессов и фейковых системных ошибок
     │   ├── DisplayMonitorHelper.cs           # Перечисление мониторов и DPI-границ (Win32)
     │   ├── DragThrowPhysics.cs               # Расчёт инерции броска Drag&Drop и ухода от края экрана
     │   ├── FullscreenAppDetector.cs          # Детекция полноэкранных игр/приложений для авто-паузы эффектов
@@ -180,8 +181,8 @@ project-capricorn/
 - **`Services/AutoStartService.cs`**  
   Служба управления автозапуском приложения через Планировщик заданий Windows (`schtasks.exe` с `HighestAvailable` и `LogonTrigger`).
 
-- **`Services/CapriPrankService.cs`**  
-  Служба временных пранков Капри (вероятность 66% при срабатывании напоминания о себе, а также ручной вызов через вкладку `[07] ПРАНКИ`, с возможностью общего и индивидуального отключения через `PrankOptions`): инверсия кнопок мыши (`SwapMouseButton`, 5–13 сек), переворот экрана на 180° (`EnumDisplaySettingsEx` / `ChangeDisplaySettingsEx`, 5–13 сек), отключение Диспетчера задач через реестр (`DisableTaskMgr`, 1–10 мин) с принудительной разблокировкой и полноэкранный винлокер (`WinlockerOverlayWindow`, со случайным неизвестным паролем и 3-раундовой мини-игрой `WinlockerBreachGame` для разблокировки) с гарантированным восстановлением при выходе (`RestoreAll`).
+- **`Services/CapriPrankService.cs`** (и `Services/Win32PrankSystemAdapter.Extended.cs`)  
+  Служба пранков Капри (вероятность 66% при срабатывании напоминания о себе, а также ручной вызов через вкладку `[07] ПРАНКИ`, с возможностью общего и индивидуального отключения через `PrankOptions`): инверсия кнопок мыши (`SwapMouseButton`, 5–13 сек), переворот экрана на 180° (`EnumDisplaySettingsEx` / `ChangeDisplaySettingsEx`, 5–13 сек), отключение Диспетчера задач через реестр (`DisableTaskMgr`, 1–10 мин) с принудительной разблокировкой, полноэкранный винлокер (`WinlockerOverlayWindow`, со случайным неизвестным паролем и 3-раундовой мини-игрой `WinlockerBreachGame`), блокировка клавиатуры (`WH_KEYBOARD_LL`, 7–11 сек), блокировка мыши (`WH_MOUSE_LL`, 3–17 сек), отключение интернета (`netsh`, 3–17 сек), выключение системного звука (`SystemVolumeService`, 3–17 сек), краш приложений (Spotify, Steam, Discord, браузеры), фейковые критические системные ошибки (`MessageBoxW`) и случайные поисковые запросы про Капри в браузере, с гарантированным восстановлением при выходе (`RestoreAll`).
 
 - **`Views/UpdateDialogWindow.xaml` / `Views/UpdateDialogWindow.xaml.cs`**  
   HUD-окно подтверждения обновления: отображает текущую и новую версию, changelog релиза с рендерингом Markdown (`MarkdownFlowDocumentRenderer` -> `FlowDocumentScrollViewer`), размер архива, прогресс загрузки и кнопки `[ОБНОВИТЬ]`, `[ПОЗЖЕ]`, `[ПРОПУСТИТЬ]`.

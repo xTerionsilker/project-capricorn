@@ -551,6 +551,16 @@ public sealed class AppCoordinator : IDisposable
         _settings.PrankScreenFlipEnabled = options.ScreenFlipEnabled;
         _settings.PrankDisableTaskManagerEnabled = options.DisableTaskManagerEnabled;
         _settings.PrankWinlockerEnabled = options.WinlockerEnabled;
+        _settings.PrankKeyboardLockEnabled = options.KeyboardLockEnabled;
+        _settings.PrankCrashSpotifyEnabled = options.CrashSpotifyEnabled;
+        _settings.PrankCrashSteamEnabled = options.CrashSteamEnabled;
+        _settings.PrankDisconnectInternetEnabled = options.DisconnectInternetEnabled;
+        _settings.PrankMuteSoundEnabled = options.MuteSoundEnabled;
+        _settings.PrankCrashDiscordEnabled = options.CrashDiscordEnabled;
+        _settings.PrankCrashBrowserEnabled = options.CrashBrowserEnabled;
+        _settings.PrankFakeSystemErrorsEnabled = options.FakeSystemErrorsEnabled;
+        _settings.PrankMouseLockEnabled = options.MouseLockEnabled;
+        _settings.PrankBrowserSearchEnabled = options.BrowserSearchEnabled;
         _prankService.SetOptions(options);
         _settingsService.Save(_settings);
     }

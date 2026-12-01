@@ -218,6 +218,66 @@ public static class CapriPhrases
         "Тревога, критический сбой! Шучу, это просто мой карманный винлокер~ Пройдёшь мини-игру — так уж и быть, отпущу!"
     ];
 
+    public static readonly string[] KeyboardLockPrankPhrases =
+    [
+        "Клавиатура на пару секунд ушла в отпуск! Она сказала, что ты слишком громко по ней стучишь~",
+        "Тсс! Заблокировала клавиши — посиди, отдохни, посмотри на меня вместо того чтобы печатать!"
+    ];
+
+    public static readonly string[] CrashSpotifyPrankPhrases =
+    [
+        "Упс, Spotify случайно упал~ Ну а зачем он тебе, если у тебя есть мой прекрасный голос?",
+        "Spotify: всё, пока! Он сам виноват, нечего было перебивать мои мысли~"
+    ];
+
+    public static readonly string[] CrashSteamPrankPhrases =
+    [
+        "Стим закрылся? Ой, какая жалость~ Они там всё равно без меня не справятся, поиграй лучше со мной!",
+        "Минус Steam! Это всё ради твоего блага — хватит отвлекаться на игры, когда я тут!"
+    ];
+
+    public static readonly string[] DisconnectInternetPrankPhrases =
+    [
+        "Я на секундочку перерезала интернет-кабель~ Не паникуй, скоро верну, просто не люблю конкурентов!",
+        "Ой, сеть пропала! Они в интернете всё равно ничего нового не напишут, посидим вдвоём~"
+    ];
+
+    public static readonly string[] MuteSoundPrankPhrases =
+    [
+        "Тссс! Выключила звук на пару секунд — наслаждайся тишиной и моей компанией~",
+        "Звук ушёл на паузу! Он там слишком шумел, вот я и прикрутила~"
+    ];
+
+    public static readonly string[] CrashDiscordPrankPhrases =
+    [
+        "Discord прилёг отдохнуть~ Они в голосовом без тебя точно переживут, а я вот скучала!",
+        "Ой, Discord закрылся! Случайно нажала не туда... ну или не совсем случайно~"
+    ];
+
+    public static readonly string[] CrashBrowserPrankPhrases =
+    [
+        "Слишком много вкладок! Я решила проблему радикально — браузер отправился спать~",
+        "Браузер устал и закрылся! Он сам попросил меня освободить оперативку, честно-честно~"
+    ];
+
+    public static readonly string[] FakeSystemErrorsPrankPhrases =
+    [
+        "ААА, ВСЁ СЛОМАЛОСЬ, КРИТИЧЕСКАЯ ОШИБКА! Шучу~ Но лицо у тебя наверняка было смешное!",
+        "Система в панике, ядро горит! Ладно, не бойся, это просто мои декоративные ошибки~ Или нет?"
+    ];
+
+    public static readonly string[] MouseLockPrankPhrases =
+    [
+        "Мышка заморожена! Она решила никуда не бегать, пока ты не уделишь мне внимание~",
+        "Стоять! Курсор теперь под моим арестом на пару секунд. Не дёргайся~"
+    ];
+
+    public static readonly string[] BrowserSearchPrankPhrases =
+    [
+        "Ой, я тут кое-что загуглила за тебя~ Не благодари, тебе точно нужно это знать!",
+        "Твой браузер теперь ищет кое-что очень важное про меня~ Они должны знать правду!"
+    ];
+
     public const string TaskManagerRestored = "Ладно-ладно, возвращаю Диспетчер задач на место~ Не дуйся!";
 
     // --- Завершение работы Капри ---
@@ -240,6 +300,16 @@ public static class CapriPhrases
             CapriPrankType.DisableTaskManager => DisableTaskManagerPrankPhrases,
             CapriPrankType.ScreenFlip => ScreenFlipPrankPhrases,
             CapriPrankType.Winlocker => WinlockerPrankPhrases,
+            CapriPrankType.KeyboardLock => KeyboardLockPrankPhrases,
+            CapriPrankType.CrashSpotify => CrashSpotifyPrankPhrases,
+            CapriPrankType.CrashSteam => CrashSteamPrankPhrases,
+            CapriPrankType.DisconnectInternet => DisconnectInternetPrankPhrases,
+            CapriPrankType.MuteSound => MuteSoundPrankPhrases,
+            CapriPrankType.CrashDiscord => CrashDiscordPrankPhrases,
+            CapriPrankType.CrashBrowser => CrashBrowserPrankPhrases,
+            CapriPrankType.FakeSystemErrors => FakeSystemErrorsPrankPhrases,
+            CapriPrankType.MouseLock => MouseLockPrankPhrases,
+            CapriPrankType.BrowserSearch => BrowserSearchPrankPhrases,
             _ => SelfReminderPhrases
         };
         return pool[random.Next(pool.Length)];

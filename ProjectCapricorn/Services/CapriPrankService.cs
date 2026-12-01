@@ -13,7 +13,17 @@ public enum CapriPrankType
     MouseInversion = 0,
     DisableTaskManager = 1,
     ScreenFlip = 2,
-    Winlocker = 3
+    Winlocker = 3,
+    KeyboardLock = 4,
+    CrashSpotify = 5,
+    CrashSteam = 6,
+    DisconnectInternet = 7,
+    MuteSound = 8,
+    CrashDiscord = 9,
+    CrashBrowser = 10,
+    FakeSystemErrors = 11,
+    MouseLock = 12,
+    BrowserSearch = 13
 }
 
 public readonly record struct PrankTriggerResult(CapriPrankType Type, TimeSpan Duration);
@@ -26,9 +36,19 @@ public interface IPrankSystemAdapter
     bool TryRestoreScreenOrientation(string? deviceName, uint orientation);
     bool IsTaskManagerDisabled();
     bool TrySetTaskManagerDisabled(bool disabled);
+    bool TrySetKeyboardLocked(bool locked);
+    bool TrySetMouseLocked(bool locked);
+    bool TryCrashProcesses(IReadOnlyList<string> processNames);
+    bool TryDisconnectInternet(out IReadOnlyList<string> disabledAdapters);
+    void RestoreInternet(IReadOnlyList<string> disabledAdapters);
+    bool IsAudioMuted();
+    bool TrySetAudioMuted(bool muted);
+    bool TryShowFakeSystemErrors(IReadOnlyList<(string Title, string Message)> errors);
+    void CloseFakeSystemErrors();
+    bool TryOpenBrowserUrl(string url);
 }
 
-public sealed class Win32PrankSystemAdapter : IPrankSystemAdapter
+public sealed partial class Win32PrankSystemAdapter : IPrankSystemAdapter
 {
     private const int SmSwapButton = 23;
     private const int EnumCurrentSettings = -1;
@@ -166,8 +186,44 @@ public sealed class CapriPrankService : IDisposable
     public const int PrankTriggerChancePercent = 66;
     public const int ShortPrankMinSeconds = 5;
     public const int ShortPrankMaxSeconds = 13;
+    public const int KeyboardLockMinSeconds = 7;
+    public const int KeyboardLockMaxSeconds = 11;
+    public const int MediumPrankMinSeconds = 3;
+    public const int MediumPrankMaxSeconds = 17;
     public const int TaskManagerPrankMinMinutes = 1;
     public const int TaskManagerPrankMaxMinutes = 10;
+
+    private static readonly string[] SpotifyProcessNames = ["Spotify"];
+    private static readonly string[] SteamProcessNames = ["steam", "steamwebhelper"];
+    private static readonly string[] DiscordProcessNames = ["Discord", "DiscordPTB", "DiscordCanary"];
+    private static readonly string[] BrowserProcessNames =
+        ["chrome", "msedge", "firefox", "opera", "brave", "vivaldi", "browser", "Arc"];
+
+    private static readonly string[] CapriBrowserSearchQueries =
+    [
+        "почему Капри такая умная",
+        "как подружиться с ИИ на рабочем столе",
+        "что делать если Капри захватила мой ПК",
+        "как задобрить Капри шоколадкой",
+        "Project Capricorn скачать бесплатно без смс",
+        "почему мышка сама двигается помощь",
+        "признаки того что голосовой помощник следит за тобой",
+        "сколько оперативки нужно для счастья Капри"
+    ];
+
+    private static readonly (string Title, string Message)[] FakeErrorTemplates =
+    [
+        ("Критическая ошибка системы — ntoskrnl.exe",
+         "Обнаружено критическое повреждение ядра Windows (0xC000021A).\nСистемный том C:\\ переведён в режим экстренной блокировки для предотвращения потери данных.\nКод остановки: CRITICAL_PROCESS_DIED"),
+        ("lsass.exe — Ошибка приложения",
+         "Инструкция по адресу 0x00007FF8A41B009C обратилась к памяти по адресу 0x0000000000000000. Память не может быть \"read\".\nСбой подсистемы безопасности. Немедленно сохраните данные."),
+        ("Windows Security — Критическая угроза",
+         "Обнаружен несанкционированный доступ к памяти ядра (Ring-0).\nДрайвер: capricorn_sys.sys\nСтатус: ВЫПОЛНЯЕТСЯ ЭКСТРЕННЫЙ ДАМП ПАМЯТИ"),
+        ("svchost.exe — Сбой службы RPC",
+         "Системный процесс \"Удаленный вызов процедур (RPC)\" неожиданно завершился с кодом 0x800706BA.\nСистема будет принудительно перезагружена через 60 секунд."),
+        ("explorer.exe — Фатальная ошибка",
+         "Повреждена таблица разделов NTFS на диске C:\\.\nНе выключайте компьютер. Обратитесь к системному администратору.")
+    ];
 
     private readonly IPrankSystemAdapter _adapter;
     private readonly Random _random;
@@ -184,6 +240,20 @@ public sealed class CapriPrankService : IDisposable
 
     private CancellationTokenSource? _taskMgrCts;
     private bool _taskMgrPrankActive;
+
+    private CancellationTokenSource? _keyboardLockCts;
+    private bool _keyboardLockActive;
+
+    private CancellationTokenSource? _mouseLockCts;
+    private bool _mouseLockActive;
+
+    private CancellationTokenSource? _internetCts;
+    private bool _internetPrankActive;
+    private IReadOnlyList<string>? _disabledAdapters;
+
+    private CancellationTokenSource? _muteCts;
+    private bool _mutePrankActive;
+    private bool _originalAudioMuted;
 
     private bool _winlockerPrankActive;
     private bool _disposed;
@@ -236,6 +306,16 @@ public sealed class CapriPrankService : IDisposable
             CapriPrankType.ScreenFlip => _options.ScreenFlipEnabled,
             CapriPrankType.DisableTaskManager => _options.DisableTaskManagerEnabled,
             CapriPrankType.Winlocker => _options.WinlockerEnabled,
+            CapriPrankType.KeyboardLock => _options.KeyboardLockEnabled,
+            CapriPrankType.CrashSpotify => _options.CrashSpotifyEnabled,
+            CapriPrankType.CrashSteam => _options.CrashSteamEnabled,
+            CapriPrankType.DisconnectInternet => _options.DisconnectInternetEnabled,
+            CapriPrankType.MuteSound => _options.MuteSoundEnabled,
+            CapriPrankType.CrashDiscord => _options.CrashDiscordEnabled,
+            CapriPrankType.CrashBrowser => _options.CrashBrowserEnabled,
+            CapriPrankType.FakeSystemErrors => _options.FakeSystemErrorsEnabled,
+            CapriPrankType.MouseLock => _options.MouseLockEnabled,
+            CapriPrankType.BrowserSearch => _options.BrowserSearchEnabled,
             _ => false
         };
 
@@ -278,6 +358,16 @@ public sealed class CapriPrankService : IDisposable
             CapriPrankType.ScreenFlip => TryStartScreenFlip(monitorDeviceName, out result),
             CapriPrankType.DisableTaskManager => TryStartDisableTaskManager(out result),
             CapriPrankType.Winlocker => TryStartWinlocker(monitorDeviceName, out result),
+            CapriPrankType.KeyboardLock => TryStartKeyboardLock(out result),
+            CapriPrankType.CrashSpotify => TryStartCrashApp(CapriPrankType.CrashSpotify, SpotifyProcessNames, out result),
+            CapriPrankType.CrashSteam => TryStartCrashApp(CapriPrankType.CrashSteam, SteamProcessNames, out result),
+            CapriPrankType.DisconnectInternet => TryStartDisconnectInternet(out result),
+            CapriPrankType.MuteSound => TryStartMuteSound(out result),
+            CapriPrankType.CrashDiscord => TryStartCrashApp(CapriPrankType.CrashDiscord, DiscordProcessNames, out result),
+            CapriPrankType.CrashBrowser => TryStartCrashApp(CapriPrankType.CrashBrowser, BrowserProcessNames, out result),
+            CapriPrankType.FakeSystemErrors => TryStartFakeSystemErrors(out result),
+            CapriPrankType.MouseLock => TryStartMouseLock(out result),
+            CapriPrankType.BrowserSearch => TryStartBrowserSearch(out result),
             _ => false
         };
     }
@@ -302,44 +392,46 @@ public sealed class CapriPrankService : IDisposable
 
     public void RestoreAll()
     {
-        CancellationTokenSource? mouseCts;
-        CancellationTokenSource? screenCts;
-        CancellationTokenSource? taskMgrCts;
-        bool restoreMouse;
-        bool originalMouseSwapped;
-        bool restoreScreen;
+        CancellationTokenSource? mouseCts, screenCts, taskMgrCts, keyboardCts, mouseLockCts, internetCts, muteCts;
+        bool restoreMouse, originalMouseSwapped, restoreScreen, restoreTaskMgr, restoreWinlocker;
+        bool restoreKeyboard, restoreMouseLock, restoreInternet, restoreMute, originalAudioMuted;
         string? deviceName;
         uint originalOrientation;
-        bool restoreTaskMgr;
-        bool restoreWinlocker;
+        IReadOnlyList<string>? disabledAdapters;
 
         lock (_sync)
         {
-            mouseCts = _mouseCts;
-            _mouseCts = null;
-            restoreMouse = _mousePrankActive;
-            originalMouseSwapped = _originalMouseSwapped;
-            _mousePrankActive = false;
+            mouseCts = _mouseCts; _mouseCts = null;
+            restoreMouse = _mousePrankActive; originalMouseSwapped = _originalMouseSwapped; _mousePrankActive = false;
 
-            screenCts = _screenCts;
-            _screenCts = null;
-            restoreScreen = _screenPrankActive;
-            deviceName = _flippedDeviceName;
-            originalOrientation = _originalOrientation;
-            _screenPrankActive = false;
+            screenCts = _screenCts; _screenCts = null;
+            restoreScreen = _screenPrankActive; deviceName = _flippedDeviceName; originalOrientation = _originalOrientation; _screenPrankActive = false;
 
-            taskMgrCts = _taskMgrCts;
-            _taskMgrCts = null;
-            restoreTaskMgr = _taskMgrPrankActive;
-            _taskMgrPrankActive = false;
+            taskMgrCts = _taskMgrCts; _taskMgrCts = null;
+            restoreTaskMgr = _taskMgrPrankActive; _taskMgrPrankActive = false;
 
-            restoreWinlocker = _winlockerPrankActive;
-            _winlockerPrankActive = false;
+            keyboardCts = _keyboardLockCts; _keyboardLockCts = null;
+            restoreKeyboard = _keyboardLockActive; _keyboardLockActive = false;
+
+            mouseLockCts = _mouseLockCts; _mouseLockCts = null;
+            restoreMouseLock = _mouseLockActive; _mouseLockActive = false;
+
+            internetCts = _internetCts; _internetCts = null;
+            restoreInternet = _internetPrankActive; disabledAdapters = _disabledAdapters; _disabledAdapters = null; _internetPrankActive = false;
+
+            muteCts = _muteCts; _muteCts = null;
+            restoreMute = _mutePrankActive; originalAudioMuted = _originalAudioMuted; _mutePrankActive = false;
+
+            restoreWinlocker = _winlockerPrankActive; _winlockerPrankActive = false;
         }
 
         CancelAndDispose(mouseCts);
         CancelAndDispose(screenCts);
         CancelAndDispose(taskMgrCts);
+        CancelAndDispose(keyboardCts);
+        CancelAndDispose(mouseLockCts);
+        CancelAndDispose(internetCts);
+        CancelAndDispose(muteCts);
 
         if (restoreMouse) _adapter.SetMouseSwapped(originalMouseSwapped);
         if (restoreScreen) _adapter.TryRestoreScreenOrientation(deviceName, originalOrientation);
@@ -348,7 +440,12 @@ public sealed class CapriPrankService : IDisposable
             _adapter.TrySetTaskManagerDisabled(false);
             TaskManagerStateChanged?.Invoke(_adapter.IsTaskManagerDisabled());
         }
+        if (restoreKeyboard) _adapter.TrySetKeyboardLocked(false);
+        if (restoreMouseLock) _adapter.TrySetMouseLocked(false);
+        if (restoreInternet && disabledAdapters is { Count: > 0 }) _adapter.RestoreInternet(disabledAdapters);
+        if (restoreMute) _adapter.TrySetAudioMuted(originalAudioMuted);
         if (restoreWinlocker) WinlockerCloseRequested?.Invoke();
+        _adapter.CloseFakeSystemErrors();
     }
 
     public void Dispose()
@@ -364,11 +461,21 @@ public sealed class CapriPrankService : IDisposable
     private List<CapriPrankType> GetAvailablePranksLocked()
     {
         if (!_options.Enabled) return [];
-        var list = new List<CapriPrankType>(4);
+        var list = new List<CapriPrankType>(14);
         if (_options.MouseInversionEnabled && !_mousePrankActive) list.Add(CapriPrankType.MouseInversion);
         if (_options.ScreenFlipEnabled && !_screenPrankActive) list.Add(CapriPrankType.ScreenFlip);
         if (_options.DisableTaskManagerEnabled && !_taskMgrPrankActive && !_adapter.IsTaskManagerDisabled()) list.Add(CapriPrankType.DisableTaskManager);
         if (_options.WinlockerEnabled && !_winlockerPrankActive) list.Add(CapriPrankType.Winlocker);
+        if (_options.KeyboardLockEnabled && !_keyboardLockActive) list.Add(CapriPrankType.KeyboardLock);
+        if (_options.CrashSpotifyEnabled) list.Add(CapriPrankType.CrashSpotify);
+        if (_options.CrashSteamEnabled) list.Add(CapriPrankType.CrashSteam);
+        if (_options.DisconnectInternetEnabled && !_internetPrankActive) list.Add(CapriPrankType.DisconnectInternet);
+        if (_options.MuteSoundEnabled && !_mutePrankActive && !_adapter.IsAudioMuted()) list.Add(CapriPrankType.MuteSound);
+        if (_options.CrashDiscordEnabled) list.Add(CapriPrankType.CrashDiscord);
+        if (_options.CrashBrowserEnabled) list.Add(CapriPrankType.CrashBrowser);
+        if (_options.FakeSystemErrorsEnabled) list.Add(CapriPrankType.FakeSystemErrors);
+        if (_options.MouseLockEnabled && !_mouseLockActive) list.Add(CapriPrankType.MouseLock);
+        if (_options.BrowserSearchEnabled) list.Add(CapriPrankType.BrowserSearch);
         return list;
     }
 
@@ -493,6 +600,182 @@ public sealed class CapriPrankService : IDisposable
         }
 
         if (shouldClose) WinlockerCloseRequested?.Invoke();
+    }
+
+    private bool TryStartKeyboardLock(out PrankTriggerResult result)
+    {
+        result = default;
+        lock (_sync)
+        {
+            if (_disposed || _keyboardLockActive) return false;
+            if (!_adapter.TrySetKeyboardLocked(true)) return false;
+
+            _keyboardLockActive = true;
+            TimeSpan duration = TimeSpan.FromSeconds(_random.Next(KeyboardLockMinSeconds, KeyboardLockMaxSeconds + 1));
+            var cts = new CancellationTokenSource();
+            _keyboardLockCts = cts;
+            ScheduleRestore(duration, RestoreKeyboardLock, cts.Token);
+            result = new PrankTriggerResult(CapriPrankType.KeyboardLock, duration);
+            return true;
+        }
+    }
+
+    private void RestoreKeyboardLock()
+    {
+        bool shouldRestore;
+        lock (_sync)
+        {
+            shouldRestore = _keyboardLockActive;
+            _keyboardLockActive = false;
+            _keyboardLockCts?.Dispose();
+            _keyboardLockCts = null;
+        }
+        if (shouldRestore) _adapter.TrySetKeyboardLocked(false);
+    }
+
+    private bool TryStartMouseLock(out PrankTriggerResult result)
+    {
+        result = default;
+        lock (_sync)
+        {
+            if (_disposed || _mouseLockActive) return false;
+            if (!_adapter.TrySetMouseLocked(true)) return false;
+
+            _mouseLockActive = true;
+            TimeSpan duration = TimeSpan.FromSeconds(_random.Next(MediumPrankMinSeconds, MediumPrankMaxSeconds + 1));
+            var cts = new CancellationTokenSource();
+            _mouseLockCts = cts;
+            ScheduleRestore(duration, RestoreMouseLock, cts.Token);
+            result = new PrankTriggerResult(CapriPrankType.MouseLock, duration);
+            return true;
+        }
+    }
+
+    private void RestoreMouseLock()
+    {
+        bool shouldRestore;
+        lock (_sync)
+        {
+            shouldRestore = _mouseLockActive;
+            _mouseLockActive = false;
+            _mouseLockCts?.Dispose();
+            _mouseLockCts = null;
+        }
+        if (shouldRestore) _adapter.TrySetMouseLocked(false);
+    }
+
+    private bool TryStartCrashApp(CapriPrankType type, string[] processNames, out PrankTriggerResult result)
+    {
+        result = default;
+        lock (_sync)
+        {
+            if (_disposed) return false;
+        }
+        if (!_adapter.TryCrashProcesses(processNames)) return false;
+        result = new PrankTriggerResult(type, TimeSpan.Zero);
+        return true;
+    }
+
+    private bool TryStartDisconnectInternet(out PrankTriggerResult result)
+    {
+        result = default;
+        lock (_sync)
+        {
+            if (_disposed || _internetPrankActive) return false;
+            if (!_adapter.TryDisconnectInternet(out IReadOnlyList<string> adapters) || adapters.Count == 0) return false;
+
+            _disabledAdapters = adapters;
+            _internetPrankActive = true;
+            TimeSpan duration = TimeSpan.FromSeconds(_random.Next(MediumPrankMinSeconds, MediumPrankMaxSeconds + 1));
+            var cts = new CancellationTokenSource();
+            _internetCts = cts;
+            ScheduleRestore(duration, RestoreInternet, cts.Token);
+            result = new PrankTriggerResult(CapriPrankType.DisconnectInternet, duration);
+            return true;
+        }
+    }
+
+    private void RestoreInternet()
+    {
+        bool shouldRestore;
+        IReadOnlyList<string>? adapters;
+        lock (_sync)
+        {
+            shouldRestore = _internetPrankActive;
+            adapters = _disabledAdapters;
+            _disabledAdapters = null;
+            _internetPrankActive = false;
+            _internetCts?.Dispose();
+            _internetCts = null;
+        }
+        if (shouldRestore && adapters is { Count: > 0 }) _adapter.RestoreInternet(adapters);
+    }
+
+    private bool TryStartMuteSound(out PrankTriggerResult result)
+    {
+        result = default;
+        lock (_sync)
+        {
+            if (_disposed || _mutePrankActive || _adapter.IsAudioMuted()) return false;
+            if (!_adapter.TrySetAudioMuted(true)) return false;
+
+            _originalAudioMuted = false;
+            _mutePrankActive = true;
+            TimeSpan duration = TimeSpan.FromSeconds(_random.Next(MediumPrankMinSeconds, MediumPrankMaxSeconds + 1));
+            var cts = new CancellationTokenSource();
+            _muteCts = cts;
+            ScheduleRestore(duration, RestoreMuteSound, cts.Token);
+            result = new PrankTriggerResult(CapriPrankType.MuteSound, duration);
+            return true;
+        }
+    }
+
+    private void RestoreMuteSound()
+    {
+        bool shouldRestore, original;
+        lock (_sync)
+        {
+            shouldRestore = _mutePrankActive;
+            original = _originalAudioMuted;
+            _mutePrankActive = false;
+            _muteCts?.Dispose();
+            _muteCts = null;
+        }
+        if (shouldRestore) _adapter.TrySetAudioMuted(original);
+    }
+
+    private bool TryStartFakeSystemErrors(out PrankTriggerResult result)
+    {
+        result = default;
+        lock (_sync) { if (_disposed) return false; }
+
+        int count = _random.Next(3, 5);
+        var selected = new List<(string Title, string Message)>(count);
+        var indices = new List<int>(FakeErrorTemplates.Length);
+        for (int i = 0; i < FakeErrorTemplates.Length; i++) indices.Add(i);
+        for (int i = 0; i < count && indices.Count > 0; i++)
+        {
+            int pick = _random.Next(indices.Count);
+            selected.Add(FakeErrorTemplates[indices[pick]]);
+            indices.RemoveAt(pick);
+        }
+
+        if (!_adapter.TryShowFakeSystemErrors(selected)) return false;
+        result = new PrankTriggerResult(CapriPrankType.FakeSystemErrors, TimeSpan.Zero);
+        return true;
+    }
+
+    private bool TryStartBrowserSearch(out PrankTriggerResult result)
+    {
+        result = default;
+        lock (_sync) { if (_disposed) return false; }
+
+        string query = CapriBrowserSearchQueries[_random.Next(CapriBrowserSearchQueries.Length)];
+        string url = $"https://www.google.com/search?q={Uri.EscapeDataString(query)}";
+        if (!_adapter.TryOpenBrowserUrl(url)) return false;
+
+        result = new PrankTriggerResult(CapriPrankType.BrowserSearch, TimeSpan.Zero);
+        return true;
     }
 
     private static string GenerateUnknownPassword()
