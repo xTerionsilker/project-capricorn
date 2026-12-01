@@ -5,7 +5,7 @@
   <p>Интерактивный десктопный ассистент и цифровой компаньон («Капри») для Windows 11 в эстетике тёмного корпоративно-терминального ретро-футуризма (Hi-Tech / Low-Life).</p>
 
   <p>
-    <img src="https://img.shields.io/badge/Version-1.1.0--release-0fff55?style=flat-square&labelColor=040014" alt="Version 1.1.0-release" />
+    <img src="https://img.shields.io/badge/Version-1.2.0--release-0fff55?style=flat-square&labelColor=040014" alt="Version 1.2.0-release" />
     <img src="https://img.shields.io/badge/OS-Windows%2011%20x64-040014?style=flat-square&labelColor=fe092b&color=040014" alt="Windows 11 x64" />
     <img src="https://img.shields.io/badge/.NET-11.0--windows-4280f1?style=flat-square" alt=".NET 11" />
     <img src="https://img.shields.io/badge/UI-WPF-4280f1?style=flat-square" alt="WPF" />
