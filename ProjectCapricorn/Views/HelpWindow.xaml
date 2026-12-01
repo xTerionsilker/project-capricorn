@@ -139,7 +139,8 @@
                                                                                FontSize="10" FontWeight="Bold" />
                                                                 </Border>
                                                                 <TextBlock Text="{Binding Title}" Foreground="#0fff55"
-                                                                           FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
+                                                                           FontSize="13" FontWeight="Bold" VerticalAlignment="Center"
+                                                                           TextTrimming="CharacterEllipsis" />
                                                             </DockPanel>
                                                         </ToggleButton>
 
@@ -166,7 +167,8 @@
                                                                                    FontSize="10.5" FontWeight="Bold" />
                                                                     </Border>
                                                                     <TextBlock Text="{Binding Name}" Foreground="#f0f1f5"
-                                                                               FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center" />
+                                                                               FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"
+                                                                               TextTrimming="CharacterEllipsis" />
                                                                 </DockPanel>
                                                                 <TextBlock Text="{Binding Description}" Foreground="#B8f0f1f5"
                                                                            FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6" />

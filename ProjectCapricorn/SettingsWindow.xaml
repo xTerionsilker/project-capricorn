@@ -16,13 +16,23 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent">
-                            <Border x:Name="Box" Width="15" Height="15" Background="{DynamicResource HudWindowBackgroundBrush}"
+                        <Grid Background="Transparent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="Box" Grid.Column="0" Width="15" Height="15" Background="{DynamicResource HudWindowBackgroundBrush}"
                                     BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center">
                                 <Rectangle x:Name="CheckMark" Width="7" Height="7" Fill="#0fff55" Visibility="Collapsed" />
                             </Border>
-                            <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
+                            <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextWrapping" Value="Wrap" />
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
@@ -388,10 +398,15 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,8">
-                                            <TextBlock Text="[SCALE_PROTOCOL] Размер" Style="{StaticResource SectionTitleStyle}" />
-                                            <TextBlock x:Name="ScaleLabel" Text="[100%]" Style="{StaticResource ValueBadgeStyle}" />
-                                        </DockPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="[SCALE_PROTOCOL] Размер" Style="{StaticResource SectionTitleStyle}" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="ScaleLabel" Grid.Column="2" Text="[100%]" Style="{StaticResource ValueBadgeStyle}" VerticalAlignment="Center" />
+                                        </Grid>
                                         <Slider x:Name="ScaleSlider" Minimum="0" Maximum="7" TickFrequency="1"
                                                 IsSnapToTickEnabled="True" TickPlacement="BottomRight"
                                                 ValueChanged="ScaleSlider_ValueChanged" Cursor="Hand" />
@@ -401,10 +416,15 @@
 
                                 <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,8">
-                                            <TextBlock Text="[IDLE_PROTOCOL] Таймер ухода" Style="{StaticResource SectionTitleStyle}" />
-                                            <TextBlock x:Name="TimeoutLabel" Text="[5 сек]" Style="{StaticResource ValueBadgeStyle}" />
-                                        </DockPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="[IDLE_PROTOCOL] Таймер ухода" Style="{StaticResource SectionTitleStyle}" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="TimeoutLabel" Grid.Column="2" Text="[5 сек]" Style="{StaticResource ValueBadgeStyle}" VerticalAlignment="Center" />
+                                        </Grid>
                                         <Slider x:Name="TimeoutSlider" Minimum="0" Maximum="2" TickFrequency="1"
                                                 IsSnapToTickEnabled="True" TickPlacement="BottomRight"
                                                 ValueChanged="TimeoutSlider_ValueChanged" Cursor="Hand" />
@@ -481,10 +501,15 @@
 
                                 <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,8">
-                                            <TextBlock Text="[GLITCH_PROTOCOL] Глитчи экрана" Style="{StaticResource SectionTitleStyle}" />
-                                            <TextBlock x:Name="GlitchLabel" Text="[Выкл]" Style="{StaticResource ValueBadgeStyle}" />
-                                        </DockPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="[GLITCH_PROTOCOL] Глитчи экрана" Style="{StaticResource SectionTitleStyle}" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="GlitchLabel" Grid.Column="2" Text="[Выкл]" Style="{StaticResource ValueBadgeStyle}" VerticalAlignment="Center" />
+                                        </Grid>
                                         <Slider x:Name="GlitchSlider" Minimum="0" Maximum="4" TickFrequency="1"
                                                 IsSnapToTickEnabled="True" TickPlacement="BottomRight"
                                                 ValueChanged="GlitchSlider_ValueChanged" Cursor="Hand" />
@@ -507,12 +532,17 @@
                                                   Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                   Checked="BatteryIslandEnabledCheckBox_Changed" Unchecked="BatteryIslandEnabledCheckBox_Changed"
                                                   Margin="0,0,0,8" />
-                                        <DockPanel LastChildFill="False">
-                                            <TextBlock Text="Порог низкого заряда:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
-                                            <ComboBox x:Name="BatteryThresholdComboBox" Width="76" Height="24" FontWeight="Bold" FontSize="11"
-                                                      Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}" DockPanel.Dock="Right"
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Порог низкого заряда:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                            <ComboBox x:Name="BatteryThresholdComboBox" Grid.Column="2" Width="76" Height="24" FontWeight="Bold" FontSize="11"
+                                                      Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
                                                       SelectionChanged="BatteryThresholdComboBox_SelectionChanged" />
-                                        </DockPanel>
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
 
@@ -588,15 +618,20 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                         <StackPanel>
                             <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="[MUSIC_PROTOCOL] Музыкальный сервис" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,2" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="[MUSIC_PROTOCOL] Музыкальный сервис" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,2" TextWrapping="Wrap" />
                                         <TextBlock Text="Источник для голосового управления и музыкального островка" Style="{StaticResource MutedHintStyle}" />
                                     </StackPanel>
-                                    <ComboBox x:Name="MusicProviderComboBox" Width="210" Height="28" FontWeight="Bold" FontSize="12"
-                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}" DockPanel.Dock="Right"
+                                    <ComboBox x:Name="MusicProviderComboBox" Grid.Column="2" Width="210" Height="28" FontWeight="Bold" FontSize="12"
+                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
                                               VerticalAlignment="Center" SelectionChanged="MusicProviderComboBox_SelectionChanged" />
-                                </DockPanel>
+                                </Grid>
                             </Border>
 
                             <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
@@ -694,16 +729,21 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                                     <StackPanel>
-                                        <DockPanel LastChildFill="False">
-                                            <CheckBox x:Name="AutoUpdateCheckBox" Content="[OTA_PROTOCOL] Автообновление"
-                                                      Style="{StaticResource CyberCheckBoxStyle}"
-                                                      Foreground="#0fff55" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
-                                                      Checked="AutoUpdateCheckBox_Changed" Unchecked="AutoUpdateCheckBox_Changed" />
-                                            <Button x:Name="CheckUpdatesBtn" Content="[ПРОВЕРИТЬ]" DockPanel.Dock="Right"
+                                        <CheckBox x:Name="AutoUpdateCheckBox" Content="[OTA_PROTOCOL] Автообновление"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="AutoUpdateCheckBox_Changed" Unchecked="AutoUpdateCheckBox_Changed" />
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock x:Name="UpdateStatusText" Grid.Column="0" Foreground="#4280f1" FontSize="10.5"
+                                                       VerticalAlignment="Center" TextWrapping="Wrap" Visibility="Collapsed" />
+                                            <Button x:Name="CheckUpdatesBtn" Grid.Column="2" Content="[ПРОВЕРИТЬ]"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="CheckUpdatesButton_Click" />
-                                        </DockPanel>
-                                        <TextBlock x:Name="UpdateStatusText" Foreground="#4280f1" FontSize="10.5"
-                                                   Margin="0,6,0,0" Visibility="Collapsed" />
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
@@ -717,11 +757,11 @@
                                                 <ColumnDefinition Width="6" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <Button x:Name="OpenTerminalBtn" Grid.Column="0" Content="[ТЕРМИНАЛ]"
+                                            <Button x:Name="OpenTerminalBtn" Grid.Column="0" Content="[ТЕРМИНАЛ]" Padding="4,5"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="OpenTerminalButton_Click" />
-                                            <Button x:Name="OpenTrelloBtn" Grid.Column="2" Content="[TRELLO]"
+                                            <Button x:Name="OpenTrelloBtn" Grid.Column="2" Content="[TRELLO]" Padding="4,5"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="OpenTrelloButton_Click" />
-                                            <Button x:Name="OpenWebsiteBtn" Grid.Column="4" Content="[САЙТ]"
+                                            <Button x:Name="OpenWebsiteBtn" Grid.Column="4" Content="[САЙТ]" Padding="4,5"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="OpenWebsiteButton_Click" />
                                         </Grid>
                                     </StackPanel>
@@ -730,11 +770,16 @@
 
                             <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <StackPanel>
-                                    <DockPanel LastChildFill="False" Margin="0,0,0,6">
-                                        <TextBlock Text="[USB_TRIGGER_PROTOCOL] Запуск по USB-флешке" Style="{StaticResource SectionTitleStyle}" />
-                                        <TextBlock x:Name="UsbTriggerStatusText" Text="[НЕ НАСТРОЕНО]" DockPanel.Dock="Right"
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="[USB_TRIGGER_PROTOCOL] Запуск по USB-флешке" Style="{StaticResource SectionTitleStyle}" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="UsbTriggerStatusText" Grid.Column="2" Text="[НЕ НАСТРОЕНО]"
                                                    Foreground="#A6f0f1f5" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
-                                    </DockPanel>
+                                    </Grid>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -759,16 +804,21 @@
 
                             <Border Style="{StaticResource CyberDangerCardBorderStyle}" Margin="0">
                                 <StackPanel>
-                                    <DockPanel LastChildFill="False">
-                                        <StackPanel VerticalAlignment="Center" MaxWidth="440">
-                                            <TextBlock Text="[UNINSTALL_PROTOCOL] Полное удаление" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,2" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="[UNINSTALL_PROTOCOL] Полное удаление" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,2" TextWrapping="Wrap" />
                                             <TextBlock Text="Удаляет модели STT, настройки, задачу планировщика, временные файлы и приложение"
                                                        Style="{StaticResource MutedHintStyle}" />
                                         </StackPanel>
-                                        <Button x:Name="UninstallBtn" Content="[УДАЛИТЬ ВСЁ]" DockPanel.Dock="Right"
+                                        <Button x:Name="UninstallBtn" Grid.Column="2" Content="[УДАЛИТЬ ВСЁ]"
                                                 VerticalAlignment="Center" Style="{StaticResource CyberDangerButtonStyle}"
                                                 Click="UninstallButton_Click" />
-                                    </DockPanel>
+                                    </Grid>
                                     <StackPanel x:Name="UninstallConfirmPanel" Visibility="Collapsed" Margin="0,10,0,0">
                                         <TextBlock Text="ВНИМАНИЕ: действие необратимо. Все данные и файлы Капри будут удалены."
                                                    Foreground="#fe092b" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -832,20 +882,27 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border BorderBrush="#444280f1" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
-                                                        <DockPanel LastChildFill="False">
-                                                            <StackPanel VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding SettingLabel}" Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" />
-                                                                <TextBlock Text="{Binding StatusNote}" Foreground="#fe092b" FontSize="10" Visibility="{Binding StatusVisibility}" />
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="8" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="8" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding SettingLabel}" Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding StatusNote}" Foreground="#fe092b" FontSize="10" TextWrapping="Wrap" Visibility="{Binding StatusVisibility}" />
                                                             </StackPanel>
-                                                            <Button Content="[УДАЛИТЬ]" Tag="{Binding Id}" DockPanel.Dock="Right"
+                                                            <Border Grid.Column="2" BorderBrush="#4280f1" BorderThickness="1" Padding="8,3" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding HotkeyText}" Foreground="#0fff55" FontSize="11" FontWeight="Bold" />
+                                                            </Border>
+                                                            <Button Grid.Column="4" Content="[УДАЛИТЬ]" Tag="{Binding Id}"
                                                                     VerticalAlignment="Center" Padding="8,3"
                                                                     Background="Transparent" Foreground="#fe092b"
                                                                     BorderBrush="#fe092b" BorderThickness="1" FontSize="10" FontWeight="Bold"
                                                                     Cursor="Hand" Click="DeleteBindButton_Click" />
-                                                            <Border DockPanel.Dock="Right" BorderBrush="#4280f1" BorderThickness="1" Padding="8,3" Margin="0,0,8,0" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding HotkeyText}" Foreground="#0fff55" FontSize="11" FontWeight="Bold" />
-                                                            </Border>
-                                                        </DockPanel>
+                                                        </Grid>
                                                     </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -863,7 +920,7 @@
                         <StackPanel>
                             <Grid Margin="0,0,0,10">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.35*" />
+                                    <ColumnDefinition Width="1.15*" />
                                     <ColumnDefinition Width="10" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
@@ -879,19 +936,24 @@
                                 </Border>
                                 <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                                     <StackPanel>
-                                        <DockPanel LastChildFill="False" Margin="0,0,0,8">
-                                            <TextBlock Text="[RECOVERY] Диспетчер задач" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center" />
-                                            <TextBlock x:Name="TaskMgrStatusText" Text="[ДОСТУПЕН]" Foreground="#0fff55" FontSize="10.5" FontWeight="Bold" DockPanel.Dock="Right" VerticalAlignment="Center" />
-                                        </DockPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="[RECOVERY] Диспетчер задач" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="TaskMgrStatusText" Grid.Column="2" Text="[ДОСТУПЕН]" Foreground="#0fff55" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center" />
+                                        </Grid>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="6" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <Button x:Name="EnableTaskMgrBtn" Grid.Column="0" Content="[ВКЛЮЧИТЬ]"
+                                            <Button x:Name="EnableTaskMgrBtn" Grid.Column="0" Content="[ВКЛЮЧИТЬ]" Padding="6,5"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="EnableTaskMgrButton_Click" />
-                                            <Button Grid.Column="2" Content="[СБРОС ВСЕХ]"
+                                            <Button Grid.Column="2" Content="[СБРОС ВСЕХ]" Padding="6,5"
                                                     Style="{StaticResource CyberSuccessButtonStyle}" Click="RestoreAllPranksButton_Click" />
                                         </Grid>
                                     </StackPanel>
