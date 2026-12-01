@@ -49,6 +49,7 @@ project-capricorn/
 │       ├── SettingsTests.cs
 │       ├── SingleInstanceGuardTests.cs
 │       ├── SoundServiceTests.cs
+│       ├── SpeechBubbleServiceTests.cs
 │       ├── SystemVolumeServiceTests.cs
 │       ├── TempCleanupServiceTests.cs
 │       ├── UninstallServiceTests.cs
@@ -90,7 +91,7 @@ project-capricorn/
     │   ├── SettingsService.cs                # Хранение настроек в %AppData%/ProjectCapricorn
     │   ├── SingleInstanceGuard.cs            # Защита от повторного запуска приложения (Mutex + пробуждение)
     │   ├── SoundService.cs                   # Воспроизведение 16-битных звуковых эффектов (NAudio)
-    │   ├── SpeechBubbleService.cs            # Управление HUD-облачком на UI-потоке
+    │   ├── SpeechBubbleService.cs            # Управление HUD-облачком на UI-потоке с приоритетами сообщений
     │   ├── ScreenGlitchService.cs            # Управление полноэкранными глитчами и их интенсивностью
     │   ├── MusicMediaService.cs              # Управление музыкой (Spotify + YouTube Music, SMTC)
     │   ├── DiscordRichPresenceService.cs     # Интеграция с Discord Rich Presence
@@ -113,7 +114,7 @@ project-capricorn/
     │   ├── TrayIconService.cs                # Интеграция с системным треем (Shell_NotifyIcon)
     │   ├── UninstallService.cs               # Полное автоудаление настроек, моделей STT, задачи планировщика и приложения
     │   ├── UpdateService.cs                  # Проверка релизов GitHub, загрузка и перезапуск
-    │   ├── UsbTriggerService.cs              # Независимый скрипт и задача Планировщика для запуска Капри по USB-флешке
+    │   ├── UsbTriggerService.cs              # Независимый скрипт и задача Планировщика для запуска/автозавершения Капри по USB-флешке
     │   ├── MarkdownFlowDocumentRenderer.cs   # Рендеринг Markdown-описаний релизов в WPF FlowDocument
     │   ├── WindowAnimationHelper.cs          # Единые глитч-анимации открытия/закрытия и периодические микро-глитчи окон WPF
     │   └── WindowClickThroughHelper.cs       # Включение click-through (WS_EX_TRANSPARENT), скрытие из Alt+Tab/Win+Tab и hover-трекинг курсора

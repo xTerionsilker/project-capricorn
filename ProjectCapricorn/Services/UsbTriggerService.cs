@@ -40,6 +40,7 @@ public class UsbTriggerService
 {
     public const string DefaultTaskName = "ProjectCapricorn-UsbTrigger";
     public const string DefaultScriptFileName = "usb-launch.ps1";
+    public const string UsbTriggerArg = "--usb-trigger";
     private const string TaskXmlNamespace = "http://schemas.microsoft.com/windows/2004/02/mit/task";
 
     private readonly string _taskName;
@@ -69,6 +70,58 @@ public class UsbTriggerService
     }
 
     public IReadOnlyList<UsbDriveInfo> GetRemovableDrives() => _drivesProvider();
+
+    public bool IsTargetDrivePresent(string? volumeSerial)
+    {
+        if (string.IsNullOrWhiteSpace(volumeSerial)) return false;
+
+        string normalized = volumeSerial.Trim();
+        foreach (UsbDriveInfo drive in _drivesProvider())
+        {
+            if (string.Equals(drive.VolumeSerial, normalized, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static bool TryParseUsbTriggerArgs(string[]? args, out string? volumeSerial)
+    {
+        volumeSerial = null;
+        if (args == null || args.Length == 0) return false;
+
+        for (int i = 0; i < args.Length; i++)
+        {
+            string arg = args[i];
+            if (string.Equals(arg, UsbTriggerArg, StringComparison.OrdinalIgnoreCase))
+            {
+                if (i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                {
+                    string candidate = args[i + 1].Trim();
+                    if (!string.IsNullOrEmpty(candidate))
+                    {
+                        volumeSerial = candidate.ToUpperInvariant();
+                    }
+                }
+                return true;
+            }
+
+            const string prefix = UsbTriggerArg + "=";
+            if (arg.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                string candidate = arg[prefix.Length..].Trim();
+                if (!string.IsNullOrEmpty(candidate))
+                {
+                    volumeSerial = candidate.ToUpperInvariant();
+                }
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public string GetScriptPath() => Path.Combine(_appDataDirProvider(), DefaultScriptFileName);
 
@@ -192,7 +245,7 @@ public class UsbTriggerService
                     $driveId = $newEvent.DriveName.TrimEnd('\')
                     $disk = Get-CimInstance -ClassName Win32_LogicalDisk -Filter "DeviceID='$driveId'" -ErrorAction SilentlyContinue
                     if ($disk -and $disk.VolumeSerialNumber -eq $targetSerial) {
-                        Start-Process -FilePath $exePath -WorkingDirectory $workDir
+                        Start-Process -FilePath $exePath -WorkingDirectory $workDir -ArgumentList '{{UsbTriggerArg}}', $targetSerial
                     }
                 }
             }

@@ -10,12 +10,15 @@ public sealed record DisplayMonitorInfo(
     string DisplayLabel,
     Rect BoundsDip,
     Rect WorkAreaDip,
-    bool IsPrimary);
+    bool IsPrimary,
+    Int32Rect? BoundsPx = null);
 
 public static class DisplayMonitorHelper
 {
     private const uint MonitorInfoFPrimary = 1;
     private const int MdtEffectiveDpi = 0;
+    private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoActivate = 0x0010;
 
     public static IReadOnlyList<DisplayMonitorInfo> GetMonitors()
     {
@@ -51,7 +54,8 @@ public static class DisplayMonitorHelper
             int pxH = info.rcMonitor.Bottom - info.rcMonitor.Top;
             string label = $"Монитор {i + 1}{primaryTag} ({pxW}×{pxH})";
 
-            result.Add(new DisplayMonitorInfo(info.szDevice, label, bounds, work, isPrimary));
+            var boundsPx = new Int32Rect(info.rcMonitor.Left, info.rcMonitor.Top, pxW, pxH);
+            result.Add(new DisplayMonitorInfo(info.szDevice, label, bounds, work, isPrimary, boundsPx));
         }
 
         return result;
@@ -83,6 +87,14 @@ public static class DisplayMonitorHelper
         return list[0];
     }
 
+    public static void SetWindowBoundsPhysical(Window window, Int32Rect boundsPx)
+    {
+        if (boundsPx.Width <= 0 || boundsPx.Height <= 0) return;
+        IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        SetWindowPos(hwnd, IntPtr.Zero, boundsPx.X, boundsPx.Y, boundsPx.Width, boundsPx.Height, SwpNoZOrder | SwpNoActivate);
+    }
+
     private static Rect ToDipRect(RECT r, double scaleX, double scaleY) =>
         new(r.Left * scaleX, r.Top * scaleY, (r.Right - r.Left) * scaleX, (r.Bottom - r.Top) * scaleY);
 
@@ -96,6 +108,10 @@ public static class DisplayMonitorHelper
 
     [DllImport("shcore.dll")]
     private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT { public int Left, Top, Right, Bottom; }

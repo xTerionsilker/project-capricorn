@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -25,6 +26,11 @@ public partial class MainWindow : Window, IDisposable
     private const int ArriveStabilizeMs = 190;
     private const int StartupAnimMs = 340;
     private const int ShutdownAnimMs = 300;
+    private const int WmDeviceChange = 0x0219;
+    private const int DbtDevNodesChanged = 0x0007;
+    private const int DbtDeviceRemoveComplete = 0x8004;
+    private readonly bool _launchedViaUsb;
+    private HwndSource? _hwndSource;
     private readonly AppCoordinator _coordinator;
     private GlitchTrailOverlayWindow? _trailOverlay;
     private readonly DispatcherTimer _idleTimer = new();
@@ -33,6 +39,7 @@ public partial class MainWindow : Window, IDisposable
     private string? _pendingArrivalHeader;
     private string? _pendingArrivalStatus;
     private int _pendingArrivalSeconds = 3;
+    private bool _suppressDefaultArrivalMessage;
     private int _idleSecondsPassed;
     private int _glitchTicks;
     private bool _isDeparted;
@@ -92,11 +99,16 @@ public partial class MainWindow : Window, IDisposable
         foreach (var b in AuraColorBrushes) b.Freeze();
     }
 
-    public MainWindow()
+    public MainWindow() : this(false, null)
+    {
+    }
+
+    public MainWindow(bool launchedViaUsb, string? usbTriggerSerial)
     {
         InitializeComponent();
         InitializeSprites();
-        _coordinator = new AppCoordinator(this);
+        _launchedViaUsb = launchedViaUsb;
+        _coordinator = new AppCoordinator(this, launchedViaUsb, usbTriggerSerial);
 
         ApplyScale(_coordinator.Settings.ScalePercent);
         Opacity = 0;
@@ -106,6 +118,28 @@ public partial class MainWindow : Window, IDisposable
         SizeChanged += (_, _) => UpdateBubblePosition();
         Closing += MainWindow_Closing;
         Closed += MainWindow_Closed;
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        if (!_launchedViaUsb) return;
+
+        _hwndSource = PresentationSource.FromVisual(this) as HwndSource;
+        _hwndSource?.AddHook(WndProc);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmDeviceChange)
+        {
+            int eventCode = wParam.ToInt32();
+            if (eventCode == DbtDeviceRemoveComplete || eventCode == DbtDevNodesChanged)
+            {
+                _ = _coordinator.CheckUsbDrivePresenceAsync();
+            }
+        }
+        return IntPtr.Zero;
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -242,14 +276,15 @@ public partial class MainWindow : Window, IDisposable
         string? arrivalMessage = null,
         string? header = null,
         string? status = null,
-        int displaySeconds = 3)
+        int displaySeconds = 3,
+        bool suppressDefaultArrivalMessage = false)
     {
         if (!_isDeparted && !_isAnimating)
         {
             ResetIdleTimer();
             if (!string.IsNullOrEmpty(arrivalMessage))
             {
-                _coordinator.Bubble.Show(arrivalMessage, header ?? "[CAPRI//ONLINE]", status ?? "READY", displaySeconds);
+                _coordinator.Bubble.Show(arrivalMessage, header ?? "[CAPRI//ONLINE]", status ?? "READY", displaySeconds, SpeechBubblePriority.Normal);
             }
             return;
         }
@@ -259,6 +294,7 @@ public partial class MainWindow : Window, IDisposable
         _pendingArrivalHeader = header;
         _pendingArrivalStatus = status;
         _pendingArrivalSeconds = displaySeconds;
+        _suppressDefaultArrivalMessage = suppressDefaultArrivalMessage;
         ResetIdleTimer();
 
         double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
@@ -360,14 +396,34 @@ public partial class MainWindow : Window, IDisposable
             _isAnimating = false;
             SyncGlitchTimerState();
             UpdateBubblePosition();
-            string message = _pendingArrivalMessage ?? CapriPhrases.ArriveOnline;
-            string header = _pendingArrivalHeader ?? "[CAPRI//ONLINE]";
-            string status = _pendingArrivalStatus ?? "READY";
-            int seconds = _pendingArrivalMessage != null ? _pendingArrivalSeconds : 3;
+            string? customMessage = _pendingArrivalMessage;
+            string? customHeader = _pendingArrivalHeader;
+            string? customStatus = _pendingArrivalStatus;
+            int customSeconds = _pendingArrivalSeconds;
+            bool suppressDefault = _suppressDefaultArrivalMessage;
             _pendingArrivalMessage = null;
             _pendingArrivalHeader = null;
             _pendingArrivalStatus = null;
-            _coordinator.Bubble.Show(message, header, status, seconds);
+            _suppressDefaultArrivalMessage = false;
+
+            if (!string.IsNullOrEmpty(customMessage))
+            {
+                _coordinator.Bubble.Show(
+                    customMessage,
+                    customHeader ?? "[CAPRI//ONLINE]",
+                    customStatus ?? "READY",
+                    customSeconds,
+                    SpeechBubblePriority.Normal);
+            }
+            else if (!suppressDefault)
+            {
+                _coordinator.Bubble.Show(
+                    CapriPhrases.ArriveOnline,
+                    "[CAPRI//ONLINE]",
+                    "READY",
+                    3,
+                    SpeechBubblePriority.Ambient);
+            }
         };
 
         CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, glitchX);

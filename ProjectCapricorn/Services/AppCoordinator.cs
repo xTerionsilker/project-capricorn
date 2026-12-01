@@ -39,16 +39,20 @@ public sealed class AppCoordinator : IDisposable
     private UpdateInfo? _pendingUpdateInfo;
     private MusicIslandWindow? _musicIslandWindow;
     private BatteryIslandWindow? _batteryIslandWindow;
-    private WinlockerOverlayWindow? _activeWinlockerWindow;
+    private readonly List<WinlockerOverlayWindow> _activeWinlockerWindows = [];
     private PowerTransitionOverlayWindow? _activePowerOverlayWindow;
 
     private readonly DispatcherTimer _mediaPollTimer = new();
     private readonly DispatcherTimer _batteryPollTimer = new();
     private readonly DispatcherTimer _selfReminderTimer = new();
     private readonly DispatcherTimer _fullscreenCheckTimer = new();
+    private readonly DispatcherTimer _usbWatchTimer = new();
     private readonly Random _rand = new();
     private DateTimeOffset? _nextSelfReminderUtc;
 
+    private readonly bool _launchedViaUsb;
+    private readonly string? _usbTriggerSerial;
+    private bool _isUsbCheckInFlight;
     private bool _isMediaPollInFlight;
     private bool _isBatteryPollInFlight;
     private bool _isFullscreenAppActive;
@@ -62,11 +66,15 @@ public sealed class AppCoordinator : IDisposable
     public bool HasPendingSelection => _commandDispatcher.HasPendingSelection;
     public void ResetWakeWord() => _wakeWordDetector.Reset();
 
-    public AppCoordinator(MainWindow window)
+    public AppCoordinator(MainWindow window, bool launchedViaUsb = false, string? usbTriggerSerial = null)
     {
         _window = window;
         _dispatcher = window.Dispatcher;
         _settings = _settingsService.Load();
+        _launchedViaUsb = launchedViaUsb;
+        _usbTriggerSerial = !string.IsNullOrWhiteSpace(usbTriggerSerial)
+            ? usbTriggerSerial.Trim().ToUpperInvariant()
+            : _settings.UsbTriggerVolumeSerial?.Trim().ToUpperInvariant();
         _musicService.Provider = _settings.MusicProvider;
         _soundService.IsEnabled = _settings.SoundEnabled;
         _soundService.Volume = _settings.SoundVolume;
@@ -125,7 +133,41 @@ public sealed class AppCoordinator : IDisposable
         _hotkeyService.HotkeyPressed += OnHotkeyPressed;
         _hotkeyService.SyncHotkeys(_settings.Keybinds);
 
+        if (_launchedViaUsb && !string.IsNullOrWhiteSpace(_usbTriggerSerial))
+        {
+            _usbWatchTimer.Interval = TimeSpan.FromSeconds(3);
+            _usbWatchTimer.Tick += (_, _) => _ = CheckUsbDrivePresenceAsync();
+            _usbWatchTimer.Start();
+        }
+
         _ = CheckForUpdatesOnStartupAsync();
+    }
+
+    public async Task CheckUsbDrivePresenceAsync()
+    {
+        if (!_launchedViaUsb || _isShuttingDown || _isUsbCheckInFlight) return;
+        string? targetSerial = _usbTriggerSerial;
+        if (string.IsNullOrWhiteSpace(targetSerial)) return;
+
+        _isUsbCheckInFlight = true;
+        try
+        {
+            bool isPresent = await Task.Run(() => _usbTriggerService.IsTargetDrivePresent(targetSerial));
+            if (!isPresent && !_isShuttingDown && !_dispatcher.HasShutdownStarted && !_dispatcher.HasShutdownFinished)
+            {
+                await _dispatcher.BeginInvoke(() =>
+                {
+                    if (!_isShuttingDown)
+                    {
+                        _window.ShutdownWithAnimation();
+                    }
+                });
+            }
+        }
+        finally
+        {
+            _isUsbCheckInFlight = false;
+        }
     }
 
     private void OnSpeechRecognized(string rawText)
@@ -161,13 +203,13 @@ public sealed class AppCoordinator : IDisposable
             ScheduleNextSelfReminder();
             if (_window.IsDeparted)
             {
-                _window.ArriveWithLightning();
+                _window.ArriveWithLightning(suppressDefaultArrivalMessage: true);
             }
 
             if (isWakeTriggered && string.IsNullOrEmpty(commandText))
             {
                 _soundService.Play(SoundEffect.WakePing);
-                _bubbleService.Show(CapriPhrases.Listening, "[CAPRI//LISTEN]", "ACTIVE", 5);
+                _bubbleService.Show(CapriPhrases.Listening, "[CAPRI//LISTEN]", "ACTIVE", 5, SpeechBubblePriority.Command);
             }
             else if (!string.IsNullOrEmpty(commandText))
             {
@@ -178,7 +220,7 @@ public sealed class AppCoordinator : IDisposable
 
     private void OnSpeechStatusReported(string msg, string status)
     {
-        _bubbleService.Show(msg, "[CAPRI//VOICE]", status, 3);
+        _bubbleService.Show(msg, "[CAPRI//VOICE]", status, 3, SpeechBubblePriority.Ambient);
     }
 
     private void StopSpeechRecognition()
@@ -509,7 +551,7 @@ public sealed class AppCoordinator : IDisposable
             return;
         }
 
-        if (_window.IsAnimating || _commandDispatcher.HasPendingSelection)
+        if (_window.IsAnimating || _commandDispatcher.HasPendingSelection || _bubbleService.HasActivePriorityMessage())
         {
             _nextSelfReminderUtc = DateTimeOffset.UtcNow.AddSeconds(10);
             _selfReminderTimer.Interval = TimeSpan.FromSeconds(10);
@@ -573,30 +615,69 @@ public sealed class AppCoordinator : IDisposable
         {
             if (_isShuttingDown) return;
 
-            _activeWinlockerWindow?.ForceClose();
-            Rect bounds = GetGlitchTargetBounds() ?? new Rect(
-                SystemParameters.VirtualScreenLeft,
-                SystemParameters.VirtualScreenTop,
-                SystemParameters.VirtualScreenWidth,
-                SystemParameters.VirtualScreenHeight);
+            CloseAllWinlockerWindows();
 
-            var window = new WinlockerOverlayWindow(bounds, secretPassword, _soundService);
-            window.Closed += (_, _) =>
+            var monitors = DisplayMonitorHelper.GetMonitors();
+            var selectedMonitor = DisplayMonitorHelper.ResolveMonitor(
+                monitorDeviceName ?? _settings.SelectedMonitorDeviceName,
+                monitors);
+
+            IReadOnlyList<DisplayMonitorInfo> targets = _settings.EffectsOnSelectedMonitorOnly || monitors.Count == 0
+                ? [selectedMonitor]
+                : monitors;
+
+            WinlockerOverlayWindow? primaryWindow = null;
+            for (int i = 0; i < targets.Count; i++)
             {
-                if (ReferenceEquals(_activeWinlockerWindow, window))
+                DisplayMonitorInfo m = targets[i];
+                bool isPrimaryCard = targets.Count == 1
+                    || string.Equals(m.DeviceName, selectedMonitor.DeviceName, StringComparison.OrdinalIgnoreCase);
+
+                var window = new WinlockerOverlayWindow(
+                    m.BoundsDip,
+                    secretPassword,
+                    _soundService,
+                    m.BoundsPx,
+                    isBlackoutOnly: !isPrimaryCard);
+
+                window.Closed += (_, _) =>
                 {
-                    _activeWinlockerWindow = null;
+                    if (_activeWinlockerWindows.Remove(window))
+                    {
+                        CloseAllWinlockerWindows();
+                        _prankService.RestoreWinlocker();
+                    }
+                };
+
+                _activeWinlockerWindows.Add(window);
+                if (isPrimaryCard && primaryWindow == null)
+                {
+                    primaryWindow = window;
                 }
-                _prankService.RestoreWinlocker();
-            };
-            _activeWinlockerWindow = window;
-            window.Show();
+                else
+                {
+                    window.Show();
+                }
+            }
+
+            primaryWindow?.Show();
         });
     }
 
     private void OnWinlockerCloseRequested()
     {
-        _dispatcher.BeginInvoke(() => _activeWinlockerWindow?.ForceClose());
+        _dispatcher.BeginInvoke(CloseAllWinlockerWindows);
+    }
+
+    private void CloseAllWinlockerWindows()
+    {
+        if (_activeWinlockerWindows.Count == 0) return;
+        var copy = _activeWinlockerWindows.ToArray();
+        _activeWinlockerWindows.Clear();
+        foreach (var w in copy)
+        {
+            w.ForceClose();
+        }
     }
 
     private void ExecutePowerWithAnimation(SystemPowerAction action, Action performPowerOperation)
@@ -1010,6 +1091,7 @@ public sealed class AppCoordinator : IDisposable
         _isShuttingDown = true;
         _nextSelfReminderUtc = null;
         _selfReminderTimer.Stop();
+        _usbWatchTimer.Stop();
         _prankService.RestoreAll();
         _activeSettingsWindow?.Close();
         _activeTerminalWindow?.Close();
@@ -1032,6 +1114,7 @@ public sealed class AppCoordinator : IDisposable
         _batteryIslandWindow?.Close();
         _selfReminderTimer.Stop();
         _fullscreenCheckTimer.Stop();
+        _usbWatchTimer.Stop();
         _mediaPollTimer.Stop();
         _batteryPollTimer.Stop();
         _prankService.Dispose();

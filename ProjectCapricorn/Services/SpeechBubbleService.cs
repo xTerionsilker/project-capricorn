@@ -4,10 +4,20 @@ using ProjectCapricorn.Views;
 
 namespace ProjectCapricorn.Services;
 
+public enum SpeechBubblePriority
+{
+    Ambient = 0,
+    Normal = 1,
+    Command = 2
+}
+
 public class SpeechBubbleService
 {
     private SpeechBubbleWindow? _window;
     private readonly SoundService? _sound;
+    private readonly object _stateLock = new();
+    private SpeechBubblePriority _activePriority = SpeechBubblePriority.Ambient;
+    private DateTimeOffset _activeUntilUtc = DateTimeOffset.MinValue;
 
     public SpeechBubbleService(SoundService? sound = null)
     {
@@ -21,6 +31,7 @@ public class SpeechBubbleService
         if (_window == null)
         {
             _window = new SpeechBubbleWindow();
+            _window.Hidden += ClearActiveDisplayState;
             if (Application.Current?.MainWindow != null)
             {
                 _window.Owner = Application.Current.MainWindow;
@@ -28,11 +39,56 @@ public class SpeechBubbleService
         }
     }
 
+    public bool HasActivePriorityMessage(DateTimeOffset? nowUtc = null)
+    {
+        DateTimeOffset now = nowUtc ?? DateTimeOffset.UtcNow;
+        lock (_stateLock)
+        {
+            return now < _activeUntilUtc && _activePriority > SpeechBubblePriority.Ambient;
+        }
+    }
+
+    public bool TryReserveDisplay(SpeechBubblePriority priority, int displaySeconds, DateTimeOffset? nowUtc = null)
+    {
+        DateTimeOffset now = nowUtc ?? DateTimeOffset.UtcNow;
+        int clampedSeconds = Math.Max(2, displaySeconds);
+        lock (_stateLock)
+        {
+            if (now < _activeUntilUtc && priority < _activePriority)
+            {
+                return false;
+            }
+
+            _activePriority = priority;
+            _activeUntilUtc = now.AddSeconds(clampedSeconds);
+            return true;
+        }
+    }
+
+    public void ClearActiveDisplayState()
+    {
+        lock (_stateLock)
+        {
+            _activePriority = SpeechBubblePriority.Ambient;
+            _activeUntilUtc = DateTimeOffset.MinValue;
+        }
+    }
+
     private static Dispatcher? ActiveDispatcher =>
         Application.Current?.Dispatcher is { HasShutdownStarted: false, HasShutdownFinished: false } d ? d : null;
 
-    public void Show(string message, string? header = null, string? status = null, int displaySeconds = 4)
+    public void Show(
+        string message,
+        string? header = null,
+        string? status = null,
+        int displaySeconds = 4,
+        SpeechBubblePriority priority = SpeechBubblePriority.Command)
     {
+        if (!TryReserveDisplay(priority, displaySeconds))
+        {
+            return;
+        }
+
         ActiveDispatcher?.BeginInvoke(() =>
         {
             EnsureWindowCreated();
@@ -56,10 +112,15 @@ public class SpeechBubbleService
 
     public void Close()
     {
+        ClearActiveDisplayState();
         ActiveDispatcher?.Invoke(() =>
         {
-            _window?.Close();
-            _window = null;
+            if (_window != null)
+            {
+                _window.Hidden -= ClearActiveDisplayState;
+                _window.Close();
+                _window = null;
+            }
         });
     }
 }

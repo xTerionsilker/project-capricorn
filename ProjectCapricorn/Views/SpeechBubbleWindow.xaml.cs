@@ -12,6 +12,8 @@ public partial class SpeechBubbleWindow : Window
     private readonly DispatcherTimer _autoHideTimer;
     private bool _isHiding;
 
+    public event Action? Hidden;
+
     public SpeechBubbleWindow()
     {
         InitializeComponent();
@@ -27,6 +29,7 @@ public partial class SpeechBubbleWindow : Window
                 {
                     _isHiding = false;
                     Hide();
+                    Hidden?.Invoke();
                 }
             });
         };
@@ -105,6 +108,8 @@ public partial class SpeechBubbleWindow : Window
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _autoHideTimer.Stop();
+        _isHiding = false;
         Hide();
+        Hidden?.Invoke();
     }
 }

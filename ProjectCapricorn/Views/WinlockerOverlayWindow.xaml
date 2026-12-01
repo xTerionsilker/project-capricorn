@@ -15,8 +15,9 @@
         <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
         <Border BorderBrush="#fe092b" BorderThickness="3" Margin="8" IsHitTestVisible="False" />
 
-        <Grid x:Name="CardRoot" MaxWidth="620" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
-            <Grid.RenderTransform>
+        <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+            <Grid x:Name="CardRoot" Width="580">
+                <Grid.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="CardScale" ScaleY="1" />
                     <TranslateTransform x:Name="CardTranslate" />
@@ -94,6 +95,7 @@
                     </Border>
                 </StackPanel>
             </Border>
-        </Grid>
+            </Grid>
+        </Viewbox>
     </Grid>
 </Window>

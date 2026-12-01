@@ -17,8 +17,38 @@ public class UsbTriggerServiceTests
         Assert.Contains("$targetSerial = 'A1B2C3D4'", script);
         Assert.Contains(@"$exePath = 'C:\Apps\My Capri\ProjectCapricorn.exe'", script);
         Assert.Contains("Win32_VolumeChangeEvent", script);
-        Assert.Contains("Start-Process -FilePath $exePath -WorkingDirectory $workDir", script);
+        Assert.Contains("Start-Process -FilePath $exePath -WorkingDirectory $workDir -ArgumentList '--usb-trigger', $targetSerial", script);
         Assert.DoesNotContain("Get-Process", script);
+    }
+
+    [Fact]
+    public void TryParseUsbTriggerArgs_ParsesFlagAndSerialVariants()
+    {
+        Assert.False(UsbTriggerService.TryParseUsbTriggerArgs([], out _));
+        Assert.False(UsbTriggerService.TryParseUsbTriggerArgs(["--other"], out _));
+
+        Assert.True(UsbTriggerService.TryParseUsbTriggerArgs(["--usb-trigger"], out string? noSerial));
+        Assert.Null(noSerial);
+
+        Assert.True(UsbTriggerService.TryParseUsbTriggerArgs(["--usb-trigger", "a1b2c3d4"], out string? spacedSerial));
+        Assert.Equal("A1B2C3D4", spacedSerial);
+
+        Assert.True(UsbTriggerService.TryParseUsbTriggerArgs(["--usb-trigger=ff001122"], out string? eqSerial));
+        Assert.Equal("FF001122", eqSerial);
+    }
+
+    [Fact]
+    public void IsTargetDrivePresent_MatchesCaseInsensitively()
+    {
+        var drives = new List<UsbDriveInfo>
+        {
+            new("E:", "KINGSTON", "A1B2C3D4", 1024)
+        };
+        var service = new UsbTriggerService(drivesProvider: () => drives);
+
+        Assert.True(service.IsTargetDrivePresent("a1b2c3d4"));
+        Assert.False(service.IsTargetDrivePresent("DEADBEEF"));
+        Assert.False(service.IsTargetDrivePresent(null));
     }
 
     [Fact]

@@ -30,6 +30,8 @@ public partial class WinlockerOverlayWindow : Window
 
     private readonly string _secretPassword;
     private readonly SoundService? _soundService;
+    private readonly Int32Rect? _boundsPx;
+    private readonly bool _isBlackoutOnly;
     private readonly WinlockerBreachGame _breachGame = new();
     private readonly List<Button> _nodeButtons = new(WinlockerBreachGame.NodeCount);
     private CancellationTokenSource? _playbackCts;
@@ -40,21 +42,39 @@ public partial class WinlockerOverlayWindow : Window
     public WinlockerOverlayWindow(
         Rect boundsDip,
         string secretPassword,
-        SoundService? soundService)
+        SoundService? soundService,
+        Int32Rect? boundsPx = null,
+        bool isBlackoutOnly = false)
     {
         InitializeComponent();
 
         _secretPassword = secretPassword;
         _soundService = soundService;
+        _boundsPx = boundsPx;
+        _isBlackoutOnly = isBlackoutOnly;
 
         Left = boundsDip.Left;
         Top = boundsDip.Top;
         Width = boundsDip.Width;
         Height = boundsDip.Height;
 
-        InitializeNodeGrid();
+        if (_isBlackoutOnly)
+        {
+            CardRoot.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            InitializeNodeGrid();
+        }
 
-        SourceInitialized += (_, _) => WindowClickThroughHelper.HideFromTaskSwitcher(this);
+        SourceInitialized += (_, _) =>
+        {
+            WindowClickThroughHelper.HideFromTaskSwitcher(this);
+            if (_boundsPx is { Width: > 0, Height: > 0 } px)
+            {
+                DisplayMonitorHelper.SetWindowBoundsPhysical(this, px);
+            }
+        };
         Loaded += WinlockerOverlayWindow_Loaded;
         Closed += (_, _) => CancelPlayback();
     }
@@ -99,6 +119,8 @@ public partial class WinlockerOverlayWindow : Window
 
     private void WinlockerOverlayWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        if (_isBlackoutOnly) return;
+
         WindowAnimationHelper.AttachAmbientGlitch(
             this,
             CardTranslate,
@@ -106,6 +128,7 @@ public partial class WinlockerOverlayWindow : Window
             maxShiftX: 4.5);
         _soundService?.Play(SoundEffect.GlitchBurst);
         Activate();
+        PasswordInputBox.Focus();
         _ = PlaySequenceAsync(initialDelayMs: 500);
     }
 
