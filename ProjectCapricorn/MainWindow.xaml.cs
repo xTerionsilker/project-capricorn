@@ -164,7 +164,7 @@ public partial class MainWindow : Window, IDisposable
         _trailOverlay.SyncBounds(_coordinator.GetGlitchTargetBounds());
 
         _coordinator.Initialize();
-        PlayStartupMaterializeAnimation();
+        PlayMaterializeAnimation(forShutdown: false);
     }
     private void IdleTimer_Tick(object? sender, EventArgs e)
     {
@@ -212,7 +212,10 @@ public partial class MainWindow : Window, IDisposable
         glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.25, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(130))));
         glitchOp.KeyFrames.Add(new DiscreteDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DepartPreGlitchMs))));
 
-        glitchOp.Completed += (_, _) => LaunchDepartureBolt();
+        glitchOp.Completed += (_, _) =>
+        {
+            if (!_isShuttingDown) LaunchDepartureBolt();
+        };
 
         CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, glitchX);
         CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, preScaleX);
@@ -221,6 +224,7 @@ public partial class MainWindow : Window, IDisposable
 
     private void LaunchDepartureBolt()
     {
+        if (_isShuttingDown) return;
         BeginAnimation(LeftProperty, null);
         BeginAnimation(TopProperty, null);
 
@@ -256,6 +260,7 @@ public partial class MainWindow : Window, IDisposable
 
         fadeAnim.Completed += (_, _) =>
         {
+            if (_isShuttingDown) return;
             _isDeparted = true;
             _isAnimating = false;
             Visibility = Visibility.Hidden;
@@ -339,6 +344,7 @@ public partial class MainWindow : Window, IDisposable
             shockwaveOrigin: targetCenter,
             onStrikeStart: () =>
             {
+                if (_isShuttingDown) return;
                 _coordinator.Sound.Play(SoundEffect.ArriveLightning);
                 _coordinator.ScreenGlitch.TriggerBurst(ScreenGlitchLevel.Horrible, 220);
 
@@ -347,7 +353,11 @@ public partial class MainWindow : Window, IDisposable
                 var topAnim = new DoubleAnimation(startTop, targetTop, TimeSpan.FromMilliseconds(ArriveFlyMs)) { EasingFunction = flyEase };
                 var opAnim = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(ArriveFlyMs));
 
-                opAnim.Completed += (_, _) => StabilizeArrival(targetLeft, targetTop);
+                opAnim.Completed += (_, _) =>
+                {
+                    if (_isShuttingDown) return;
+                    StabilizeArrival(targetLeft, targetTop);
+                };
 
                 BeginAnimation(LeftProperty, leftAnim);
                 BeginAnimation(TopProperty, topAnim);
@@ -391,6 +401,7 @@ public partial class MainWindow : Window, IDisposable
 
         glitchOp.Completed += (_, _) =>
         {
+            if (_isShuttingDown) return;
             ResetCharacterTransforms();
             _isDeparted = false;
             _isAnimating = false;
@@ -432,7 +443,7 @@ public partial class MainWindow : Window, IDisposable
         BeginAnimation(OpacityProperty, glitchOp);
     }
 
-    private void PlayStartupMaterializeAnimation()
+    private void PlayMaterializeAnimation(bool forShutdown)
     {
         _isAnimating = true;
         SplitAura(spreadMultiplier: 2.4, opacity: 0.75);
@@ -466,6 +477,13 @@ public partial class MainWindow : Window, IDisposable
 
         opacityAnim.Completed += (_, _) =>
         {
+            if (forShutdown)
+            {
+                ResetCharacterTransforms();
+                _isDeparted = false;
+                PlayShutdownCollapseAnimation();
+                return;
+            }
             if (_isShuttingDown) return;
             ResetCharacterTransforms();
             JitterAura();
@@ -549,6 +567,11 @@ public partial class MainWindow : Window, IDisposable
     {
         if (_isShuttingDown) return;
         StopGlide();
+        if (_isDragging)
+        {
+            _isDragging = false;
+            ReleaseMouseCapture();
+        }
         _isShuttingDown = true;
         _isAnimating = true;
 
@@ -557,13 +580,45 @@ public partial class MainWindow : Window, IDisposable
         _trailOverlay?.Close();
         _coordinator.PrepareForShutdown();
 
-        if (_isDeparted || Visibility != Visibility.Visible)
+        BeginAnimation(LeftProperty, null);
+        BeginAnimation(TopProperty, null);
+        BeginAnimation(OpacityProperty, null);
+        ResetCharacterTransforms();
+
+        if (!IsLoaded)
         {
             _allowImmediateClose = true;
             Application.Current.Shutdown();
             return;
         }
 
+        if (_isDeparted || Visibility != Visibility.Visible)
+        {
+            var work = _coordinator.GetSelectedMonitor().WorkAreaDip;
+            double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+            double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+            double totalWidth = width + (AuraPadding * 2.0);
+            double totalHeight = height + (AuraPadding * 2.0);
+            double minX = work.Left + 40;
+            double maxX = Math.Max(minX, work.Right - totalWidth - 40);
+            double minY = work.Top + 40;
+            double maxY = Math.Max(minY, work.Bottom - totalHeight - 40);
+
+            Left = minX + (_rand.NextDouble() * (maxX - minX));
+            Top = minY + (_rand.NextDouble() * (maxY - minY));
+            ChangeToRandomSprite();
+            Opacity = 0;
+            Visibility = Visibility.Visible;
+            PlayMaterializeAnimation(forShutdown: true);
+            return;
+        }
+
+        Opacity = 1.0;
+        PlayShutdownCollapseAnimation();
+    }
+
+    private void PlayShutdownCollapseAnimation()
+    {
         SplitAura(spreadMultiplier: 3.0, opacity: 0.85);
         _coordinator.Sound.Play(SoundEffect.ShutdownPowerOff);
 
