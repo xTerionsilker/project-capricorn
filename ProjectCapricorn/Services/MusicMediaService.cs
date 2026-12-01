@@ -14,7 +14,18 @@ public sealed record MusicTrackInfo(
     TimeSpan Duration,
     byte[]? ThumbnailBytes = null);
 
-public class MusicMediaService
+public interface IMusicMediaService
+{
+    MusicProvider Provider { get; set; }
+    void Play();
+    void Pause();
+    void NextTrack();
+    void PreviousTrack();
+    bool SearchAndPlay(string query);
+    Task<MusicTrackInfo?> GetCurrentTrackAsync();
+}
+
+public class MusicMediaService : IMusicMediaService
 {
     private static readonly string[] BrowserSessionTokens =
         ["chrome", "msedge", "edge", "brave", "opera", "vivaldi", "firefox", "yandex", "browser.exe", "arc", "youtube", "ytmusic", "_crx_"];

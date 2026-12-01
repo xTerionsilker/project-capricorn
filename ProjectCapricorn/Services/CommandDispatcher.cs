@@ -6,13 +6,13 @@ namespace ProjectCapricorn.Services;
 
 public class CommandDispatcher
 {
-    private readonly MusicMediaService _spotify;
+    private readonly IMusicMediaService _spotify;
     private readonly ISpeechBubblePresenter _bubble;
     private readonly ISoundPlayer? _sound;
     private readonly Action<string> _openUrl;
     private readonly Func<Task<string>>? _checkUpdates;
-    private readonly RegistryAuditService _registryAudit;
-    private readonly TempCleanupService _tempCleanup;
+    private readonly IRegistryAuditService _registryAudit;
+    private readonly ITempCleanupService _tempCleanup;
     private readonly ISystemVolumeService _volume;
     private readonly ISystemPowerService _power;
     private readonly IProgramLauncherService _programLauncher;
@@ -152,35 +152,35 @@ public class CommandDispatcher
     }
 
     public CommandDispatcher(
-        MusicMediaService spotify,
+        IMusicMediaService spotify,
         ISpeechBubblePresenter bubble,
+        IRegistryAuditService registryAudit,
+        ITempCleanupService tempCleanup,
+        ISystemVolumeService volume,
+        ISystemPowerService power,
+        IProgramLauncherService programLauncher,
+        IProcessKillerService processKiller,
+        IBrowserCleanupService browserCleanup,
         ISoundPlayer? sound = null,
         Action<string>? openUrl = null,
         Func<Task<string>>? checkUpdates = null,
-        RegistryAuditService? registryAudit = null,
-        TempCleanupService? tempCleanup = null,
         Action<string>? onDetailedOutput = null,
-        ISystemVolumeService? volume = null,
-        ISystemPowerService? power = null,
-        IProgramLauncherService? programLauncher = null,
-        IProcessKillerService? processKiller = null,
-        IBrowserCleanupService? browserCleanup = null,
         Action? shutdownApp = null,
         Action<SystemPowerAction, Action>? executePowerWithAnimation = null)
     {
-        _spotify = spotify;
-        _bubble = bubble;
+        _spotify = spotify ?? throw new ArgumentNullException(nameof(spotify));
+        _bubble = bubble ?? throw new ArgumentNullException(nameof(bubble));
+        _registryAudit = registryAudit ?? throw new ArgumentNullException(nameof(registryAudit));
+        _tempCleanup = tempCleanup ?? throw new ArgumentNullException(nameof(tempCleanup));
+        _volume = volume ?? throw new ArgumentNullException(nameof(volume));
+        _power = power ?? throw new ArgumentNullException(nameof(power));
+        _programLauncher = programLauncher ?? throw new ArgumentNullException(nameof(programLauncher));
+        _processKiller = processKiller ?? throw new ArgumentNullException(nameof(processKiller));
+        _browserCleanup = browserCleanup ?? throw new ArgumentNullException(nameof(browserCleanup));
         _sound = sound;
         _openUrl = openUrl ?? OpenUrlInBrowser;
         _checkUpdates = checkUpdates;
-        _registryAudit = registryAudit ?? new RegistryAuditService();
-        _tempCleanup = tempCleanup ?? new TempCleanupService();
         _onDetailedOutput = onDetailedOutput;
-        _volume = volume ?? new SystemVolumeService();
-        _power = power ?? new SystemPowerService();
-        _programLauncher = programLauncher ?? new ProgramLauncherService();
-        _processKiller = processKiller ?? new ProcessKillerService();
-        _browserCleanup = browserCleanup ?? new BrowserCleanupService();
         _shutdownApp = shutdownApp;
         _executePowerWithAnimation = executePowerWithAnimation;
     }

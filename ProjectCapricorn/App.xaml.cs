@@ -34,8 +34,35 @@ public partial class App : Application
 
         bool launchedViaUsb = UsbTriggerService.TryParseUsbTriggerArgs(e.Args, out string? usbTriggerSerial);
         var dispatcher = new WpfUiDispatcher(Dispatcher);
+        var soundPlayer = new SoundService(relativePath =>
+        {
+            var uri = new Uri($"pack://application:,,,/{relativePath}", UriKind.Absolute);
+            return GetResourceStream(uri)?.Stream;
+        });
+        var bubblePresenter = new SpeechBubbleService(soundPlayer, dispatcher, () =>
+        {
+            var bubbleWindow = new Views.SpeechBubbleWindow();
+            if (Current?.MainWindow != null)
+            {
+                bubbleWindow.Owner = Current.MainWindow;
+            }
+            return bubbleWindow;
+        });
+        var services = new AppCoordinatorServices(
+            new SettingsService(),
+            soundPlayer,
+            bubblePresenter,
+            new MusicMediaService(),
+            new UpdateService(),
+            new RegistryAuditService(),
+            new TempCleanupService(),
+            new SystemVolumeService(),
+            new SystemPowerService(),
+            new ProgramLauncherService(),
+            new ProcessKillerService(),
+            new BrowserCleanupService());
         var mainWindow = new MainWindow(
-            view => new AppCoordinator(view, dispatcher, launchedViaUsb, usbTriggerSerial),
+            view => new AppCoordinator(view, dispatcher, services, launchedViaUsb, usbTriggerSerial),
             launchedViaUsb);
         MainWindow = mainWindow;
         mainWindow.Show();

@@ -9,7 +9,12 @@ public sealed record TempCleanupResult(
     long FreedBytes,
     IReadOnlyList<string> TargetDirectories);
 
-public sealed class TempCleanupService
+public interface ITempCleanupService
+{
+    Task<TempCleanupResult> CleanAsync(IReadOnlyList<string>? targetDirectories = null);
+}
+
+public sealed class TempCleanupService : ITempCleanupService
 {
     public Task<TempCleanupResult> CleanAsync(IReadOnlyList<string>? targetDirectories = null)
     {

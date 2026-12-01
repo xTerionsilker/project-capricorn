@@ -33,7 +33,7 @@ public partial class WinlockerOverlayWindow : Window
     private const int MaxReplays = 2;
 
     private readonly string _secretPassword;
-    private readonly SoundService? _soundService;
+    private readonly ISoundPlayer? _soundService;
     private readonly Int32Rect? _boundsPx;
     private readonly bool _isBlackoutOnly;
     private readonly WinlockerBreachGame _breachGame = new();
@@ -47,7 +47,7 @@ public partial class WinlockerOverlayWindow : Window
     public WinlockerOverlayWindow(
         Rect boundsDip,
         string secretPassword,
-        SoundService? soundService,
+        ISoundPlayer? soundService,
         Int32Rect? boundsPx = null,
         bool isBlackoutOnly = false)
     {

@@ -11,14 +11,14 @@ public partial class PowerTransitionOverlayWindow : Window
 {
     private const double ProgressBarInnerWidth = 430.0;
     private readonly SystemPowerAction _action;
-    private readonly SoundService? _sound;
+    private readonly ISoundPlayer? _sound;
     private readonly Action _onAnimationCompleted;
     private bool _completed;
 
     public PowerTransitionOverlayWindow(
         Rect boundsDip,
         SystemPowerAction action,
-        SoundService? sound,
+        ISoundPlayer? sound,
         Action onAnimationCompleted)
     {
         InitializeComponent();

@@ -10,14 +10,14 @@ public sealed class AppCoordinator : IHudCoordinator
 {
     private readonly ICharacterView _window;
     private readonly IUiDispatcher _dispatcher;
-    private readonly SettingsService _settingsService = new();
+    private readonly ISettingsService _settingsService;
     private readonly AutoStartService _autoStartService = new();
     private readonly UsbTriggerService _usbTriggerService = new();
     private readonly AppSettings _settings;
 
-    private readonly SoundService _soundService = new(LoadWpfResourceStream);
-    private readonly SpeechBubbleService _bubbleService;
-    private readonly MusicMediaService _musicService = new();
+    private readonly ISoundPlayer _soundService;
+    private readonly ISpeechBubblePresenter _bubbleService;
+    private readonly IMusicMediaService _musicService;
     private readonly WakeWordDetector _wakeWordDetector = new();
     private readonly CommandDispatcher _commandDispatcher;
     private ISpeechRecognitionService? _speechService;
@@ -26,7 +26,7 @@ public sealed class AppCoordinator : IHudCoordinator
     private readonly TrayIconService _trayService = new();
     private readonly ScreenGlitchService _screenGlitchService = new();
     private readonly DiscordRichPresenceService _discordRpcService = new();
-    private readonly UpdateService _updateService = new();
+    private readonly IUpdateService _updateService;
     private readonly DeviceBatteryService _batteryService = new();
     private readonly CapriPrankService _prankService = new();
     private readonly ResourceLimiterService _resourceLimiter = new();
@@ -66,30 +66,21 @@ public sealed class AppCoordinator : IHudCoordinator
     public bool HasPendingSelection => _commandDispatcher.HasPendingSelection;
     public void ResetWakeWord() => _wakeWordDetector.Reset();
 
-    private static System.IO.Stream? LoadWpfResourceStream(string relativePath)
-    {
-        var uri = new Uri($"pack://application:,,,/{relativePath}", UriKind.Absolute);
-        return Application.GetResourceStream(uri)?.Stream;
-    }
-
-    private static ISpeechBubbleView CreateSpeechBubbleView()
-    {
-        var window = new SpeechBubbleWindow();
-        if (Application.Current?.MainWindow != null)
-        {
-            window.Owner = Application.Current.MainWindow;
-        }
-        return window;
-    }
-
     public AppCoordinator(
         ICharacterView window,
         IUiDispatcher dispatcher,
+        AppCoordinatorServices services,
         bool launchedViaUsb = false,
         string? usbTriggerSerial = null)
     {
         _window = window ?? throw new ArgumentNullException(nameof(window));
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        ArgumentNullException.ThrowIfNull(services);
+        _settingsService = services.SettingsService;
+        _soundService = services.SoundPlayer;
+        _bubbleService = services.BubblePresenter;
+        _musicService = services.MusicService;
+        _updateService = services.UpdateService;
         _settings = _settingsService.Load();
         _launchedViaUsb = launchedViaUsb;
         _usbTriggerSerial = !string.IsNullOrWhiteSpace(usbTriggerSerial)
@@ -98,10 +89,16 @@ public sealed class AppCoordinator : IHudCoordinator
         _musicService.Provider = _settings.MusicProvider;
         _soundService.IsEnabled = _settings.SoundEnabled;
         _soundService.Volume = _settings.SoundVolume;
-        _bubbleService = new SpeechBubbleService(_soundService, _dispatcher, CreateSpeechBubbleView);
         _commandDispatcher = new CommandDispatcher(
             _musicService,
             _bubbleService,
+            services.RegistryAudit,
+            services.TempCleanup,
+            services.VolumeService,
+            services.PowerService,
+            services.ProgramLauncher,
+            services.ProcessKiller,
+            services.BrowserCleanup,
             _soundService,
             checkUpdates: CheckForUpdatesManualAsync,
             onDetailedOutput: WriteToCommandTerminal,

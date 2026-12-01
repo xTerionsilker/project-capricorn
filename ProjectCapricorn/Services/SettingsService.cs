@@ -5,7 +5,14 @@ using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
-public class SettingsService
+public interface ISettingsService
+{
+    AppSettings Load();
+    void Save(AppSettings settings);
+    AppSettings Reset();
+}
+
+public class SettingsService : ISettingsService
 {
     private static readonly string DefaultSettingsFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

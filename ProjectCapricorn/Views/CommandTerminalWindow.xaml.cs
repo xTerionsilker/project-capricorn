@@ -7,9 +7,9 @@ namespace ProjectCapricorn.Views;
 public partial class CommandTerminalWindow : Window
 {
     private readonly Func<string, bool> _onExecuteCommand;
-    private readonly SoundService? _sound;
+    private readonly ISoundPlayer? _sound;
 
-    public CommandTerminalWindow(Func<string, bool> onExecuteCommand, SoundService? sound = null)
+    public CommandTerminalWindow(Func<string, bool> onExecuteCommand, ISoundPlayer? sound = null)
     {
         InitializeComponent();
         _onExecuteCommand = onExecuteCommand;

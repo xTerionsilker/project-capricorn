@@ -34,7 +34,7 @@ public static class WindowAnimationHelper
         Window window,
         TranslateTransform translate,
         ScaleTransform scale,
-        SoundService? sound = null,
+        ISoundPlayer? sound = null,
         Func<bool>? canCloseImmediately = null)
     {
         bool isClosing = false;
@@ -56,7 +56,7 @@ public static class WindowAnimationHelper
         Window window,
         TranslateTransform translate,
         ScaleTransform scale,
-        SoundService? sound = null)
+        ISoundPlayer? sound = null)
     {
         sound?.Play(SoundEffect.UiOpen);
         if (IsReducedMotion)
@@ -100,7 +100,7 @@ public static class WindowAnimationHelper
         Window window,
         TranslateTransform translate,
         ScaleTransform scale,
-        SoundService? sound,
+        ISoundPlayer? sound,
         Action onComplete)
     {
         sound?.Play(SoundEffect.UiClose);

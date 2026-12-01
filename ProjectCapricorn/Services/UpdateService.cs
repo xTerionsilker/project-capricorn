@@ -12,7 +12,24 @@ using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
-public class UpdateService
+public interface IUpdateService
+{
+    Task<UpdateInfo?> CheckForUpdatesAsync(
+        string currentVersion,
+        string? skippedVersion = null,
+        bool ignoreSkipped = false,
+        CancellationToken ct = default);
+    Task<IReadOnlyList<ReleaseHistoryItem>> GetReleaseHistoryAsync(
+        string? currentVersion = null,
+        CancellationToken ct = default);
+    Task<string> DownloadUpdateAsync(
+        UpdateInfo update,
+        IProgress<double>? progress = null,
+        CancellationToken ct = default);
+    void ApplyUpdateAndRestart(string zipPath, Action? beforeShutdown = null, Action? shutdownApp = null);
+}
+
+public class UpdateService : IUpdateService
 {
     public const string ReleasesApiUrl =
         "https://api.github.com/repos/xTerionsilker/project-capricorn/releases?per_page=10";

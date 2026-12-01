@@ -85,6 +85,7 @@ project-capricorn/
     ├── Constants/           # Константы и шаблоны реплик (CapriPhrases)
     ├── Services/            # Сервисы бизнес-логики и интеграций
     │   ├── AppCoordinator.cs                 # Оркестрация сервисов, таймеров, STT и дочерних окон (через ICharacterView / IUiDispatcher)
+    │   ├── AppCoordinatorServices.cs         # Набор зависимостей координатора, собираемый в App.xaml.cs (Composition Root)
     │   ├── ICharacterView.cs                 # Порт главного окна персонажа для инверсии зависимостей
     │   ├── IHudCoordinator.cs                # Порт координатора для взаимодействия со стороны MainWindow
     │   ├── IUiDispatcher.cs                  # Абстракция диспетчера UI-потока (IUiDispatcher / WpfUiDispatcher)

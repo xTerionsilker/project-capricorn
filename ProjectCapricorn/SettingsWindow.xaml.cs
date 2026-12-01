@@ -73,7 +73,7 @@ public partial class SettingsWindow : Window
     private bool _isCapturingKeybind;
     private ModifierKeys _capturedModifiers;
     private Key _capturedKey;
-    private readonly SoundService? _sound;
+    private readonly ISoundPlayer? _sound;
     private readonly CapriPrankService? _prankService;
     private readonly Func<CapriPrankType, bool>? _onTriggerPrank;
     private readonly Action<PrankOptions>? _onPrankOptionsChanged;
@@ -105,7 +105,7 @@ public partial class SettingsWindow : Window
         Action<SpeechRecognitionEngine> onSpeechEngineChanged,
         Action<bool, double> onSoundSettingsChanged,
         Action<bool> onDiscordRpcChanged,
-        SoundService? sound = null,
+        ISoundPlayer? sound = null,
         bool currentAutoCheckUpdates = true,
         Action<bool>? onAutoCheckUpdatesChanged = null,
         Func<System.Threading.Tasks.Task<string>>? onCheckUpdatesNow = null,

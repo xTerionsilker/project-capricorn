@@ -18,7 +18,13 @@ public sealed record RegistryIssue(
     RegistryIssueKind Kind,
     string Reason);
 
-public sealed partial class RegistryAuditService
+public interface IRegistryAuditService
+{
+    Task<IReadOnlyList<RegistryIssue>> ScanAsync();
+    IReadOnlyList<RegistryIssue> Scan();
+}
+
+public sealed partial class RegistryAuditService : IRegistryAuditService
 {
     private static readonly string[] ExecutableExtensions =
         [".exe", ".dll", ".sys", ".bat", ".cmd", ".msi", ".ps1", ".vbs", ".msc", ".cpl", ".scr"];

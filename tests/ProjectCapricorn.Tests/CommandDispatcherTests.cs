@@ -5,6 +5,36 @@ namespace ProjectCapricorn.Tests;
 
 public class CommandDispatcherTests
 {
+    private static CommandDispatcher CreateDispatcher(
+        IMusicMediaService? media = null,
+        ISpeechBubblePresenter? bubble = null,
+        ISoundPlayer? sound = null,
+        Action<string>? openUrl = null,
+        Func<Task<string>>? checkUpdates = null,
+        IRegistryAuditService? registryAudit = null,
+        ITempCleanupService? tempCleanup = null,
+        ISystemVolumeService? volume = null,
+        ISystemPowerService? power = null,
+        IProgramLauncherService? programLauncher = null,
+        IProcessKillerService? processKiller = null,
+        IBrowserCleanupService? browserCleanup = null,
+        Action? shutdownApp = null,
+        Action<SystemPowerAction, Action>? executePowerWithAnimation = null) =>
+        new(
+            media ?? new MusicMediaService(),
+            bubble ?? new SpeechBubbleService(),
+            registryAudit ?? new RegistryAuditService(),
+            tempCleanup ?? new TempCleanupService(),
+            volume ?? new SystemVolumeService(),
+            power ?? new SystemPowerService(),
+            programLauncher ?? new ProgramLauncherService(),
+            processKiller ?? new ProcessKillerService(),
+            browserCleanup ?? new BrowserCleanupService(),
+            sound: sound,
+            openUrl: openUrl,
+            checkUpdates: checkUpdates,
+            shutdownApp: shutdownApp,
+            executePowerWithAnimation: executePowerWithAnimation);
     [Theory]
     [InlineData("гугл погода в москве", "https://www.google.com/search?q=%D0%BF%D0%BE%D0%B3%D0%BE%D0%B4%D0%B0%20%D0%B2%20%D0%BC%D0%BE%D1%81%D0%BA%D0%B2%D0%B5")]
     [InlineData("загугли C# 13", "https://www.google.com/search?q=C%23%2013")]
@@ -16,11 +46,7 @@ public class CommandDispatcherTests
     public void Execute_GoogleCommandWithAliases_OpensEncodedGoogleSearchUrl(string input, string expectedUrl)
     {
         string? openedUrl = null;
-        var dispatcher = new CommandDispatcher(
-            new MusicMediaService(),
-            new SpeechBubbleService(),
-            sound: null,
-            openUrl: url => openedUrl = url);
+        var dispatcher = CreateDispatcher(openUrl: url => openedUrl = url);
 
         bool result = dispatcher.Execute(input);
 
@@ -35,11 +61,7 @@ public class CommandDispatcherTests
     public void Execute_EmptyGoogleQueryOrUnknownCommand_ReturnsFalseWithoutOpeningBrowser(string input)
     {
         string? openedUrl = null;
-        var dispatcher = new CommandDispatcher(
-            new MusicMediaService(),
-            new SpeechBubbleService(),
-            sound: null,
-            openUrl: url => openedUrl = url);
+        var dispatcher = CreateDispatcher(openUrl: url => openedUrl = url);
 
         bool result = dispatcher.Execute(input);
 
@@ -55,10 +77,7 @@ public class CommandDispatcherTests
     public void Execute_UpdateCommandWithAliases_InvokesCheckUpdatesAndReturnsTrue(string input)
     {
         bool invoked = false;
-        var dispatcher = new CommandDispatcher(
-            new MusicMediaService(),
-            new SpeechBubbleService(),
-            sound: null,
+        var dispatcher = CreateDispatcher(
             checkUpdates: () =>
             {
                 invoked = true;
@@ -80,10 +99,7 @@ public class CommandDispatcherTests
     [InlineData("cleanup")]
     public void Execute_SystemMaintenanceCommands_ReturnTrue(string input)
     {
-        var dispatcher = new CommandDispatcher(
-            new MusicMediaService(),
-            new SpeechBubbleService(),
-            sound: null);
+        var dispatcher = CreateDispatcher();
 
         bool result = dispatcher.Execute(input);
 
@@ -94,10 +110,7 @@ public class CommandDispatcherTests
     public void Execute_VolumeCommands_UpdateFakeVolumeService()
     {
         var fakeVolume = new FakeVolumeService { Volume = 40 };
-        var dispatcher = new CommandDispatcher(
-            new MusicMediaService(),
-            new SpeechBubbleService(),
-            volume: fakeVolume);
+        var dispatcher = CreateDispatcher(volume: fakeVolume);
 
         Assert.True(dispatcher.Execute("замутить"));
         Assert.True(fakeVolume.Muted);
@@ -125,10 +138,7 @@ public class CommandDispatcherTests
     public void Execute_PowerCommands_InvokeFakePowerServiceAndRejectInvalidArg()
     {
         var fakePower = new FakePowerService();
-        var dispatcher = new CommandDispatcher(
-            new MusicMediaService(),
-            new SpeechBubbleService(),
-            power: fakePower);
+        var dispatcher = CreateDispatcher(power: fakePower);
 
         Assert.True(dispatcher.Execute("питание Выключить"));
         Assert.Equal("shutdown", fakePower.LastAction);
@@ -155,9 +165,7 @@ public class CommandDispatcherTests
         SystemPowerAction? animatedAction = null;
         Action? deferredOperation = null;
 
-        var dispatcher = new CommandDispatcher(
-            new MusicMediaService(),
-            new SpeechBubbleService(),
+        var dispatcher = CreateDispatcher(
             power: fakePower,
             executePowerWithAnimation: (action, op) =>
             {
@@ -200,7 +208,7 @@ public class CommandDispatcherTests
     {
         string? openedUri = null;
         var mediaService = new MusicMediaService(uri => openedUri = uri) { Provider = provider };
-        var dispatcher = new CommandDispatcher(mediaService, new SpeechBubbleService());
+        var dispatcher = CreateDispatcher(media: mediaService);
 
         bool result = dispatcher.Execute(input);
 
@@ -283,7 +291,7 @@ public class CommandDispatcherTests
     public void Execute_LaunchCommand_WaitsForSelectionAndLaunchesChosenProgram(string cmd, string choice, string expected)
     {
         var launcher = new FakeProgramLauncher();
-        var dispatcher = new CommandDispatcher(new MusicMediaService(), new SpeechBubbleService(), programLauncher: launcher);
+        var dispatcher = CreateDispatcher(programLauncher: launcher);
 
         Assert.True(dispatcher.Execute(cmd));
         Assert.True(dispatcher.HasPendingSelection);
@@ -299,8 +307,7 @@ public class CommandDispatcherTests
     {
         var launcher = new FakeProgramLauncher();
         var killer = new FakeProcessKiller();
-        var dispatcher = new CommandDispatcher(
-            new MusicMediaService(), new SpeechBubbleService(), programLauncher: launcher, processKiller: killer);
+        var dispatcher = CreateDispatcher(programLauncher: launcher, processKiller: killer);
 
         Assert.True(dispatcher.Execute("запусти chrome"));
         Assert.True(dispatcher.HasPendingSelection);
@@ -319,7 +326,7 @@ public class CommandDispatcherTests
     public void Execute_BareZapustiWithoutArgument_RemainsPlayCommand()
     {
         var launcher = new FakeProgramLauncher();
-        var dispatcher = new CommandDispatcher(new MusicMediaService(), new SpeechBubbleService(), programLauncher: launcher);
+        var dispatcher = CreateDispatcher(programLauncher: launcher);
 
         Assert.True(dispatcher.Execute("запусти"));
         Assert.False(dispatcher.HasPendingSelection);
@@ -338,10 +345,7 @@ public class CommandDispatcherTests
     public void Execute_ExitCommandWithAliases_InvokesShutdownAndReturnsTrue(string input)
     {
         bool shutdownInvoked = false;
-        var dispatcher = new CommandDispatcher(
-            new MusicMediaService(),
-            new SpeechBubbleService(),
-            shutdownApp: () => shutdownInvoked = true);
+        var dispatcher = CreateDispatcher(shutdownApp: () => shutdownInvoked = true);
 
         bool result = dispatcher.Execute(input);
 
@@ -367,10 +371,7 @@ public class CommandDispatcherTests
         BrowserCleanupTargets expectedTargets)
     {
         var fakeBrowserCleanup = new FakeBrowserCleanupService();
-        var dispatcher = new CommandDispatcher(
-            new MusicMediaService(),
-            new SpeechBubbleService(),
-            browserCleanup: fakeBrowserCleanup);
+        var dispatcher = CreateDispatcher(browserCleanup: fakeBrowserCleanup);
 
         bool result = dispatcher.Execute(input);
 
@@ -382,10 +383,7 @@ public class CommandDispatcherTests
     public void Execute_BrowserCommandWithInvalidArgument_ReturnsFalseWithoutCleaning()
     {
         var fakeBrowserCleanup = new FakeBrowserCleanupService();
-        var dispatcher = new CommandDispatcher(
-            new MusicMediaService(),
-            new SpeechBubbleService(),
-            browserCleanup: fakeBrowserCleanup);
+        var dispatcher = CreateDispatcher(browserCleanup: fakeBrowserCleanup);
 
         bool result = dispatcher.Execute("браузер неизвестно");
 

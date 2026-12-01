@@ -10,8 +10,8 @@ namespace ProjectCapricorn.Views;
 public partial class UpdateDialogWindow : Window, IDisposable
 {
     private readonly UpdateInfo _updateInfo;
-    private readonly UpdateService _updateService;
-    private readonly SoundService? _sound;
+    private readonly IUpdateService _updateService;
+    private readonly ISoundPlayer? _sound;
     private readonly Action<string> _onSkipVersion;
     private readonly Action? _beforeShutdown;
     private CancellationTokenSource? _downloadCts;
@@ -19,10 +19,10 @@ public partial class UpdateDialogWindow : Window, IDisposable
 
     public UpdateDialogWindow(
         UpdateInfo updateInfo,
-        UpdateService updateService,
+        IUpdateService updateService,
         Action<string> onSkipVersion,
         Action? beforeShutdown = null,
-        SoundService? sound = null)
+        ISoundPlayer? sound = null)
     {
         InitializeComponent();
         _updateInfo = updateInfo;

@@ -24,14 +24,14 @@ public sealed record HelpCommandCategory(string Title, IReadOnlyList<HelpCommand
 
 public partial class HelpWindow : Window, IDisposable
 {
-    private readonly SoundService? _sound;
-    private readonly UpdateService _updateService;
+    private readonly ISoundPlayer? _sound;
+    private readonly IUpdateService _updateService;
     private CancellationTokenSource? _versionsCts;
     private bool _versionsLoaded;
     private bool _isLoadingVersions;
     private bool _disposed;
 
-    public HelpWindow(SoundService? sound = null, UpdateService? updateService = null)
+    public HelpWindow(ISoundPlayer? sound = null, IUpdateService? updateService = null)
     {
         InitializeComponent();
         _sound = sound;

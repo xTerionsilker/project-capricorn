@@ -21,8 +21,8 @@ public partial class MusicIslandWindow : Window
     private static readonly SolidColorBrush PlayingAccentBrush = CreateFrozenBrush(0x0f, 0xff, 0x55);
     private static readonly SolidColorBrush PausedAccentBrush = CreateFrozenBrush(0xfe, 0x09, 0x2b);
 
-    private readonly MusicMediaService _spotifyService;
-    private readonly SoundService? _sound;
+    private readonly IMusicMediaService _spotifyService;
+    private readonly ISoundPlayer? _sound;
     private readonly DispatcherTimer _hoverCollapseTimer;
     private string? _lastCoverKey;
     private string? _lastMonitorDeviceName;
@@ -37,7 +37,7 @@ public partial class MusicIslandWindow : Window
     private bool _isModeAnimating;
     private bool _isHiding;
 
-    public MusicIslandWindow(MusicMediaService spotifyService, SoundService? sound = null)
+    public MusicIslandWindow(IMusicMediaService spotifyService, ISoundPlayer? sound = null)
     {
         InitializeComponent();
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
