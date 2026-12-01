@@ -72,7 +72,7 @@ project-capricorn/
     │   ├── HelpWindow.xaml(.cs)               # Окно справки по всем командам и псевдонимам
     │   ├── MusicIslandWindow.xaml(.cs)        # Фиксированный музыкальный островок вверху экрана
     │   ├── UpdateDialogWindow.xaml(.cs)       # Окно подтверждения и загрузки OTA-обновления
-    │   └── WinlockerOverlayWindow.xaml(.cs)   # Полноэкранный оверлей пранк-винлокера с обратным отсчётом
+    │   └── WinlockerOverlayWindow.xaml(.cs)   # Полноэкранный оверлей пранк-винлокера с мини-игрой взлома матрицы узлов
     ├── Models/              # Модели данных (AppSettings, KeybindModels, UpdateInfo, ReleaseHistoryItem)
     ├── Constants/           # Константы и шаблоны реплик (CapriPhrases)
     ├── Services/            # Сервисы бизнес-логики и интеграций
@@ -100,6 +100,7 @@ project-capricorn/
     │   ├── ProgramLauncherService.cs         # Поиск и запуск программ на ПК (ярлыки, App Paths, утилиты)
     │   ├── ProcessKillerService.cs           # Поиск и завершение запущенных процессов ПК
     │   ├── WakeWordDetector.cs               # Детектор триггер-фраз («Капри»/«Каприкорн»)
+    │   ├── WinlockerBreachGame.cs            # Логика 3-раундовой мини-игры взлома для винлокера
     │   ├── CommandDispatcher.cs              # Парсинг и диспетчеризация команд с алиасами
     │   ├── DeviceBatteryService.cs           # Опрос заряда Bluetooth-устройств (SetupAPI + WinRT)
     │   ├── ISpeechRecognitionService.cs      # Общий интерфейс движков распознавания речи
@@ -180,7 +181,7 @@ project-capricorn/
   Служба управления автозапуском приложения через Планировщик заданий Windows (`schtasks.exe` с `HighestAvailable` и `LogonTrigger`).
 
 - **`Services/CapriPrankService.cs`**  
-  Служба временных пранков Капри (вероятность 66% при срабатывании напоминания о себе, а также ручной вызов через вкладку `[07] ПРАНКИ`, с возможностью общего и индивидуального отключения через `PrankOptions`): инверсия кнопок мыши (`SwapMouseButton`, 5–13 сек), переворот экрана на 180° (`EnumDisplaySettingsEx` / `ChangeDisplaySettingsEx`, 5–13 сек), отключение Диспетчера задач через реестр (`DisableTaskMgr`, 1–10 мин) с принудительной разблокировкой и полноэкранный винлокер (`WinlockerOverlayWindow`, 10–30 сек со случайным неизвестным паролем и обратным отсчётом) с гарантированным восстановлением при выходе (`RestoreAll`).
+  Служба временных пранков Капри (вероятность 66% при срабатывании напоминания о себе, а также ручной вызов через вкладку `[07] ПРАНКИ`, с возможностью общего и индивидуального отключения через `PrankOptions`): инверсия кнопок мыши (`SwapMouseButton`, 5–13 сек), переворот экрана на 180° (`EnumDisplaySettingsEx` / `ChangeDisplaySettingsEx`, 5–13 сек), отключение Диспетчера задач через реестр (`DisableTaskMgr`, 1–10 мин) с принудительной разблокировкой и полноэкранный винлокер (`WinlockerOverlayWindow`, со случайным неизвестным паролем и 3-раундовой мини-игрой `WinlockerBreachGame` для разблокировки) с гарантированным восстановлением при выходе (`RestoreAll`).
 
 - **`Views/UpdateDialogWindow.xaml` / `Views/UpdateDialogWindow.xaml.cs`**  
   HUD-окно подтверждения обновления: отображает текущую и новую версию, changelog релиза с рендерингом Markdown (`MarkdownFlowDocumentRenderer` -> `FlowDocumentScrollViewer`), размер архива, прогресс загрузки и кнопки `[ОБНОВИТЬ]`, `[ПОЗЖЕ]`, `[ПРОПУСТИТЬ]`.

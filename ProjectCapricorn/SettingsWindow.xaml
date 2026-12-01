@@ -830,7 +830,7 @@
                                                   IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
                                                   Foreground="#fe092b" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Экран блокировки со случайным неизвестным паролем и отсчётом 10–30 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                        <TextBlock Text="Экран блокировки со случайным неизвестным паролем и мини-игрой для взлома" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
                                     </StackPanel>
                                     <Button x:Name="TriggerWinlockerPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="Winlocker" DockPanel.Dock="Right" VerticalAlignment="Center"
                                             Padding="12,5" Background="#26fe092b" Style="{StaticResource CyberDangerButtonStyle}" Click="TriggerPrankButton_Click" />

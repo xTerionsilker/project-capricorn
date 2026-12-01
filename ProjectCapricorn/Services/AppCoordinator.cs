@@ -555,7 +555,7 @@ public sealed class AppCoordinator : IDisposable
         _settingsService.Save(_settings);
     }
 
-    private void OnWinlockerRequested(string? monitorDeviceName, TimeSpan duration, string secretPassword)
+    private void OnWinlockerRequested(string? monitorDeviceName, string secretPassword)
     {
         _dispatcher.BeginInvoke(() =>
         {
@@ -568,7 +568,7 @@ public sealed class AppCoordinator : IDisposable
                 SystemParameters.VirtualScreenWidth,
                 SystemParameters.VirtualScreenHeight);
 
-            var window = new WinlockerOverlayWindow(bounds, duration, secretPassword, _soundService);
+            var window = new WinlockerOverlayWindow(bounds, secretPassword, _soundService);
             window.Closed += (_, _) =>
             {
                 if (ReferenceEquals(_activeWinlockerWindow, window))

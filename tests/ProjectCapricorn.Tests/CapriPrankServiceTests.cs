@@ -123,26 +123,20 @@ public class CapriPrankServiceTests
     }
 
     [Fact]
-    public void TryStartPrank_Winlocker_GeneratesRandomPasswordWith10To30sDurationAndClosesOnRestore()
+    public void TryStartPrank_Winlocker_GeneratesRandomPasswordWithoutCountdownAndClosesOnRestore()
     {
         var adapter = new FakePrankSystemAdapter();
         using var service = new CapriPrankService(adapter, new Random(42));
         var passwords = new System.Collections.Generic.List<string>();
-        TimeSpan capturedDuration = default;
         int closeCalls = 0;
 
-        service.WinlockerRequested += (_, duration, password) =>
-        {
-            capturedDuration = duration;
-            passwords.Add(password);
-        };
+        service.WinlockerRequested += (_, password) => passwords.Add(password);
         service.WinlockerCloseRequested += () => closeCalls++;
 
         bool started = service.TryStartPrank(CapriPrankType.Winlocker, null, out var result);
         Assert.True(started);
         Assert.Equal(CapriPrankType.Winlocker, result.Type);
-        Assert.InRange(result.Duration.TotalSeconds, 10, 30);
-        Assert.Equal(result.Duration, capturedDuration);
+        Assert.Equal(TimeSpan.Zero, result.Duration);
         Assert.Single(passwords);
         Assert.False(string.IsNullOrWhiteSpace(passwords[0]));
         Assert.False(service.TryStartPrank(CapriPrankType.Winlocker, null, out _));
@@ -153,6 +147,42 @@ public class CapriPrankServiceTests
         Assert.True(service.TryStartPrank(CapriPrankType.Winlocker, null, out _));
         Assert.Equal(2, passwords.Count);
         Assert.NotEqual(passwords[0], passwords[1]);
+    }
+
+    [Fact]
+    public void WinlockerBreachGame_CompletesAllThreeRoundsAndResetsInputOnMiss()
+    {
+        var game = new WinlockerBreachGame(new Random(7));
+        Assert.Equal(1, game.CurrentRound);
+        Assert.Equal(3, game.TotalRounds);
+        Assert.Equal(3, game.CurrentSequence.Count);
+
+        int wrongNode = (game.CurrentSequence[0] + 1) % WinlockerBreachGame.NodeCount;
+        Assert.Equal(BreachStepResult.Miss, game.SubmitNode(wrongNode));
+        Assert.Equal(0, game.InputIndex);
+        Assert.Equal(1, game.CurrentRound);
+
+        for (int round = 1; round <= 3; round++)
+        {
+            Assert.Equal(round, game.CurrentRound);
+            int expectedLength = round + 2;
+            Assert.Equal(expectedLength, game.CurrentSequence.Count);
+
+            var seq = System.Linq.Enumerable.ToArray(game.CurrentSequence);
+            for (int i = 0; i < seq.Length; i++)
+            {
+                BreachStepResult step = game.SubmitNode(seq[i]);
+                if (i < seq.Length - 1)
+                    Assert.Equal(BreachStepResult.Hit, step);
+                else if (round < 3)
+                    Assert.Equal(BreachStepResult.RoundCleared, step);
+                else
+                    Assert.Equal(BreachStepResult.GameWon, step);
+            }
+        }
+
+        Assert.True(game.IsCompleted);
+        Assert.Equal(BreachStepResult.Ignored, game.SubmitNode(0));
     }
 
     [Fact]

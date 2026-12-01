@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Threading;
+using System.Windows.Media;
 using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
@@ -11,51 +15,85 @@ public partial class WinlockerOverlayWindow : Window
 {
     private static readonly string[] TauntErrors =
     [
-        "[ACCESS_DENIED] НЕВЕРНЫЙ КЛЮЧ // Я ЖЕ ГОВОРИЛА, ЧТО ПАРОЛЬ НИКТО НЕ ЗНАЕТ~",
-        "[AUTH_FAILURE] МИМО! ПОПРОБУЙ ЕЩЁ РАЗ... ИЛИ ПРОСТО ПОДОЖДИ~",
-        "[SECURITY_ALERT] НЕ УГАДАЛ! КАПРИ ВСЁ ВИДИТ И СМЕЁТСЯ~"
+        "[ACCESS_DENIED] НЕВЕРНЫЙ КЛЮЧ // ПОПРОБУЙ ЛУЧШЕ ВЗЛОМАТЬ МАТРИЦУ~",
+        "[AUTH_FAILURE] МИМО! КАПРИ ВСЁ ВИДИТ И ХИХИКАЕТ~",
+        "[SECURITY_ALERT] ОШИБКА ДОСТУПА // СОБЕРИСЬ, ОПЕРАТОР!"
     ];
 
+    private static readonly SolidColorBrush NodeIdleBg = CreateFrozenBrush(0x08, 0x02, 0x20);
+    private static readonly SolidColorBrush NodeIdleBorder = CreateFrozenBrush(0x42, 0x80, 0xf1);
+    private static readonly SolidColorBrush NodeIdleFg = CreateFrozenBrush(0xf0, 0xf1, 0xf5);
+    private static readonly SolidColorBrush NodeSignalBg = CreateFrozenBrush(0x42, 0x80, 0xf1);
+    private static readonly SolidColorBrush NodeHitBg = CreateFrozenBrush(0x0f, 0xff, 0x55);
+    private static readonly SolidColorBrush NodeMissBg = CreateFrozenBrush(0xfe, 0x09, 0x2b);
+    private static readonly SolidColorBrush DarkTextFg = CreateFrozenBrush(0x04, 0x00, 0x14);
+
     private readonly string _secretPassword;
-    private readonly TimeSpan _duration;
     private readonly SoundService? _soundService;
-    private readonly DateTimeOffset _expiresAtUtc;
-    private readonly DispatcherTimer _countdownTimer;
+    private readonly WinlockerBreachGame _breachGame = new();
+    private readonly List<Button> _nodeButtons = new(WinlockerBreachGame.NodeCount);
+    private CancellationTokenSource? _playbackCts;
+    private bool _isPlayingSequence;
     private int _failedAttempts;
     private bool _allowClose;
 
     public WinlockerOverlayWindow(
         Rect boundsDip,
-        TimeSpan duration,
         string secretPassword,
         SoundService? soundService)
     {
         InitializeComponent();
 
-        _duration = duration;
         _secretPassword = secretPassword;
         _soundService = soundService;
-        _expiresAtUtc = DateTimeOffset.UtcNow.Add(duration);
 
         Left = boundsDip.Left;
         Top = boundsDip.Top;
         Width = boundsDip.Width;
         Height = boundsDip.Height;
 
-        _countdownTimer = new DispatcherTimer(DispatcherPriority.Render)
-        {
-            Interval = TimeSpan.FromMilliseconds(100)
-        };
-        _countdownTimer.Tick += CountdownTimer_Tick;
+        InitializeNodeGrid();
 
         SourceInitialized += (_, _) => WindowClickThroughHelper.HideFromTaskSwitcher(this);
         Loaded += WinlockerOverlayWindow_Loaded;
-        Closed += (_, _) => _countdownTimer.Stop();
+        Closed += (_, _) => CancelPlayback();
+    }
+
+    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
+    private void InitializeNodeGrid()
+    {
+        for (int i = 0; i < WinlockerBreachGame.NodeCount; i++)
+        {
+            var btn = new Button
+            {
+                Content = $"[{i + 1:00}]",
+                Tag = i,
+                Height = 42,
+                Margin = new Thickness(4),
+                Background = NodeIdleBg,
+                Foreground = NodeIdleFg,
+                BorderBrush = NodeIdleBorder,
+                BorderThickness = new Thickness(1),
+                FontSize = 13,
+                FontWeight = FontWeights.Bold,
+                Cursor = Cursors.Hand
+            };
+            btn.Click += NodeButton_Click;
+            _nodeButtons.Add(btn);
+            NodeGrid.Children.Add(btn);
+        }
     }
 
     public void ForceClose()
     {
         _allowClose = true;
+        CancelPlayback();
         Close();
     }
 
@@ -66,39 +104,124 @@ public partial class WinlockerOverlayWindow : Window
             CardTranslate,
             CardRoot,
             maxShiftX: 4.5);
-        UpdateCountdownDisplay();
-        _countdownTimer.Start();
         _soundService?.Play(SoundEffect.GlitchBurst);
         Activate();
-        PasswordInputBox.Focus();
+        _ = PlaySequenceAsync(initialDelayMs: 500);
     }
 
-    private void CountdownTimer_Tick(object? sender, EventArgs e)
+    private void CancelPlayback()
     {
-        if (UpdateCountdownDisplay())
+        _playbackCts?.Cancel();
+        _playbackCts?.Dispose();
+        _playbackCts = null;
+    }
+
+    private void ResetAllNodeVisuals()
+    {
+        foreach (Button btn in _nodeButtons)
         {
-            _countdownTimer.Stop();
-            ForceClose();
+            btn.Background = NodeIdleBg;
+            btn.Foreground = NodeIdleFg;
+            btn.BorderBrush = NodeIdleBorder;
         }
     }
 
-    private bool UpdateCountdownDisplay()
+    private async Task FlashNodeAsync(int index, SolidColorBrush bg, int durationMs, CancellationToken token)
     {
-        TimeSpan remaining = _expiresAtUtc - DateTimeOffset.UtcNow;
-        if (remaining <= TimeSpan.Zero)
+        Button btn = _nodeButtons[index];
+        btn.Background = bg;
+        btn.Foreground = DarkTextFg;
+        btn.BorderBrush = bg;
+        await Task.Delay(durationMs, token);
+        btn.Background = NodeIdleBg;
+        btn.Foreground = NodeIdleFg;
+        btn.BorderBrush = NodeIdleBorder;
+    }
+
+    private async Task PlaySequenceAsync(int initialDelayMs = 250)
+    {
+        CancelPlayback();
+        var cts = new CancellationTokenSource();
+        _playbackCts = cts;
+        CancellationToken token = cts.Token;
+
+        _isPlayingSequence = true;
+        ReplaySequenceButton.IsEnabled = false;
+        ResetAllNodeVisuals();
+        BreachRoundText.Text = $"ЭТАП {_breachGame.CurrentRound}/{_breachGame.TotalRounds}";
+        BreachStatusText.Text = "НАБЛЮДАЙ ЗА СИГНАЛОМ...";
+
+        try
         {
-            CountdownText.Text = "00:00";
-            CountdownProgressBar.Value = 0;
-            return true;
+            await Task.Delay(initialDelayMs, token);
+            foreach (int nodeIndex in _breachGame.CurrentSequence)
+            {
+                _soundService?.Play(SoundEffect.UiTick);
+                await FlashNodeAsync(nodeIndex, NodeSignalBg, 380, token);
+                await Task.Delay(160, token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
         }
 
-        int totalSeconds = Math.Max(0, (int)Math.Ceiling(remaining.TotalSeconds));
-        CountdownText.Text = $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
-        double progress = _duration.TotalMilliseconds > 0
-            ? Math.Clamp(remaining.TotalMilliseconds / _duration.TotalMilliseconds * 100.0, 0, 100)
-            : 0;
-        CountdownProgressBar.Value = progress;
-        return false;
+        _isPlayingSequence = false;
+        ReplaySequenceButton.IsEnabled = true;
+        BreachStatusText.Text = $"ПОВТОРИ КОМБИНАЦИЮ (0/{_breachGame.CurrentSequence.Count})";
+    }
+
+    private void ReplaySequenceButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isPlayingSequence || _breachGame.IsCompleted) return;
+        _ = PlaySequenceAsync(initialDelayMs: 120);
+    }
+
+    private async void NodeButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isPlayingSequence || _breachGame.IsCompleted) return;
+        if (sender is not Button { Tag: int nodeIndex }) return;
+
+        BreachStepResult result = _breachGame.SubmitNode(nodeIndex);
+        switch (result)
+        {
+            case BreachStepResult.Hit:
+                _soundService?.Play(SoundEffect.UiClick);
+                BreachStatusText.Text = $"ПОВТОРИ КОМБИНАЦИЮ ({_breachGame.InputIndex}/{_breachGame.CurrentSequence.Count})";
+                await FlashNodeAsync(nodeIndex, NodeHitBg, 160, CancellationToken.None);
+                break;
+
+            case BreachStepResult.RoundCleared:
+                _isPlayingSequence = true;
+                ReplaySequenceButton.IsEnabled = false;
+                _soundService?.Play(SoundEffect.CmdOk);
+                BreachStatusText.Text = $"ЭТАП {_breachGame.CurrentRound - 1} ПРОЙДЕН // СЛЕДУЮЩИЙ...";
+                await FlashNodeAsync(nodeIndex, NodeHitBg, 220, CancellationToken.None);
+                if (!_allowClose) _ = PlaySequenceAsync(initialDelayMs: 350);
+                break;
+
+            case BreachStepResult.GameWon:
+                _isPlayingSequence = true;
+                ReplaySequenceButton.IsEnabled = false;
+                _soundService?.Play(SoundEffect.CmdOk);
+                BreachStatusText.Text = "[ACCESS_GRANTED] МАТРИЦА ВЗЛОМАНА!";
+                ErrorStatusText.Text = "СИСТЕМА РАЗБЛОКИРОВАНА // ЛАДНО, ТЫ ПОБЕДИЛ~";
+                await FlashNodeAsync(nodeIndex, NodeHitBg, 320, CancellationToken.None);
+                if (!_allowClose) ForceClose();
+                break;
+
+            case BreachStepResult.Miss:
+                _isPlayingSequence = true;
+                ReplaySequenceButton.IsEnabled = false;
+                _failedAttempts++;
+                AttemptCounterText.Text = $"ATTEMPTS: {_failedAttempts}";
+                ErrorStatusText.Text = "[NODE_MISMATCH] МИМО! ПОВТОРЯЮ СИГНАЛ~";
+                BreachStatusText.Text = "ОШИБКА ПОСЛЕДОВАТЕЛЬНОСТИ!";
+                _soundService?.Play(SoundEffect.CmdError);
+                await FlashNodeAsync(nodeIndex, NodeMissBg, 280, CancellationToken.None);
+                if (!_allowClose) _ = PlaySequenceAsync(initialDelayMs: 350);
+                break;
+        }
     }
 
     private void TrySubmitPassword()
