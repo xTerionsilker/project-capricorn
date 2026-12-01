@@ -21,8 +21,8 @@
     </Window.RenderTransform>
     <Grid Margin="12">
         <Grid x:Name="BubbleContainer"
-              MaxWidth="360"
-              MinWidth="150"
+              MaxWidth="380"
+              MinWidth="180"
               SnapsToDevicePixels="True"
               UseLayoutRounding="True"
               SizeChanged="BubbleContainer_SizeChanged">
@@ -33,8 +33,8 @@
             <Grid x:Name="BubbleContentClip">
                 <Rectangle Fill="{StaticResource CrtScanlinesBrush}"
                            IsHitTestVisible="False" />
-                <StackPanel Margin="12,8">
-                    <DockPanel Margin="0,0,0,4">
+                <StackPanel Margin="14,10">
+                    <DockPanel Margin="0,0,0,5">
                         <TextBlock x:Name="HeaderTag"
                                    Text="[CAPRI//COMM]"
                                    Foreground="#0fff55"
@@ -47,13 +47,13 @@
                                    FontWeight="Bold"
                                    HorizontalAlignment="Right" />
                     </DockPanel>
-                    <Rectangle Height="1" Fill="#fe092b" Margin="0,2,0,6" Opacity="0.6" />
+                    <Rectangle Height="1" Fill="#fe092b" Margin="0,0,0,7" Opacity="0.7" />
                     <TextBlock x:Name="MessageText"
                                Text="..."
                                Foreground="#f0f1f5"
                                FontSize="12"
                                TextWrapping="Wrap"
-                               LineHeight="16" />
+                               LineHeight="17" />
                 </StackPanel>
             </Grid>
         </Grid>

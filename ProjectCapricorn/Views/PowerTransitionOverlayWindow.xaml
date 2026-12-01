@@ -41,7 +41,7 @@
                                    FontWeight="Bold" />
                         <TextBlock x:Name="TelemetryCodeText"
                                    Text="0x000000FF"
-                                   Foreground="#8a97b8"
+                                   Foreground="#A6f0f1f5"
                                    FontFamily="Consolas"
                                    FontSize="11"
                                    DockPanel.Dock="Right"
@@ -58,7 +58,7 @@
 
                     <TextBlock x:Name="SubStatusText"
                                Text="FLUSHING BUFFERS // CUTTING POWER RAIL"
-                               Foreground="#8a97b8"
+                               Foreground="#A6f0f1f5"
                                FontFamily="Consolas"
                                FontSize="11"
                                Margin="0,0,0,16" />

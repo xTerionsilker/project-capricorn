@@ -1,7 +1,7 @@
 <Window x:Class="ProjectCapricorn.Views.CommandTerminalWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Терминал команд Капри" Width="560" Height="380"
+        Title="Терминал команд Капри" Width="660" Height="440"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent"
@@ -15,15 +15,18 @@
         </TransformGroup>
     </Window.RenderTransform>
     <Grid>
-        <Path Data="M 16,0 L 560,0 L 560,364 L 544,380 L 0,380 L 0,16 Z"
+        <Path Data="M 16,0 L 660,0 L 660,424 L 644,440 L 0,440 L 0,16 Z"
               Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
-        <Path Data="M 16,0 L 560,0 L 560,364 L 544,380 L 0,380 L 0,16 Z"
+        <Path Data="M 16,0 L 660,0 L 660,424 L 644,440 L 0,440 L 0,16 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
-        <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" />
-        <Path Data="M 532,380 L 544,380 L 560,364 L 560,352" Stroke="#0fff55" StrokeThickness="2" />
+        <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 632,440 L 644,440 L 660,424 L 660,412" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 646,0 L 660,0 L 660,14" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Path Data="M 0,426 L 0,440 L 14,440" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
 
-        <Grid x:Name="RootContentGrid" Margin="18,14,18,14">
+        <Grid x:Name="RootContentGrid" Margin="20,16,20,16">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -31,7 +34,7 @@
             </Grid.RowDefinitions>
 
             <DockPanel Grid.Row="0" LastChildFill="False">
-                <TextBlock FontSize="13" VerticalAlignment="Center">
+                <TextBlock FontSize="13.5" VerticalAlignment="Center">
                     <Run Text="[TERMINAL] " Foreground="#0fff55" FontWeight="Bold" />
                     <Run Text="CAPRI//CMD_INPUT" Foreground="#f0f1f5" FontWeight="Bold" />
                 </TextBlock>
@@ -39,33 +42,43 @@
                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b" BorderBrush="#fe092b"
                         BorderThickness="1" Cursor="Hand" Click="CloseButton_Click"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
+                <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
+                        Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="SHELL://DIRECT_DISPATCH" Foreground="#4280f1" FontSize="10" FontWeight="Bold" />
+                </Border>
             </DockPanel>
 
-            <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,8,0,10" />
+            <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,10,0,8" />
 
-            <Border Grid.Row="2" BorderBrush="#4280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="10,8" Margin="0,0,0,10">
+            <DockPanel Grid.Row="2" LastChildFill="False" Margin="0,0,0,8">
+                <TextBlock Text="HINT: &quot;help&quot; / &quot;?&quot; — список · &quot;cls&quot; — очистить" Foreground="#A6f0f1f5" FontSize="10.5" />
+                <TextBlock Text="ENTER: ВЫПОЛНИТЬ" Foreground="#0fff55" FontSize="10.5" FontWeight="Bold" DockPanel.Dock="Right" />
+            </DockPanel>
+
+            <Border Grid.Row="3" BorderBrush="#664280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="12,10" Margin="0,0,0,10">
                 <ScrollViewer x:Name="OutputScrollViewer" VerticalScrollBarVisibility="Auto">
                     <TextBlock x:Name="OutputTextBlock" Foreground="#f0f1f5" FontSize="12"
                                TextWrapping="Wrap" LineHeight="18" />
                 </ScrollViewer>
             </Border>
 
-            <Grid Grid.Row="3">
+            <Grid Grid.Row="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="&gt;" Foreground="#0fff55" FontSize="14" FontWeight="Bold"
-                           VerticalAlignment="Center" Margin="0,0,8,0" />
-                <TextBox x:Name="CommandInputBox" Grid.Column="1" Height="30" Padding="8,5"
+                <Border Grid.Column="0" BorderBrush="#0fff55" BorderThickness="1" Background="#140fff55" Padding="8,0" Height="32" Margin="0,0,8,0">
+                    <TextBlock Text="CAPRI:\&gt;" Foreground="#0fff55" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                </Border>
+                <TextBox x:Name="CommandInputBox" Grid.Column="1" Height="32" Padding="10,5"
                          Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#f0f1f5" CaretBrush="#0fff55"
                          BorderBrush="#4280f1" BorderThickness="1" FontSize="12"
                          VerticalContentAlignment="Center" KeyDown="CommandInputBox_KeyDown" />
-                <Button Grid.Column="3" Content="[RUN]" Width="72" Height="30"
+                <Button Grid.Column="3" Content="[RUN]" Width="84" Height="32"
                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55" BorderBrush="#0fff55"
-                        BorderThickness="1" FontWeight="Bold" FontSize="11"
+                        BorderThickness="1" FontWeight="Bold" FontSize="11.5"
                         Cursor="Hand" Click="RunButton_Click" />
             </Grid>
         </Grid>

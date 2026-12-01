@@ -52,7 +52,7 @@ public class MusicMediaService
         return Process.GetProcessesByName("Spotify").Length > 0;
     }
 
-    private IntPtr GetSpotifyMainWindowHandle()
+    private static IntPtr GetSpotifyMainWindowHandle()
     {
         var processes = Process.GetProcessesByName("Spotify");
         foreach (var proc in processes)

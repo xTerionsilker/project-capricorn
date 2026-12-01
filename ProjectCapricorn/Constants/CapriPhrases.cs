@@ -1,3 +1,4 @@
+using System.Globalization;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 
@@ -75,7 +76,7 @@ public static class CapriPhrases
     public static (string Title, string Message) GetUpdateNotification(string tagName, Random random)
     {
         (string title, string message) = UpdateNotificationVariants[random.Next(UpdateNotificationVariants.Length)];
-        return (string.Format(title, tagName), string.Format(message, tagName));
+        return (string.Format(CultureInfo.InvariantCulture, title, tagName), string.Format(CultureInfo.InvariantCulture, message, tagName));
     }
 
     // --- Аудит реестра и очистка TEMP ---

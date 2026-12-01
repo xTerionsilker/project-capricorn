@@ -104,7 +104,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="{Binding BracketTag}" Foreground="#4280f1" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="#f0f1f5" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="4,0,6,0" />
-                                <Grid Grid.Column="2" Height="5" Background="#66121629" VerticalAlignment="Center" ClipToBounds="True">
+                                <Grid Grid.Column="2" Height="5" Background="#224280f1" VerticalAlignment="Center" ClipToBounds="True">
                                     <Border HorizontalAlignment="Left" Width="{Binding BarWidth}" Background="{Binding StatusBrush}" />
                                 </Grid>
                                 <TextBlock Grid.Column="3" Text="{Binding PercentText}" Foreground="{Binding StatusBrush}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" />

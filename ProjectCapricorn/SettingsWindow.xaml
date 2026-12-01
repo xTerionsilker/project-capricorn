@@ -1,7 +1,7 @@
 <Window x:Class="ProjectCapricorn.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Настройки" Width="768" Height="432"
+        Title="Настройки" Width="880" Height="560"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent"
@@ -17,9 +17,9 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Background="Transparent">
-                            <Border x:Name="Box" Width="16" Height="16" Background="{DynamicResource HudWindowBackgroundBrush}"
+                            <Border x:Name="Box" Width="15" Height="15" Background="{DynamicResource HudWindowBackgroundBrush}"
                                     BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center">
-                                <Rectangle x:Name="CheckMark" Width="8" Height="8" Fill="#0fff55" Visibility="Collapsed" />
+                                <Rectangle x:Name="CheckMark" Width="7" Height="7" Fill="#0fff55" Visibility="Collapsed" />
                             </Border>
                             <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
@@ -65,6 +65,7 @@
                                 <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#4280f1" />
                                 <Setter Property="Foreground" Value="#0fff55" />
                             </Trigger>
+
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#0fff55" />
                                 <Setter Property="Foreground" Value="#0fff55" />
@@ -90,7 +91,7 @@
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="28" />
+                                                    <ColumnDefinition Width="26" />
                                                 </Grid.ColumnDefinitions>
                                                 <Path x:Name="Arrow" Grid.Column="1" Data="M 0,0 L 8,0 L 4,5 Z"
                                                       Fill="#4280f1" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -116,7 +117,7 @@
                             <ContentPresenter x:Name="ContentSite" IsHitTestVisible="False"
                                               Content="{TemplateBinding SelectionBoxItem}"
                                               ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                              Margin="10,0,30,0" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                              Margin="10,0,28,0" VerticalAlignment="Center" HorizontalAlignment="Left" />
                             <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
                                    AllowsTransparency="True" Focusable="False" PopupAnimation="None">
                                 <Grid MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
@@ -135,6 +136,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
         <Style TargetType="Slider">
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
@@ -203,6 +205,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
         <Style x:Key="CyberTabItemStyle" TargetType="TabItem">
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Foreground" Value="#4280f1" />
@@ -212,18 +215,22 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="TabBorder" Background="{DynamicResource HudPanelBackgroundBrush}" BorderBrush="#4280f1" BorderThickness="1,1,1,1"
-                                Margin="0,0,12,8" Padding="12,10">
-                            <StackPanel Orientation="Horizontal">
-                                <Rectangle x:Name="Indicator" Width="3" Height="14" Fill="#4280f1" Margin="0,0,8,0" />
+                        <Border x:Name="TabBorder" Background="{DynamicResource HudPanelBackgroundBrush}"
+                                BorderBrush="#444280f1" BorderThickness="1" Margin="0,0,0,6" Padding="12,9">
+                            <DockPanel LastChildFill="False">
+                                <Rectangle x:Name="Indicator" Width="3" Height="14" Fill="#4280f1" Margin="0,0,8,0" DockPanel.Dock="Left" />
                                 <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
-                            </StackPanel>
+                                <TextBlock x:Name="ArrowMarker" Text="&gt;" Foreground="#4280f1" FontSize="11"
+                                           DockPanel.Dock="Right" VerticalAlignment="Center" Opacity="0.4" />
+                            </DockPanel>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="TabBorder" Property="Background" Value="#140fff55" />
+                                <Setter TargetName="TabBorder" Property="Background" Value="#160fff55" />
                                 <Setter TargetName="TabBorder" Property="BorderBrush" Value="#0fff55" />
                                 <Setter TargetName="Indicator" Property="Fill" Value="#0fff55" />
+                                <Setter TargetName="ArrowMarker" Property="Foreground" Value="#0fff55" />
+                                <Setter TargetName="ArrowMarker" Property="Opacity" Value="1" />
                                 <Setter Property="Foreground" Value="#0fff55" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -270,11 +277,12 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
         <Style x:Key="CyberCardBorderStyle" TargetType="Border">
-            <Setter Property="BorderBrush" Value="#4280f1" />
+            <Setter Property="BorderBrush" Value="#664280f1" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Background" Value="{DynamicResource HudPanelBackgroundBrush}" />
-            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Padding" Value="14,11" />
             <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
         <Style x:Key="CyberDangerCardBorderStyle" TargetType="Border" BasedOn="{StaticResource CyberCardBorderStyle}">
@@ -292,8 +300,8 @@
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style x:Key="MutedHintStyle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#8fa8d6" />
-            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Foreground" Value="#A6f0f1f5" />
+            <Setter Property="FontSize" Value="10.5" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style x:Key="CyberActionButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -301,7 +309,7 @@
             <Setter Property="Foreground" Value="#4280f1" />
             <Setter Property="BorderBrush" Value="#4280f1" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Padding" Value="10,5" />
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Cursor" Value="Hand" />
@@ -324,15 +332,17 @@
     </Window.RenderTransform>
 
     <Grid>
-        <!-- Срезанный корпус окна 16:9 (Chamfer) -->
-        <Path Data="M 16,0 L 768,0 L 768,416 L 752,432 L 0,432 L 0,16 Z"
+        <!-- Корпус окна 880x560 со срезанными углами (Chamfer) -->
+        <Path Data="M 18,0 L 880,0 L 880,542 L 862,560 L 0,560 L 0,18 Z"
               Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
-        <Path Data="M 16,0 L 768,0 L 768,416 L 752,432 L 0,432 L 0,16 Z"
+        <Path Data="M 18,0 L 880,0 L 880,542 L 862,560 L 0,560 L 0,18 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
-        <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" />
-        <Path Data="M 740,432 L 752,432 L 768,416 L 768,404" Stroke="#0fff55" StrokeThickness="2" />
+        <Path Data="M 0,28 L 0,18 L 18,0 L 32,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 848,560 L 862,560 L 880,542 L 880,528" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 864,0 L 880,0 L 880,16" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Path Data="M 0,544 L 0,560 L 16,560" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
 
-        <Grid x:Name="RootContentGrid" Margin="18,14,18,14">
+        <Grid x:Name="RootContentGrid" Margin="20,16,20,16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -341,78 +351,104 @@
             </Grid.RowDefinitions>
 
             <DockPanel Grid.Row="0" LastChildFill="False">
-                <TextBlock FontSize="13" VerticalAlignment="Center">
+                <TextBlock FontSize="13.5" VerticalAlignment="Center">
                     <Run Text="[ONLINE] " Foreground="#fe092b" FontWeight="Bold" />
                     <Run Text="CAPRI//CONFIG_LINK" Foreground="#f0f1f5" FontWeight="Bold" />
-                    <Run x:Name="VersionRun" Text="" Foreground="#4280f1" FontSize="11" FontWeight="Normal" />
+                    <Run x:Name="VersionRun" Text="" Foreground="#4280f1" FontSize="11.5" FontWeight="Normal" />
                 </TextBlock>
                 <Button Content="[X]" Width="32" Height="24" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
                         BorderBrush="#fe092b" BorderThickness="1" Cursor="Hand" Click="CloseButton_Click"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
+                <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
+                        Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="SYS://WIN11_X64 · ADMIN" Foreground="#4280f1" FontSize="10" FontWeight="Bold" />
+                </Border>
             </DockPanel>
-            <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,8,0,10" />
+            <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,10,0,12" />
+
             <TabControl x:Name="SettingsTabControl" Grid.Row="2" TabStripPlacement="Left"
-                        Background="Transparent" BorderThickness="0" Margin="0,0,0,10"
+                        Background="Transparent" BorderThickness="0" Margin="0,0,0,12"
                         SelectionChanged="SettingsTabControl_SelectionChanged">
                 <TabControl.Resources>
                     <Style TargetType="TabPanel">
-                        <Setter Property="Width" Value="185" />
+                        <Setter Property="Width" Value="196" />
+                        <Setter Property="Margin" Value="0,0,14,0" />
                     </Style>
                 </TabControl.Resources>
 
                 <!-- Вкладка 1: Персонаж и поведение -->
                 <TabItem Header="[01] КАПРИ" Style="{StaticResource CyberTabItemStyle}">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                         <StackPanel>
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <StackPanel>
-                                    <DockPanel Margin="0,0,0,6">
-                                        <TextBlock Text="[SCALE_PROTOCOL] Размер" Style="{StaticResource SectionTitleStyle}" />
-                                        <TextBlock x:Name="ScaleLabel" Text="[100%]" Style="{StaticResource ValueBadgeStyle}" />
-                                    </DockPanel>
-                                    <Slider x:Name="ScaleSlider" Minimum="0" Maximum="7" TickFrequency="1"
-                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                                            ValueChanged="ScaleSlider_ValueChanged" Cursor="Hand" />
-                                </StackPanel>
-                            </Border>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <TextBlock Text="[SCALE_PROTOCOL] Размер" Style="{StaticResource SectionTitleStyle}" />
+                                            <TextBlock x:Name="ScaleLabel" Text="[100%]" Style="{StaticResource ValueBadgeStyle}" />
+                                        </DockPanel>
+                                        <Slider x:Name="ScaleSlider" Minimum="0" Maximum="7" TickFrequency="1"
+                                                IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                                ValueChanged="ScaleSlider_ValueChanged" Cursor="Hand" />
+                                        <TextBlock Text="Масштаб спрайта на рабочем столе (25%–250%)" Style="{StaticResource MutedHintStyle}" Margin="0,8,0,0" />
+                                    </StackPanel>
+                                </Border>
 
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <StackPanel>
-                                    <DockPanel Margin="0,0,0,6">
-                                        <TextBlock Text="[IDLE_PROTOCOL] Таймер ухода" Style="{StaticResource SectionTitleStyle}" />
-                                        <TextBlock x:Name="TimeoutLabel" Text="[5 сек]" Style="{StaticResource ValueBadgeStyle}" />
-                                    </DockPanel>
-                                    <Slider x:Name="TimeoutSlider" Minimum="0" Maximum="2" TickFrequency="1"
-                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                                            ValueChanged="TimeoutSlider_ValueChanged" Cursor="Hand" />
-                                </StackPanel>
-                            </Border>
+                                <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <TextBlock Text="[IDLE_PROTOCOL] Таймер ухода" Style="{StaticResource SectionTitleStyle}" />
+                                            <TextBlock x:Name="TimeoutLabel" Text="[5 сек]" Style="{StaticResource ValueBadgeStyle}" />
+                                        </DockPanel>
+                                        <Slider x:Name="TimeoutSlider" Minimum="0" Maximum="2" TickFrequency="1"
+                                                IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                                ValueChanged="TimeoutSlider_ValueChanged" Cursor="Hand" />
+                                        <TextBlock Text="Время бездействия до автоматического ухода" Style="{StaticResource MutedHintStyle}" Margin="0,8,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
 
                             <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                                 <StackPanel>
-                                    <CheckBox x:Name="SelfReminderEnabledCheckBox" Content="[REMINDER_PROTOCOL] Напоминание о себе"
-                                              Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="SelfReminderEnabledCheckBox_Changed" Unchecked="SelfReminderEnabledCheckBox_Changed"
-                                              Margin="0,0,0,8" />
-                                    <DockPanel Margin="0,0,0,4">
-                                        <TextBlock Text="От (мин):" Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
-                                        <TextBlock x:Name="SelfReminderMinLabel" Text="[10 мин]" Foreground="#4280f1" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" />
+                                    <DockPanel Margin="0,0,0,10">
+                                        <CheckBox x:Name="SelfReminderEnabledCheckBox" Content="[REMINDER_PROTOCOL] Напоминание о себе"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="SelfReminderEnabledCheckBox_Changed" Unchecked="SelfReminderEnabledCheckBox_Changed" />
+                                        <TextBlock x:Name="SelfReminderCountdownLabel" Text="[--:--]" Foreground="#0fff55" FontWeight="Bold" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                     </DockPanel>
-                                    <Slider x:Name="SelfReminderMinSlider" Minimum="1" Maximum="120" TickFrequency="10"
-                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                                            ValueChanged="SelfReminderSlider_ValueChanged" Cursor="Hand" Margin="0,0,0,6" />
-                                    <DockPanel Margin="0,0,0,4">
-                                        <TextBlock Text="До (мин):" Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
-                                        <TextBlock x:Name="SelfReminderMaxLabel" Text="[30 мин]" Foreground="#4280f1" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" />
-                                    </DockPanel>
-                                    <Slider x:Name="SelfReminderMaxSlider" Minimum="1" Maximum="120" TickFrequency="10"
-                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                                            ValueChanged="SelfReminderSlider_ValueChanged" Cursor="Hand" Margin="0,0,0,8" />
-                                    <DockPanel>
-                                        <TextBlock Text="До следующего напоминания:" Foreground="#8fa8d6" FontSize="11" FontWeight="Bold" />
-                                        <TextBlock x:Name="SelfReminderCountdownLabel" Text="[--:--]" Foreground="#0fff55" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" />
-                                    </DockPanel>
+                                    <Grid>
+
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <DockPanel Margin="0,0,0,4">
+                                                <TextBlock Text="От (мин):" Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
+                                                <TextBlock x:Name="SelfReminderMinLabel" Text="[10 мин]" Foreground="#4280f1" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" />
+                                            </DockPanel>
+                                            <Slider x:Name="SelfReminderMinSlider" Minimum="1" Maximum="120" TickFrequency="10"
+                                                    IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                                    ValueChanged="SelfReminderSlider_ValueChanged" Cursor="Hand" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <DockPanel Margin="0,0,0,4">
+                                                <TextBlock Text="До (мин):" Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
+                                                <TextBlock x:Name="SelfReminderMaxLabel" Text="[30 мин]" Foreground="#4280f1" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" />
+                                            </DockPanel>
+                                            <Slider x:Name="SelfReminderMaxSlider" Minimum="1" Maximum="120" TickFrequency="10"
+                                                    IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                                    ValueChanged="SelfReminderSlider_ValueChanged" Cursor="Hand" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Случайный интервал автономного появления Капри на экране" Style="{StaticResource MutedHintStyle}" Margin="0,8,0,0" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -421,93 +457,116 @@
 
                 <!-- Вкладка 2: Экран, эффекты и HUD-островки -->
                 <TabItem Header="[02] ЭКРАН И HUD" Style="{StaticResource CyberTabItemStyle}">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
-                        <StackPanel>
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <StackPanel>
-                                    <TextBlock Text="[DISPLAY_PROTOCOL] Монитор и область эффектов" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,6" />
-                                    <ComboBox x:Name="MonitorComboBox" Height="28" FontWeight="Bold" FontSize="12"
-                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                              SelectionChanged="MonitorComboBox_SelectionChanged" Margin="0,0,0,10" />
-                                    <CheckBox x:Name="EffectsSelectedMonitorCheckBox" Content="Эффекты только на выбранном мониторе"
-                                              Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="EffectsSelectedMonitorCheckBox_Changed" Unchecked="EffectsSelectedMonitorCheckBox_Changed" />
-                                </StackPanel>
-                            </Border>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <StackPanel>
-                                    <DockPanel Margin="0,0,0,6">
-                                        <TextBlock Text="[GLITCH_PROTOCOL] Глитчи экрана" Style="{StaticResource SectionTitleStyle}" />
-                                        <TextBlock x:Name="GlitchLabel" Text="[Выкл]" Style="{StaticResource ValueBadgeStyle}" />
-                                    </DockPanel>
-                                    <Slider x:Name="GlitchSlider" Minimum="0" Maximum="4" TickFrequency="1"
-                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                                            ValueChanged="GlitchSlider_ValueChanged" Cursor="Hand" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <StackPanel>
-                                    <TextBlock Text="[HUD_ISLANDS] Островки на экране" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
-                                <CheckBox x:Name="MusicIslandEnabledCheckBox" Content="Музыкальный островок вверху экрана"
-                                          Style="{StaticResource CyberCheckBoxStyle}"
-                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="MusicIslandEnabledCheckBox_Changed" Unchecked="MusicIslandEnabledCheckBox_Changed"
-                                          Margin="0,0,0,8" />
-                                <DockPanel LastChildFill="False">
-                                    <CheckBox x:Name="BatteryIslandEnabledCheckBox" Content="Островок заряда BT-девайсов"
-                                              Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="BatteryIslandEnabledCheckBox_Changed" Unchecked="BatteryIslandEnabledCheckBox_Changed" />
-                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                                        <TextBlock Text="Порог:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                        <ComboBox x:Name="BatteryThresholdComboBox" Width="72" Height="24" FontWeight="Bold" FontSize="11"
+                            <StackPanel Grid.Column="0">
+                                <Border Style="{StaticResource CyberCardBorderStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="[DISPLAY_PROTOCOL] Монитор" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
+                                        <ComboBox x:Name="MonitorComboBox" Height="28" FontWeight="Bold" FontSize="12"
                                                   Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                                  SelectionChanged="BatteryThresholdComboBox_SelectionChanged" />
+                                                  SelectionChanged="MonitorComboBox_SelectionChanged" Margin="0,0,0,10" />
+                                        <CheckBox x:Name="EffectsSelectedMonitorCheckBox" Content="Эффекты только на этом мониторе"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="EffectsSelectedMonitorCheckBox_Changed" Unchecked="EffectsSelectedMonitorCheckBox_Changed" />
                                     </StackPanel>
-                                </DockPanel>
-                            </StackPanel>
-                        </Border>
+                                </Border>
 
-                        <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
-                            <StackPanel>
-                                <TextBlock Text="[TRANSPARENCY_PROTOCOL] Прозрачность" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
-                                <CheckBox x:Name="IslandsTransparentCheckBox" Content="Прозрачный фон островков (музыка и заряд)"
-                                          Style="{StaticResource CyberCheckBoxStyle}"
-                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="IslandsTransparentCheckBox_Changed" Unchecked="IslandsTransparentCheckBox_Changed"
-                                          Margin="0,0,0,8" />
-                                <CheckBox x:Name="WindowsTransparentCheckBox" Content="Прозрачный фон всех остальных окон"
-                                          Style="{StaticResource CyberCheckBoxStyle}"
-                                          Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                          Checked="WindowsTransparentCheckBox_Changed" Unchecked="WindowsTransparentCheckBox_Changed" />
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <TextBlock Text="[GLITCH_PROTOCOL] Глитчи экрана" Style="{StaticResource SectionTitleStyle}" />
+                                            <TextBlock x:Name="GlitchLabel" Text="[Выкл]" Style="{StaticResource ValueBadgeStyle}" />
+                                        </DockPanel>
+                                        <Slider x:Name="GlitchSlider" Minimum="0" Maximum="4" TickFrequency="1"
+                                                IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                                ValueChanged="GlitchSlider_ValueChanged" Cursor="Hand" />
+                                        <TextBlock Text="Интенсивность полноэкранных цифровых помех" Style="{StaticResource MutedHintStyle}" Margin="0,8,0,0" />
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
-                        </Border>
-                        </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <Border Style="{StaticResource CyberCardBorderStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="[HUD_ISLANDS] Островки на экране" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
+                                        <CheckBox x:Name="MusicIslandEnabledCheckBox" Content="Музыкальный островок (верх)"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="MusicIslandEnabledCheckBox_Changed" Unchecked="MusicIslandEnabledCheckBox_Changed"
+                                                  Margin="0,0,0,8" />
+                                        <CheckBox x:Name="BatteryIslandEnabledCheckBox" Content="Островок заряда BT-девайсов"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="BatteryIslandEnabledCheckBox_Changed" Unchecked="BatteryIslandEnabledCheckBox_Changed"
+                                                  Margin="0,0,0,8" />
+                                        <DockPanel LastChildFill="False">
+                                            <TextBlock Text="Порог низкого заряда:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="BatteryThresholdComboBox" Width="76" Height="24" FontWeight="Bold" FontSize="11"
+                                                      Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}" DockPanel.Dock="Right"
+                                                      SelectionChanged="BatteryThresholdComboBox_SelectionChanged" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                    <StackPanel>
+                                        <TextBlock Text="[TRANSPARENCY_PROTOCOL] Прозрачность" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
+                                        <CheckBox x:Name="IslandsTransparentCheckBox" Content="Прозрачный фон островков"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="IslandsTransparentCheckBox_Changed" Unchecked="IslandsTransparentCheckBox_Changed"
+                                                  Margin="0,0,0,8" />
+                                        <CheckBox x:Name="WindowsTransparentCheckBox" Content="Прозрачный фон остальных окон"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="WindowsTransparentCheckBox_Changed" Unchecked="WindowsTransparentCheckBox_Changed" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
                     </ScrollViewer>
                 </TabItem>
+
                 <!-- Вкладка 3: Голос и звук -->
                 <TabItem Header="[03] ГОЛОС И ЗВУК" Style="{StaticResource CyberTabItemStyle}">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                         <StackPanel>
                             <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <StackPanel>
-                                    <TextBlock Text="[VOICE_PROTOCOL] Распознавание речи" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,6" />
-                                    <ComboBox x:Name="SpeechEngineComboBox" Height="28" FontWeight="Bold" FontSize="12"
-                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                              SelectionChanged="SpeechEngineComboBox_SelectionChanged" Margin="0,0,0,8" />
-                                    <TextBlock Text="Микрофон" Foreground="#4280f1" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
-                                    <ComboBox x:Name="MicrophoneComboBox" Height="28" FontWeight="Bold" FontSize="12"
-                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                              SelectionChanged="MicrophoneComboBox_SelectionChanged" />
+                                    <TextBlock Text="[VOICE_PROTOCOL] Распознавание речи" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,10" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Движок STT" Foreground="#4280f1" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
+                                            <ComboBox x:Name="SpeechEngineComboBox" Height="28" FontWeight="Bold" FontSize="12"
+                                                      Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                                      SelectionChanged="SpeechEngineComboBox_SelectionChanged" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Микрофон" Foreground="#4280f1" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
+                                            <ComboBox x:Name="MicrophoneComboBox" Height="28" FontWeight="Bold" FontSize="12"
+                                                      Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                                      SelectionChanged="MicrophoneComboBox_SelectionChanged" />
+                                        </StackPanel>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 
                             <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                                 <StackPanel>
-                                    <DockPanel Margin="0,0,0,6">
+                                    <DockPanel Margin="0,0,0,8">
                                         <CheckBox x:Name="SoundEnabledCheckBox" Content="[AUDIO_PROTOCOL] Звуки 16-bit"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
                                                   Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
@@ -517,6 +576,7 @@
                                     <Slider x:Name="SoundVolumeSlider" Minimum="0" Maximum="100" TickFrequency="10"
                                             IsSnapToTickEnabled="True" TickPlacement="BottomRight"
                                             ValueChanged="SoundVolumeSlider_ValueChanged" Cursor="Hand" />
+                                    <TextBlock Text="Громкость синтезированных UI- и системных эффектов" Style="{StaticResource MutedHintStyle}" Margin="0,8,0,0" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -525,15 +585,18 @@
 
                 <!-- Вкладка 4: Медиа и Discord -->
                 <TabItem Header="[04] МЕДИА" Style="{StaticResource CyberTabItemStyle}">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                         <StackPanel>
                             <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <StackPanel>
-                                    <TextBlock Text="[MUSIC_PROTOCOL] Музыкальный сервис" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,6" />
-                                    <ComboBox x:Name="MusicProviderComboBox" Height="28" FontWeight="Bold" FontSize="12"
-                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                              SelectionChanged="MusicProviderComboBox_SelectionChanged" />
-                                </StackPanel>
+                                <DockPanel LastChildFill="False">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="[MUSIC_PROTOCOL] Музыкальный сервис" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,2" />
+                                        <TextBlock Text="Источник для голосового управления и музыкального островка" Style="{StaticResource MutedHintStyle}" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="MusicProviderComboBox" Width="210" Height="28" FontWeight="Bold" FontSize="12"
+                                              Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}" DockPanel.Dock="Right"
+                                              VerticalAlignment="Center" SelectionChanged="MusicProviderComboBox_SelectionChanged" />
+                                </DockPanel>
                             </Border>
 
                             <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
@@ -542,38 +605,49 @@
                                               Style="{StaticResource CyberCheckBoxStyle}"
                                               Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                               Checked="DiscordRpcCheckBox_Changed" Unchecked="DiscordRpcCheckBox_Changed"
-                                              Margin="0,0,0,8" />
-                                    <Border x:Name="DiscordElementsPanel" BorderBrush="#1c3566" BorderThickness="1"
-                                            Background="{DynamicResource HudWindowBackgroundBrush}" Padding="12,8">
-                                <StackPanel>
-                                    <TextBlock Text="[PRESENCE_ELEMENTS] Отображаемые элементы" Foreground="#0fff55"
-                                               FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
-                                    <CheckBox x:Name="DiscordShowTrackCheckBox" Content="Текущий трек / статус ожидания"
-                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
-                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                    <CheckBox x:Name="DiscordShowTimestampsCheckBox" Content="Таймер прогресса трека"
-                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
-                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                    <CheckBox x:Name="DiscordShowSpeechEngineCheckBox" Content="Модель распознавания речи (STT)"
-                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
-                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                    <CheckBox x:Name="DiscordShowVersionCheckBox" Content="Версия Капри"
-                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
-                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                    <CheckBox x:Name="DiscordShowDownloadButtonCheckBox" Content="Кнопка «Сайт Capricorn»"
-                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,6"
-                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                    <CheckBox x:Name="DiscordShowAssetsCheckBox" Content="Иконки и логотип приложения"
-                                              Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
-                                    </StackPanel>
-                                </Border>
+                                              Margin="0,0,0,10" />
+                                    <Border x:Name="DiscordElementsPanel" BorderBrush="#444280f1" BorderThickness="1"
+                                            Background="{DynamicResource HudWindowBackgroundBrush}" Padding="14,10">
+                                        <StackPanel>
+                                            <TextBlock Text="[PRESENCE_ELEMENTS] Отображаемые элементы" Foreground="#0fff55"
+                                                       FontSize="11.5" FontWeight="Bold" Margin="0,0,0,10" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="12" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <CheckBox x:Name="DiscordShowTrackCheckBox" Content="Текущий трек / ожидание"
+                                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,8"
+                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                                    <CheckBox x:Name="DiscordShowTimestampsCheckBox" Content="Таймер прогресса трека"
+                                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,8"
+                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                                    <CheckBox x:Name="DiscordShowSpeechEngineCheckBox" Content="Модель речи (STT)"
+                                                              Style="{StaticResource CyberCheckBoxStyle}"
+                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <CheckBox x:Name="DiscordShowVersionCheckBox" Content="Версия Капри"
+                                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,8"
+                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                                    <CheckBox x:Name="DiscordShowDownloadButtonCheckBox" Content="Кнопка «Сайт Capricorn»"
+                                                              Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,8"
+                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                                    <CheckBox x:Name="DiscordShowAssetsCheckBox" Content="Иконки и логотип"
+                                                              Style="{StaticResource CyberCheckBoxStyle}"
+                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -582,95 +656,112 @@
 
                 <!-- Вкладка 5: Система, обновления и инструменты -->
                 <TabItem Header="[05] СИСТЕМА" Style="{StaticResource CyberTabItemStyle}">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                         <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                    <StackPanel>
+                                        <CheckBox x:Name="AutoStartCheckBox" Content="[STARTUP_PROTOCOL] Автозагрузка"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="AutoStartCheckBox_Changed" Unchecked="AutoStartCheckBox_Changed" />
+                                        <TextBlock Text="Запуск через Планировщик Windows при входе в систему"
+                                                   Style="{StaticResource MutedHintStyle}" Margin="23,6,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                    <StackPanel>
+                                        <CheckBox x:Name="ResourceLimitCheckBox" Content="[ECO_PROTOCOL] Экономия ресурсов"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Checked="ResourceLimitCheckBox_Changed" Unchecked="ResourceLimitCheckBox_Changed" />
+                                        <TextBlock Text="Отключает STT и глитчи, снижает частоту опроса и приоритет"
+                                                   Style="{StaticResource MutedHintStyle}" Margin="23,6,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                    <StackPanel>
+                                        <DockPanel LastChildFill="False">
+                                            <CheckBox x:Name="AutoUpdateCheckBox" Content="[OTA_PROTOCOL] Автообновление"
+                                                      Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#0fff55" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="AutoUpdateCheckBox_Changed" Unchecked="AutoUpdateCheckBox_Changed" />
+                                            <Button x:Name="CheckUpdatesBtn" Content="[ПРОВЕРИТЬ]" DockPanel.Dock="Right"
+                                                    Style="{StaticResource CyberActionButtonStyle}" Click="CheckUpdatesButton_Click" />
+                                        </DockPanel>
+                                        <TextBlock x:Name="UpdateStatusText" Foreground="#4280f1" FontSize="10.5"
+                                                   Margin="0,6,0,0" Visibility="Collapsed" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                    <StackPanel>
+                                        <TextBlock Text="[TOOLS_PROTOCOL] Инструменты" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="OpenTerminalBtn" Grid.Column="0" Content="[ТЕРМИНАЛ]"
+                                                    Style="{StaticResource CyberActionButtonStyle}" Click="OpenTerminalButton_Click" />
+                                            <Button x:Name="OpenTrelloBtn" Grid.Column="2" Content="[TRELLO]"
+                                                    Style="{StaticResource CyberActionButtonStyle}" Click="OpenTrelloButton_Click" />
+                                            <Button x:Name="OpenWebsiteBtn" Grid.Column="4" Content="[САЙТ]"
+                                                    Style="{StaticResource CyberActionButtonStyle}" Click="OpenWebsiteButton_Click" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
                             <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <StackPanel>
-                                    <CheckBox x:Name="AutoStartCheckBox" Content="[STARTUP_PROTOCOL] Автозагрузка Windows"
-                                              Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="AutoStartCheckBox_Changed" Unchecked="AutoStartCheckBox_Changed" />
-                                    <Rectangle Height="1" Fill="#1c3566" Margin="0,10,0,10" />
                                     <DockPanel LastChildFill="False" Margin="0,0,0,6">
                                         <TextBlock Text="[USB_TRIGGER_PROTOCOL] Запуск по USB-флешке" Style="{StaticResource SectionTitleStyle}" />
                                         <TextBlock x:Name="UsbTriggerStatusText" Text="[НЕ НАСТРОЕНО]" DockPanel.Dock="Right"
-                                                   Foreground="#8fa8d6" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                                   Foreground="#A6f0f1f5" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
                                             <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="8" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <ComboBox x:Name="UsbDriveComboBox" Grid.Column="0" Height="28" FontWeight="Bold" FontSize="12"
-                                                  Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}" Margin="0,0,8,0" />
-                                        <Button x:Name="RefreshUsbDrivesBtn" Grid.Column="1" Content="[↻]" ToolTip="Обновить список флешек"
-                                                Height="28" Margin="0,0,8,0" Style="{StaticResource CyberActionButtonStyle}"
+                                                  Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}" />
+                                        <Button x:Name="RefreshUsbDrivesBtn" Grid.Column="2" Content="[↻]" ToolTip="Обновить список флешек"
+                                                Height="28" Width="36" Style="{StaticResource CyberActionButtonStyle}"
                                                 Click="RefreshUsbDrivesButton_Click" />
-                                        <Button x:Name="SaveUsbTriggerBtn" Grid.Column="2" Content="[СОХРАНИТЬ]"
+                                        <Button x:Name="SaveUsbTriggerBtn" Grid.Column="4" Content="[СОХРАНИТЬ]"
                                                 Height="28" Style="{StaticResource CyberSuccessButtonStyle}"
                                                 Click="SaveUsbTriggerButton_Click" />
                                     </Grid>
-                                    <TextBlock Text="Создаёт задачу в Планировщике задач для запуска Капри при подключении выбранной флешки"
+                                    <TextBlock Text="Создаёт задачу в Планировщике для запуска Капри при подключении выбранного накопителя"
                                                Style="{StaticResource MutedHintStyle}" Margin="0,6,0,0" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <StackPanel>
-                                    <DockPanel LastChildFill="False">
-                                        <CheckBox x:Name="AutoUpdateCheckBox" Content="[OTA_PROTOCOL] Автопроверка обновлений"
-                                                  Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="AutoUpdateCheckBox_Changed" Unchecked="AutoUpdateCheckBox_Changed" />
-                                        <Button x:Name="CheckUpdatesBtn" Content="[ПРОВЕРИТЬ]" DockPanel.Dock="Right"
-                                                Style="{StaticResource CyberActionButtonStyle}" Click="CheckUpdatesButton_Click" />
-                                    </DockPanel>
-                                    <TextBlock x:Name="UpdateStatusText" Foreground="#4280f1" FontSize="11"
-                                               Margin="0,8,0,0" Visibility="Collapsed" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <StackPanel>
-                                    <CheckBox x:Name="ResourceLimitCheckBox" Content="[ECO_PROTOCOL] Жёсткое ограничение ресурсов"
-                                              Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="ResourceLimitCheckBox_Changed" Unchecked="ResourceLimitCheckBox_Changed" />
-                                    <TextBlock Text="Отключает распознавание речи и глитчи, снижает частоту опроса и приоритет процесса"
-                                               Style="{StaticResource MutedHintStyle}" Margin="24,4,0,0" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <StackPanel>
-                                    <TextBlock Text="[TOOLS_PROTOCOL] Инструменты и ссылки" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
-                                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
-                                        <TextBlock Text="Текстовый ввод команд" Foreground="#f0f1f5"
-                                                   FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
-                                        <Button x:Name="OpenTerminalBtn" Content="[ОТКРЫТЬ ТЕРМИНАЛ]" DockPanel.Dock="Right"
-                                                Style="{StaticResource CyberActionButtonStyle}" Click="OpenTerminalButton_Click" />
-                                    </DockPanel>
-                                    <DockPanel LastChildFill="False" Margin="0,0,0,8">
-                                        <TextBlock Text="Доска задач проекта" Foreground="#f0f1f5"
-                                                   FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
-                                        <Button x:Name="OpenTrelloBtn" Content="[ОТКРЫТЬ TRELLO]" DockPanel.Dock="Right"
-                                                Style="{StaticResource CyberActionButtonStyle}" Click="OpenTrelloButton_Click" />
-                                    </DockPanel>
-                                    <DockPanel LastChildFill="False">
-                                        <TextBlock Text="Сайт Капри" Foreground="#f0f1f5"
-                                                   FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
-                                        <Button x:Name="OpenWebsiteBtn" Content="[ОТКРЫТЬ САЙТ]" DockPanel.Dock="Right"
-                                                Style="{StaticResource CyberActionButtonStyle}" Click="OpenWebsiteButton_Click" />
-                                    </DockPanel>
                                 </StackPanel>
                             </Border>
 
                             <Border Style="{StaticResource CyberDangerCardBorderStyle}" Margin="0">
                                 <StackPanel>
                                     <DockPanel LastChildFill="False">
-                                        <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                            <TextBlock Text="[UNINSTALL_PROTOCOL] Полное удаление" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="440">
+                                            <TextBlock Text="[UNINSTALL_PROTOCOL] Полное удаление" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,2" />
                                             <TextBlock Text="Удаляет модели STT, настройки, задачу планировщика, временные файлы и приложение"
                                                        Style="{StaticResource MutedHintStyle}" />
                                         </StackPanel>
@@ -706,18 +797,20 @@
                         <Border Grid.Row="0" Style="{StaticResource CyberCardBorderStyle}">
                             <StackPanel>
                                 <TextBlock Text="[BIND_EDITOR] Назначить бинд" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
-                                <ComboBox x:Name="BindSettingComboBox" Style="{StaticResource CyberComboBoxStyle}" Margin="0,0,0,8" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="1.2*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="1*" />
                                         <ColumnDefinition Width="8" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Button x:Name="BindCaptureBtn" Grid.Column="0" Content="[НАЖМИТЕ ДЛЯ ЗАХВАТА КЛАВИШ]"
-                                            Padding="10,6" Foreground="#f0f1f5" Style="{StaticResource CyberActionButtonStyle}"
+                                    <ComboBox x:Name="BindSettingComboBox" Grid.Column="0" Height="30" Style="{StaticResource CyberComboBoxStyle}" />
+                                    <Button x:Name="BindCaptureBtn" Grid.Column="2" Height="30" Content="[ЗАХВАТ КЛАВИШ]"
+                                            Padding="10,5" Foreground="#f0f1f5" Style="{StaticResource CyberActionButtonStyle}"
                                             Click="BindCaptureButton_Click" />
-                                    <Button x:Name="AddBindBtn" Grid.Column="2" Content="[ДОБАВИТЬ]"
-                                            Padding="12,6" Style="{StaticResource CyberSuccessButtonStyle}"
+                                    <Button x:Name="AddBindBtn" Grid.Column="4" Height="30" Content="[ДОБАВИТЬ]"
+                                            Padding="12,5" Style="{StaticResource CyberSuccessButtonStyle}"
                                             Click="AddBindButton_Click" />
                                 </Grid>
                                 <TextBlock x:Name="BindStatusText" Foreground="#fe092b" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" />
@@ -734,14 +827,14 @@
                                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                                     <StackPanel>
                                         <TextBlock x:Name="EmptyBindsText" Text="Бинды не настроены. Выберите настройку и назначьте клавишу выше."
-                                                   Foreground="#8fa8d6" FontSize="11" TextWrapping="Wrap" />
+                                                   Foreground="#A6f0f1f5" FontSize="11" TextWrapping="Wrap" />
                                         <ItemsControl x:Name="KeybindsList">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border BorderBrush="#1c3566" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,6" Margin="0,0,0,6">
+                                                    <Border BorderBrush="#444280f1" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
                                                         <DockPanel LastChildFill="False">
                                                             <StackPanel VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding SettingLabel}" Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
+                                                                <TextBlock Text="{Binding SettingLabel}" Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" />
                                                                 <TextBlock Text="{Binding StatusNote}" Foreground="#fe092b" FontSize="10" Visibility="{Binding StatusVisibility}" />
                                                             </StackPanel>
                                                             <Button Content="[УДАЛИТЬ]" Tag="{Binding Id}" DockPanel.Dock="Right"
@@ -766,233 +859,242 @@
 
                 <!-- Вкладка 7: Пранки -->
                 <TabItem Header="[07] ПРАНКИ" Style="{StaticResource CyberTabItemStyle}">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                         <StackPanel>
-                            <Border Style="{StaticResource CyberDangerCardBorderStyle}">
-                                <StackPanel>
-                                    <TextBlock Text="[PRANK_CONSOLE] Пранки Капри" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
-                                    <TextBlock Text="Управление системой пранков и ручной вызов. Все изменения автоматически откатываются по таймеру или при нажатии сброса."
-                                               Style="{StaticResource MutedHintStyle}" />
-                                    <CheckBox x:Name="PranksEnabledCheckBox" Content="Включить пранки Капри (случайные и ручные)"
-                                              IsChecked="True" Margin="0,8,0,0" Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                    <TextBlock x:Name="PrankTriggerStatusText" Text=" " Foreground="#0fff55" FontSize="11" FontWeight="Bold" Margin="0,6,0,0" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankMouseInversionCheckBox" Content="[01] Инверсия кнопок мыши"
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.35*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Style="{StaticResource CyberDangerCardBorderStyle}" Margin="0">
+                                    <StackPanel>
+                                        <TextBlock Text="[PRANK_CONSOLE] Пранки Капри" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,4" />
+                                        <CheckBox x:Name="PranksEnabledCheckBox" Content="Включить случайные и ручные пранки"
                                                   IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                   Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Меняет местами левую и правую кнопки мыши на 5–13 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                        <TextBlock x:Name="PrankTriggerStatusText" Text=" " Foreground="#0fff55" FontSize="10.5" FontWeight="Bold" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
-                                    <Button x:Name="TriggerMousePrankBtn" Content="[ЗАПУСТИТЬ]" Tag="MouseInversion" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankScreenFlipCheckBox" Content="[02] Переворот экрана 180°"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Переворачивает изображение выбранного монитора на 5–13 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                    <StackPanel>
+                                        <DockPanel LastChildFill="False" Margin="0,0,0,8">
+                                            <TextBlock Text="[RECOVERY] Диспетчер задач" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TaskMgrStatusText" Text="[ДОСТУПЕН]" Foreground="#0fff55" FontSize="10.5" FontWeight="Bold" DockPanel.Dock="Right" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button x:Name="EnableTaskMgrBtn" Grid.Column="0" Content="[ВКЛЮЧИТЬ]"
+                                                    Style="{StaticResource CyberActionButtonStyle}" Click="EnableTaskMgrButton_Click" />
+                                            <Button Grid.Column="2" Content="[СБРОС ВСЕХ]"
+                                                    Style="{StaticResource CyberSuccessButtonStyle}" Click="RestoreAllPranksButton_Click" />
+                                        </Grid>
                                     </StackPanel>
-                                    <Button x:Name="TriggerScreenFlipPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="ScreenFlip" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
+                                </Border>
+                            </Grid>
 
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankDisableTaskManagerCheckBox" Content="[03] Блокировка Диспетчера задач"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Временно отключает Диспетчер задач в реестре на 1–10 мин" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerTaskMgrPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="DisableTaskManager" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberDangerCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankWinlockerCheckBox" Content="[04] Винлокер Капри"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#fe092b" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Экран блокировки со случайным неизвестным паролем и мини-игрой для взлома" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerWinlockerPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="Winlocker" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Background="#26fe092b" Style="{StaticResource CyberDangerButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankKeyboardLockCheckBox" Content="[05] Блокировка клавиатуры"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Временно блокирует ввод с клавиатуры на 7–11 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerKeyboardLockPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="KeyboardLock" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankMouseLockCheckBox" Content="[06] Блокировка мыши"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Временно замораживает курсор и кнопки мыши на 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerMouseLockPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="MouseLock" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankDisconnectInternetCheckBox" Content="[07] Отключение интернета"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Отключает активные сетевые адаптеры на 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerDisconnectInternetPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="DisconnectInternet" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankMuteSoundCheckBox" Content="[08] Выключение звука"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Временно переводит системный звук в Mute на 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerMuteSoundPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="MuteSound" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankCrashSpotifyCheckBox" Content="[09] Краш Spotify"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Внезапно завершает запущенный процесс Spotify" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerCrashSpotifyPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="CrashSpotify" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankCrashSteamCheckBox" Content="[10] Краш Steam"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Внезапно завершает запущенный клиент Steam" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerCrashSteamPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="CrashSteam" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankCrashDiscordCheckBox" Content="[11] Краш Discord"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Внезапно завершает запущенный клиент Discord" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerCrashDiscordPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="CrashDiscord" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankCrashBrowserCheckBox" Content="[12] Краш браузера"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Закрывает запущенные браузеры (Chrome, Edge, Firefox, Opera и др.)" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerCrashBrowserPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="CrashBrowser" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberDangerCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankFakeSystemErrorsCheckBox" Content="[13] Фейковые системные ошибки"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#fe092b" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Показывает пугающие критические ошибки Windows (полностью безопасны)" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerFakeSystemErrorsPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="FakeSystemErrors" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Background="#26fe092b" Style="{StaticResource CyberDangerButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center" MaxWidth="340">
-                                        <CheckBox x:Name="PrankBrowserSearchCheckBox" Content="[14] Поисковые запросы в браузере"
-                                                  IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                                  Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
-                                        <TextBlock Text="Открывает в браузере случайный поисковый запрос про Капри" Style="{StaticResource MutedHintStyle}" Margin="24,2,0,0" />
-                                    </StackPanel>
-                                    <Button x:Name="TriggerBrowserSearchPrankBtn" Content="[ЗАПУСТИТЬ]" Tag="BrowserSearch" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Padding="12,5" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
-                                </DockPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CyberCardBorderStyle}">
-                                <DockPanel LastChildFill="False">
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="[TASKMGR_RECOVERY] Диспетчер задач" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,4" />
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Статус: " Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
-                                            <TextBlock x:Name="TaskMgrStatusText" Text="[ДОСТУПЕН]" Foreground="#0fff55" FontSize="11" FontWeight="Bold" />
+                            <UniformGrid Columns="2">
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0,0,5,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankMouseInversionCheckBox" Content="[01] Инверсия мыши"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Кнопки мыши 5–13 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                    </StackPanel>
-                                    <Button x:Name="EnableTaskMgrBtn" Content="[ВКЛЮЧИТЬ]" DockPanel.Dock="Right"
-                                            VerticalAlignment="Center" Style="{StaticResource CyberActionButtonStyle}" Click="EnableTaskMgrButton_Click" />
-                                </DockPanel>
-                            </Border>
+                                        <Button x:Name="TriggerMousePrankBtn" Content="[RUN]" Tag="MouseInversion" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
 
-                            <Button Content="[СБРОСИТЬ ВСЕ АКТИВНЫЕ ПРАНКИ]" Height="32"
-                                    Style="{StaticResource CyberSuccessButtonStyle}" Click="RestoreAllPranksButton_Click" />
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="5,0,0,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankScreenFlipCheckBox" Content="[02] Переворот 180°"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Поворот экрана 5–13 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerScreenFlipPrankBtn" Content="[RUN]" Tag="ScreenFlip" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0,0,5,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankDisableTaskManagerCheckBox" Content="[03] Блок TaskMgr"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Реестр на 1–10 мин" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerTaskMgrPrankBtn" Content="[RUN]" Tag="DisableTaskManager" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberDangerCardBorderStyle}" Margin="5,0,0,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankWinlockerCheckBox" Content="[04] Винлокер Капри"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#fe092b" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Блокировка + мини-игра" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerWinlockerPrankBtn" Content="[RUN]" Tag="Winlocker" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Background="#26fe092b" Style="{StaticResource CyberDangerButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0,0,5,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankKeyboardLockCheckBox" Content="[05] Блок клавиатуры"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Перехват ввода 7–11 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerKeyboardLockPrankBtn" Content="[RUN]" Tag="KeyboardLock" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="5,0,0,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankMouseLockCheckBox" Content="[06] Блок мыши"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Заморозка курсора 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerMouseLockPrankBtn" Content="[RUN]" Tag="MouseLock" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0,0,5,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankDisconnectInternetCheckBox" Content="[07] Блок интернета"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Отключение сети 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerDisconnectInternetPrankBtn" Content="[RUN]" Tag="DisconnectInternet" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="5,0,0,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankMuteSoundCheckBox" Content="[08] Выключение звука"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Системный Mute 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerMuteSoundPrankBtn" Content="[RUN]" Tag="MuteSound" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0,0,5,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankCrashSpotifyCheckBox" Content="[09] Краш Spotify"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Закрывает процесс Spotify" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerCrashSpotifyPrankBtn" Content="[RUN]" Tag="CrashSpotify" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="5,0,0,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankCrashSteamCheckBox" Content="[10] Краш Steam"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Закрывает клиент Steam" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerCrashSteamPrankBtn" Content="[RUN]" Tag="CrashSteam" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0,0,5,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankCrashDiscordCheckBox" Content="[11] Краш Discord"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Закрывает клиент Discord" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerCrashDiscordPrankBtn" Content="[RUN]" Tag="CrashDiscord" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="5,0,0,8">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankCrashBrowserCheckBox" Content="[12] Краш браузера"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Закрывает открытые браузеры" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerCrashBrowserPrankBtn" Content="[RUN]" Tag="CrashBrowser" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberDangerCardBorderStyle}" Margin="0,0,5,0">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankFakeSystemErrorsCheckBox" Content="[13] Фейк-ошибки"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#fe092b" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Безопасные окна сбоев Win" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerFakeSystemErrorsPrankBtn" Content="[RUN]" Tag="FakeSystemErrors" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Background="#26fe092b" Style="{StaticResource CyberDangerButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="5,0,0,0">
+                                    <DockPanel LastChildFill="False">
+                                        <StackPanel VerticalAlignment="Center" MaxWidth="190">
+                                            <CheckBox x:Name="PrankBrowserSearchCheckBox" Content="[14] Поиск в браузере"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Случайный запрос про Капри" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerBrowserSearchPrankBtn" Content="[RUN]" Tag="BrowserSearch" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </DockPanel>
+                                </Border>
+                            </UniformGrid>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

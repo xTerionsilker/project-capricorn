@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using ProjectCapricorn.Constants;
 
 namespace ProjectCapricorn.Services;
@@ -385,7 +386,7 @@ public class CommandDispatcher
             _bubble.Show(CapriPhrases.RegistryIssuesFound(issues.Count), "[CMD::REGISTRY]", "FOUND", 5);
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine($"[REGISTRY_AUDIT] Найдено записей: {issues.Count}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"[REGISTRY_AUDIT] Найдено записей: {issues.Count}");
             foreach (var issue in issues)
             {
                 string tag = issue.Kind switch
@@ -394,9 +395,9 @@ public class CommandDispatcher
                     RegistryIssueKind.AnomalousPath => "ANOMALY",
                     _ => "JUNK"
                 };
-                sb.AppendLine($"  [{tag}] {issue.RegistryPath}\\{issue.ValueName}");
-                sb.AppendLine($"          Значение: {issue.RawValue}");
-                sb.AppendLine($"          Причина:  {issue.Reason}");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"  [{tag}] {issue.RegistryPath}\\{issue.ValueName}");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"          Значение: {issue.RawValue}");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"          Причина:  {issue.Reason}");
             }
             _onDetailedOutput?.Invoke(sb.ToString().TrimEnd());
         }
@@ -421,11 +422,11 @@ public class CommandDispatcher
                 5);
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine($"[TEMP_CLEANUP] Освобождено: {freed}");
-            sb.AppendLine($"  Удалено файлов: {result.DeletedFiles}, папок: {result.DeletedDirectories}, пропущено (занято): {result.SkippedEntries}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"[TEMP_CLEANUP] Освобождено: {freed}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"  Удалено файлов: {result.DeletedFiles}, папок: {result.DeletedDirectories}, пропущено (занято): {result.SkippedEntries}");
             foreach (string dir in result.TargetDirectories)
             {
-                sb.AppendLine($"  Каталог: {dir}");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"  Каталог: {dir}");
             }
             _onDetailedOutput?.Invoke(sb.ToString().TrimEnd());
         }
@@ -553,9 +554,9 @@ public class CommandDispatcher
                 5);
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine($"[BROWSER_CLEANUP] Освобождено: {freed} (режим: {targets})");
-            sb.AppendLine($"  Браузеры ({result.FoundBrowsers.Count}): {string.Join(", ", result.FoundBrowsers)}");
-            sb.AppendLine($"  Удалено файлов: {result.DeletedFiles}, папок: {result.DeletedDirectories}, пропущено (занято): {result.SkippedEntries}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"[BROWSER_CLEANUP] Освобождено: {freed} (режим: {targets})");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"  Браузеры ({result.FoundBrowsers.Count}): {string.Join(", ", result.FoundBrowsers)}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"  Удалено файлов: {result.DeletedFiles}, папок: {result.DeletedDirectories}, пропущено (занято): {result.SkippedEntries}");
             _onDetailedOutput?.Invoke(sb.ToString().TrimEnd());
         }
         catch (Exception ex)

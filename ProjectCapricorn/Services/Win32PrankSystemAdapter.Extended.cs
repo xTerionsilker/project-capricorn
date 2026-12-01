@@ -230,7 +230,7 @@ public sealed partial class Win32PrankSystemAdapter
                 lock (_hookSync) { _fakeErrorThreadIds.Add(tid); }
                 try
                 {
-                    MessageBox(IntPtr.Zero, message, title, MbOk | MbIconError | MbSystemModal | MbSetForeground);
+                    _ = MessageBox(IntPtr.Zero, message, title, MbOk | MbIconError | MbSystemModal | MbSetForeground);
                 }
                 finally
                 {
