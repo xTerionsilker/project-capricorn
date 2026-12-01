@@ -818,6 +818,37 @@
                                 </StackPanel>
                             </Border>
 
+                            <Border Style="{StaticResource CyberDangerCardBorderStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="[RESET_PROTOCOL] Сброс настроек" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,2" TextWrapping="Wrap" />
+                                            <TextBlock Text="Сбрасывает только настройки, бинды, автозапуск и USB-триггер к значениям по умолчанию"
+                                                       Style="{StaticResource MutedHintStyle}" />
+                                        </StackPanel>
+                                        <Button x:Name="ResetSettingsBtn" Grid.Column="2" Content="[СБРОСИТЬ НАСТРОЙКИ]"
+                                                VerticalAlignment="Center" Style="{StaticResource CyberDangerButtonStyle}"
+                                                Click="ResetSettingsButton_Click" />
+                                    </Grid>
+                                    <StackPanel x:Name="ResetSettingsConfirmPanel" Visibility="Collapsed" Margin="0,10,0,0">
+                                        <TextBlock Text="Сбросить все настройки к значениям по умолчанию? Приложение и модели STT сохранятся."
+                                                   Foreground="#fe092b" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Button x:Name="CancelResetSettingsBtn" Content="[ОТМЕНА]" Margin="0,0,8,0"
+                                                    Style="{StaticResource CyberActionButtonStyle}" Click="CancelResetSettingsButton_Click" />
+                                            <Button x:Name="ConfirmResetSettingsBtn" Content="[ПОДТВЕРДИТЬ СБРОС]"
+                                                    Background="#33fe092b" Style="{StaticResource CyberDangerButtonStyle}"
+                                                    Click="ConfirmResetSettingsButton_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
                             <Border Style="{StaticResource CyberDangerCardBorderStyle}" Margin="0">
                                 <StackPanel>
                                     <Grid>

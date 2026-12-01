@@ -77,6 +77,7 @@ public partial class SettingsWindow : Window
     private readonly CapriPrankService? _prankService;
     private readonly Func<CapriPrankType, bool>? _onTriggerPrank;
     private readonly Action<PrankOptions>? _onPrankOptionsChanged;
+    private readonly Func<AppSettings>? _onResetAllSettings;
     private readonly System.Collections.Generic.List<string?> _microphoneNames = [];
     private readonly System.Collections.Generic.List<string?> _monitorDeviceNames = [];
     private readonly System.Collections.Generic.List<UsbDriveInfo?> _usbDrives = [];
@@ -149,7 +150,8 @@ public partial class SettingsWindow : Window
         Func<System.Collections.Generic.IReadOnlyList<UsbDriveInfo>>? getRemovableDrives = null,
         Func<UsbDriveInfo?, bool>? onUsbTriggerSaved = null,
         PrankOptions? currentPrankOptions = null,
-        Action<PrankOptions>? onPrankOptionsChanged = null)
+        Action<PrankOptions>? onPrankOptionsChanged = null,
+        Func<AppSettings>? onResetAllSettings = null)
     {
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
@@ -183,6 +185,7 @@ public partial class SettingsWindow : Window
         _onFullUninstallRequested = onFullUninstallRequested;
         _onTriggerPrank = onTriggerPrank;
         _onPrankOptionsChanged = onPrankOptionsChanged;
+        _onResetAllSettings = onResetAllSettings;
         _savedUsbSerial = currentUsbTriggerSerial;
         _savedUsbLabel = currentUsbTriggerLabel;
         _getRemovableDrives = getRemovableDrives;
@@ -492,6 +495,91 @@ public partial class SettingsWindow : Window
     {
         _sound?.Play(SoundEffect.UiClick);
         OpenExternalUrl(WebsiteUrl, "сайт");
+    }
+
+    private void ResetSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        ResetSettingsBtn.Visibility = Visibility.Collapsed;
+        ResetSettingsConfirmPanel.Visibility = Visibility.Visible;
+    }
+
+    private void CancelResetSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        ResetSettingsConfirmPanel.Visibility = Visibility.Collapsed;
+        ResetSettingsBtn.Visibility = Visibility.Visible;
+    }
+
+    private void ConfirmResetSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        AppSettings resetSettings = _onResetAllSettings?.Invoke() ?? new AppSettings();
+        ApplyAllSettingsToUi(resetSettings);
+        ResetSettingsConfirmPanel.Visibility = Visibility.Collapsed;
+        ResetSettingsBtn.Visibility = Visibility.Visible;
+    }
+
+    private void ApplyAllSettingsToUi(AppSettings settings)
+    {
+        _isInitialized = false;
+
+        int scaleIndex = Array.IndexOf(AllowedScales, settings.ScalePercent);
+        if (scaleIndex < 0) scaleIndex = 3;
+        ScaleSlider.Value = scaleIndex;
+        ScaleLabel.Text = $"[{AllowedScales[scaleIndex]}%]";
+        _lastScaleIndex = scaleIndex;
+
+        int timeoutIndex = Array.IndexOf(AllowedTimeouts, settings.IdleTimeoutSeconds);
+        if (timeoutIndex < 0) timeoutIndex = 1;
+        TimeoutSlider.Value = timeoutIndex;
+        TimeoutLabel.Text = $"[{AllowedTimeouts[timeoutIndex]} сек]";
+        _lastTimeoutIndex = timeoutIndex;
+
+        int glitchIndex = Array.IndexOf(AllowedGlitchLevels, settings.ScreenGlitchLevel);
+        if (glitchIndex < 0) glitchIndex = 0;
+        GlitchSlider.Value = glitchIndex;
+        GlitchLabel.Text = $"[{GlitchLevelLabels[glitchIndex]}]";
+        _lastGlitchIndex = glitchIndex;
+
+        int speechIndex = Array.IndexOf(AllowedSpeechEngines, settings.SpeechEngine);
+        SpeechEngineComboBox.SelectedIndex = speechIndex >= 0 ? speechIndex : 0;
+
+        int volumePercent = (int)Math.Round(Math.Clamp(settings.SoundVolume, 0.0, 1.0) * 100);
+        SoundVolumeSlider.Value = volumePercent;
+        _lastSoundPercent = volumePercent;
+
+        DiscordShowTrackCheckBox.IsChecked = settings.DiscordShowTrack;
+        DiscordShowTimestampsCheckBox.IsChecked = settings.DiscordShowTimestamps;
+        DiscordShowSpeechEngineCheckBox.IsChecked = settings.DiscordShowSpeechEngine;
+        DiscordShowVersionCheckBox.IsChecked = settings.DiscordShowVersion;
+        DiscordShowDownloadButtonCheckBox.IsChecked = settings.DiscordShowDownloadButton;
+        DiscordShowAssetsCheckBox.IsChecked = settings.DiscordShowAssets;
+
+        int musicProviderIndex = Array.IndexOf(AllowedMusicProviders, settings.MusicProvider);
+        MusicProviderComboBox.SelectedIndex = musicProviderIndex >= 0 ? musicProviderIndex : 0;
+
+        int thresholdIndex = Array.IndexOf(AllowedBatteryThresholds, settings.BatteryLowThresholdPercent);
+        BatteryThresholdComboBox.SelectedIndex = thresholdIndex >= 0 ? thresholdIndex : 2;
+
+        int minRem = Math.Clamp(settings.SelfReminderMinMinutes, 1, 120);
+        int maxRem = Math.Clamp(settings.SelfReminderMaxMinutes, minRem, 120);
+        SelfReminderMinSlider.Value = minRem;
+        SelfReminderMaxSlider.Value = maxRem;
+        SelfReminderMinLabel.Text = $"[{minRem} мин]";
+        SelfReminderMaxLabel.Text = $"[{maxRem} мин]";
+
+        AutoStartCheckBox.IsChecked = false;
+        _savedUsbSerial = settings.UsbTriggerVolumeSerial;
+        _savedUsbLabel = settings.UsbTriggerDriveLabel;
+        RefreshUsbDrivesList();
+        UpdateUsbTriggerStatus();
+
+        _keybinds.Clear();
+        RefreshKeybindsList();
+        InitializeMicrophoneAndMonitorSelectors(settings.MicrophoneDeviceName, settings.SelectedMonitorDeviceName);
+
+        SyncToggleStates(settings);
     }
 
     private void UninstallButton_Click(object sender, RoutedEventArgs e)

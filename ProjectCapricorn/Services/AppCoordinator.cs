@@ -335,7 +335,8 @@ public sealed class AppCoordinator : IDisposable
             _usbTriggerService.GetRemovableDrives,
             OnUsbTriggerSaved,
             PrankOptions.FromSettings(_settings),
-            OnPrankOptionsChanged);
+            OnPrankOptionsChanged,
+            ResetAllSettings);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();
@@ -1052,6 +1053,42 @@ public sealed class AppCoordinator : IDisposable
             default:
                 return false;
         }
+    }
+
+    public AppSettings ResetAllSettings()
+    {
+        AppSettings defaults = _settingsService.Reset();
+        _settings.SkippedUpdateVersion = null;
+        _settings.LastUpdateCheckUtc = null;
+        _settings.UsbTriggerVolumeSerial = null;
+        _settings.UsbTriggerDriveLabel = null;
+        _usbTriggerService.TryConfigure(null, out _);
+        _autoStartService.TrySetEnabled(false, out _);
+
+        OnScaleChanged(defaults.ScalePercent);
+        OnTimeoutChanged(defaults.IdleTimeoutSeconds);
+        OnSelfReminderChanged(defaults.SelfReminderEnabled, defaults.SelfReminderMinMinutes, defaults.SelfReminderMaxMinutes);
+        OnGlitchLevelChanged(defaults.ScreenGlitchLevel);
+        OnResourceLimitChanged(defaults.ResourceLimitEnabled);
+        OnSpeechEngineChanged(defaults.SpeechEngine);
+        OnMicrophoneChanged(defaults.MicrophoneDeviceName);
+        OnMonitorChanged(defaults.SelectedMonitorDeviceName);
+        OnEffectsOnSelectedMonitorOnlyChanged(defaults.EffectsOnSelectedMonitorOnly);
+        OnSoundSettingsChanged(defaults.SoundEnabled, defaults.SoundVolume);
+        OnDiscordRpcChanged(defaults.DiscordRpcEnabled);
+        OnDiscordOptionsChanged(DiscordPresenceOptions.FromSettings(defaults));
+        OnMusicIslandChanged(defaults.MusicIslandEnabled);
+        OnMusicProviderChanged(defaults.MusicProvider);
+        OnBatteryIslandChanged(defaults.BatteryIslandEnabled, defaults.BatteryLowThresholdPercent);
+        OnIslandsTransparentChanged(defaults.IslandsTransparent);
+        OnWindowsTransparentChanged(defaults.WindowsTransparent);
+        OnAutoCheckUpdatesChanged(defaults.AutoCheckUpdates);
+        OnPrankOptionsChanged(PrankOptions.FromSettings(defaults));
+        OnKeybindsChanged([]);
+
+        _settingsService.Save(_settings);
+        _bubbleService.Show("Все настройки сброшены к значениям по умолчанию.", "[SYS//RESET]", "DONE", 3);
+        return _settings;
     }
 
     public void PerformFullUninstall()

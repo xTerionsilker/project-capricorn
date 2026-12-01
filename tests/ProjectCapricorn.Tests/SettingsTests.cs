@@ -1,3 +1,4 @@
+using System.IO;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 using Xunit;
@@ -242,5 +243,54 @@ public class SettingsTests
         Assert.Equal("[скоро]", SettingsWindow.FormatRemainingReminderTime(TimeSpan.Zero, enabled: true));
         Assert.Equal("[через 05:09]", SettingsWindow.FormatRemainingReminderTime(TimeSpan.FromSeconds(309), enabled: true));
         Assert.Equal("[через 01:05:00]", SettingsWindow.FormatRemainingReminderTime(TimeSpan.FromMinutes(65), enabled: true));
+    }
+
+    [Fact]
+    public void SettingsService_Reset_RestoresAllDefaultsAndPersists()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"CapriSettingsTest_{Guid.NewGuid():N}");
+        string settingsPath = Path.Combine(tempDir, "settings.json");
+        try
+        {
+            var service = new SettingsService(settingsPath);
+            var modified = new AppSettings
+            {
+                ScalePercent = 200,
+                IdleTimeoutSeconds = 10,
+                ScreenGlitchLevel = ScreenGlitchLevel.Horrible,
+                SpeechEngine = SpeechRecognitionEngine.Whisper,
+                SoundEnabled = false,
+                SoundVolume = 0.2,
+                DiscordRpcEnabled = false,
+                MusicProvider = MusicProvider.YouTubeMusic,
+                ResourceLimitEnabled = true,
+                UsbTriggerVolumeSerial = "ABCD-1234",
+                Keybinds = [new SettingKeybind { Setting = BindableSetting.SoundEnabled }]
+            };
+            service.Save(modified);
+
+            AppSettings reset = service.Reset();
+            AppSettings reloaded = service.Load();
+
+            Assert.Equal(100, reset.ScalePercent);
+            Assert.Equal(5, reset.IdleTimeoutSeconds);
+            Assert.Equal(ScreenGlitchLevel.Off, reset.ScreenGlitchLevel);
+            Assert.Equal(SpeechRecognitionEngine.Vosk, reset.SpeechEngine);
+            Assert.True(reset.SoundEnabled);
+            Assert.Equal(0.7, reset.SoundVolume);
+            Assert.True(reset.DiscordRpcEnabled);
+            Assert.Equal(MusicProvider.Spotify, reset.MusicProvider);
+            Assert.False(reset.ResourceLimitEnabled);
+            Assert.Null(reset.UsbTriggerVolumeSerial);
+            Assert.Empty(reset.Keybinds);
+
+            Assert.Equal(reset.ScalePercent, reloaded.ScalePercent);
+            Assert.Equal(reset.SpeechEngine, reloaded.SpeechEngine);
+            Assert.Empty(reloaded.Keybinds);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
     }
 }
