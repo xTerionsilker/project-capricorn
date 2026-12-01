@@ -3,6 +3,13 @@ using System.Runtime.InteropServices;
 
 namespace ProjectCapricorn.Services;
 
+public enum SystemPowerAction
+{
+    Shutdown = 0,
+    Restart = 1,
+    Lock = 2
+}
+
 public interface ISystemPowerService
 {
     void Shutdown();

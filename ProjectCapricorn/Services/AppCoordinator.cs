@@ -40,6 +40,7 @@ public sealed class AppCoordinator : IDisposable
     private MusicIslandWindow? _musicIslandWindow;
     private BatteryIslandWindow? _batteryIslandWindow;
     private WinlockerOverlayWindow? _activeWinlockerWindow;
+    private PowerTransitionOverlayWindow? _activePowerOverlayWindow;
 
     private readonly DispatcherTimer _mediaPollTimer = new();
     private readonly DispatcherTimer _batteryPollTimer = new();
@@ -76,7 +77,8 @@ public sealed class AppCoordinator : IDisposable
             _soundService,
             checkUpdates: CheckForUpdatesManualAsync,
             onDetailedOutput: WriteToCommandTerminal,
-            shutdownApp: () => _dispatcher.BeginInvoke(_window.ShutdownWithAnimation));
+            shutdownApp: () => _dispatcher.BeginInvoke(_window.ShutdownWithAnimation),
+            executePowerWithAnimation: ExecutePowerWithAnimation);
     }
 
     public void Initialize()
@@ -597,6 +599,31 @@ public sealed class AppCoordinator : IDisposable
         _dispatcher.BeginInvoke(() => _activeWinlockerWindow?.ForceClose());
     }
 
+    private void ExecutePowerWithAnimation(SystemPowerAction action, Action performPowerOperation)
+    {
+        _dispatcher.BeginInvoke(() =>
+        {
+            if (_isShuttingDown || _activePowerOverlayWindow != null) return;
+
+            Rect bounds = GetGlitchTargetBounds() ?? new Rect(
+                SystemParameters.VirtualScreenLeft,
+                SystemParameters.VirtualScreenTop,
+                SystemParameters.VirtualScreenWidth,
+                SystemParameters.VirtualScreenHeight);
+
+            var overlay = new PowerTransitionOverlayWindow(bounds, action, _soundService, performPowerOperation);
+            overlay.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_activePowerOverlayWindow, overlay))
+                {
+                    _activePowerOverlayWindow = null;
+                }
+            };
+            _activePowerOverlayWindow = overlay;
+            overlay.Show();
+        });
+    }
+
     private void OnScaleChanged(double scalePercent)
     {
         _settings.ScalePercent = scalePercent;
@@ -987,6 +1014,7 @@ public sealed class AppCoordinator : IDisposable
         _activeSettingsWindow?.Close();
         _activeTerminalWindow?.Close();
         _activeUpdateDialog?.Close();
+        _activePowerOverlayWindow?.Close();
         _musicIslandWindow?.Close();
         _batteryIslandWindow?.Close();
         _bubbleService.Close();
@@ -999,6 +1027,7 @@ public sealed class AppCoordinator : IDisposable
 
         _isShuttingDown = true;
         _activeUpdateDialog?.Close();
+        _activePowerOverlayWindow?.Close();
         _musicIslandWindow?.Close();
         _batteryIslandWindow?.Close();
         _selfReminderTimer.Stop();

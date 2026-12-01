@@ -143,6 +143,38 @@ public class CommandDispatcherTests
     }
 
     [Theory]
+    [InlineData("питание выключить", SystemPowerAction.Shutdown, "shutdown")]
+    [InlineData("питание перезагрузить", SystemPowerAction.Restart, "restart")]
+    [InlineData("питание блокировать", SystemPowerAction.Lock, "lock")]
+    public void Execute_PowerCommands_WithAnimationCallback_DefersPowerOperationUntilAnimationCompletes(
+        string command,
+        SystemPowerAction expectedAction,
+        string expectedPowerCall)
+    {
+        var fakePower = new FakePowerService();
+        SystemPowerAction? animatedAction = null;
+        Action? deferredOperation = null;
+
+        var dispatcher = new CommandDispatcher(
+            new MusicMediaService(),
+            new SpeechBubbleService(),
+            power: fakePower,
+            executePowerWithAnimation: (action, op) =>
+            {
+                animatedAction = action;
+                deferredOperation = op;
+            });
+
+        Assert.True(dispatcher.Execute(command));
+        Assert.Equal(expectedAction, animatedAction);
+        Assert.Null(fakePower.LastAction);
+        Assert.NotNull(deferredOperation);
+
+        deferredOperation!();
+        Assert.Equal(expectedPowerCall, fakePower.LastAction);
+    }
+
+    [Theory]
     [InlineData("Spotify.exe", ProjectCapricorn.Models.MusicProvider.Spotify, true)]
     [InlineData("chrome.exe", ProjectCapricorn.Models.MusicProvider.Spotify, false)]
     [InlineData("chrome.exe", ProjectCapricorn.Models.MusicProvider.YouTubeMusic, true)]

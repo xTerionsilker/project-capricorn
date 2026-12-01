@@ -72,7 +72,8 @@ project-capricorn/
     │   ├── HelpWindow.xaml(.cs)               # Окно справки по всем командам и псевдонимам
     │   ├── MusicIslandWindow.xaml(.cs)        # Фиксированный музыкальный островок вверху экрана
     │   ├── UpdateDialogWindow.xaml(.cs)       # Окно подтверждения и загрузки OTA-обновления
-    │   └── WinlockerOverlayWindow.xaml(.cs)   # Полноэкранный оверлей пранк-винлокера с мини-игрой взлома матрицы узлов
+    │   ├── WinlockerOverlayWindow.xaml(.cs)   # Полноэкранный оверлей пранк-винлокера с мини-игрой взлома матрицы узлов
+    │   └── PowerTransitionOverlayWindow.xaml(.cs) # Полноэкранный CRT-оверлей анимации перед операциями питания/сессии
     ├── Models/              # Модели данных (AppSettings, KeybindModels, UpdateInfo, ReleaseHistoryItem)
     ├── Constants/           # Константы и шаблоны реплик (CapriPhrases)
     ├── Services/            # Сервисы бизнес-логики и интеграций
@@ -207,8 +208,8 @@ project-capricorn/
 - **`Services/SystemVolumeService.cs`**  
   Сервис управления системной громкостью ПК через `NAudio.CoreAudioApi` (`MMDeviceEnumerator` / `AudioEndpointVolume`) с парсингом цифр и русских числительных.
 
-- **`Services/SystemPowerService.cs`**  
-  Сервис управления питанием ПК: выключение (`shutdown /s /t 0`), перезагрузка (`shutdown /r /t 0`) и блокировка сеанса (`LockWorkStation`).
+- **`Services/SystemPowerService.cs`** (и `Views/PowerTransitionOverlayWindow.xaml(.cs)`)  
+  Сервис управления питанием ПК: выключение (`shutdown /s /t 0`), перезагрузка (`shutdown /r /t 0`) и блокировка сеанса (`LockWorkStation`). При вызове через `CommandDispatcher` предварительно воспроизводится полноэкранный CRT-оверлей `PowerTransitionOverlayWindow` (~1.3 сек) с глитч-импульсом, прогресс-баром и схлопыванием луча, и лишь затем выполняется операция питания/сессии.
 
 - **`Services/ProgramLauncherService.cs`**  
   Сервис поиска и запуска программ на ПК: ищет совпадения (до 5 позиций) среди ярлыков Меню «Пуск», Рабочего стола, `App Paths` реестра и системных утилит с поддержкой русскоязычных синонимов.

@@ -1,0 +1,89 @@
+<Window x:Class="ProjectCapricorn.Views.PowerTransitionOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowActivated="False"
+        Focusable="False"
+        ShowInTaskbar="False"
+        IsHitTestVisible="False">
+    <Grid x:Name="RootGrid" ClipToBounds="True">
+        <Rectangle x:Name="BackdropRect" Fill="#040014" Opacity="0" />
+        <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" Opacity="0.85" />
+
+        <!-- Центральный CRT-контейнер для схлопывания экрана -->
+        <Grid x:Name="TerminalStage" RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="StageScale" ScaleX="1" ScaleY="1" />
+                    <TranslateTransform x:Name="StageTranslate" X="0" Y="0" />
+                </TransformGroup>
+            </Grid.RenderTransform>
+
+            <Border x:Name="HudPanel"
+                    Width="480"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="#F0040014"
+                    BorderBrush="#fe092b"
+                    BorderThickness="1.5"
+                    Padding="24,20"
+                    Opacity="0">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock x:Name="HeaderTagText"
+                                   Text="[SYS::POWER_DOWN]"
+                                   Foreground="#fe092b"
+                                   FontFamily="Consolas"
+                                   FontSize="12"
+                                   FontWeight="Bold" />
+                        <TextBlock x:Name="TelemetryCodeText"
+                                   Text="0x000000FF"
+                                   Foreground="#8a97b8"
+                                   FontFamily="Consolas"
+                                   FontSize="11"
+                                   DockPanel.Dock="Right"
+                                   HorizontalAlignment="Right" />
+                    </DockPanel>
+
+                    <TextBlock x:Name="TitleText"
+                               Text="INITIATING SYSTEM SHUTDOWN..."
+                               Foreground="#f0f1f5"
+                               FontFamily="Consolas"
+                               FontSize="17"
+                               FontWeight="Bold"
+                               Margin="0,0,0,6" />
+
+                    <TextBlock x:Name="SubStatusText"
+                               Text="FLUSHING BUFFERS // CUTTING POWER RAIL"
+                               Foreground="#8a97b8"
+                               FontFamily="Consolas"
+                               FontSize="11"
+                               Margin="0,0,0,16" />
+
+                    <Border Height="8" Background="#144280f1" BorderBrush="#4280f1" BorderThickness="1">
+                        <Rectangle x:Name="ProgressFill"
+                                   HorizontalAlignment="Left"
+                                   Width="0"
+                                   Fill="#fe092b" />
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Луч CRT-схлопывания -->
+        <Rectangle x:Name="CrtBeamLine"
+                   Height="4"
+                   VerticalAlignment="Center"
+                   HorizontalAlignment="Stretch"
+                   Fill="#f0f1f5"
+                   Opacity="0"
+                   RenderTransformOrigin="0.5,0.5">
+            <Rectangle.RenderTransform>
+                <ScaleTransform x:Name="BeamScale" ScaleX="1" ScaleY="1" />
+            </Rectangle.RenderTransform>
+        </Rectangle>
+    </Grid>
+</Window>

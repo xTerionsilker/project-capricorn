@@ -19,6 +19,7 @@ public class CommandDispatcher
     private readonly IBrowserCleanupService _browserCleanup;
     private readonly Action<string>? _onDetailedOutput;
     private readonly Action? _shutdownApp;
+    private readonly Action<SystemPowerAction, Action>? _executePowerWithAnimation;
     private PendingSelection? _pendingSelection;
 
     private sealed record PendingSelection(
@@ -163,7 +164,8 @@ public class CommandDispatcher
         IProgramLauncherService? programLauncher = null,
         IProcessKillerService? processKiller = null,
         IBrowserCleanupService? browserCleanup = null,
-        Action? shutdownApp = null)
+        Action? shutdownApp = null,
+        Action<SystemPowerAction, Action>? executePowerWithAnimation = null)
     {
         _spotify = spotify;
         _bubble = bubble;
@@ -179,6 +181,7 @@ public class CommandDispatcher
         _processKiller = processKiller ?? new ProcessKillerService();
         _browserCleanup = browserCleanup ?? new BrowserCleanupService();
         _shutdownApp = shutdownApp;
+        _executePowerWithAnimation = executePowerWithAnimation;
     }
 
     public bool Execute(string commandText)
@@ -689,21 +692,21 @@ public class CommandDispatcher
                 case "выключить" or "выключи" or "выключение" or "shutdown" or "off":
                     _sound?.Play(SoundEffect.CmdOk);
                     _bubble.Show(CapriPhrases.PowerShutdown, "[CMD::POWER]", "SHUTDOWN", 3);
-                    _power.Shutdown();
+                    ExecutePowerAction(SystemPowerAction.Shutdown, _power.Shutdown);
                     result = true;
                     return true;
 
                 case "перезагрузить" or "перезагрузи" or "перезагрузка" or "ребут" or "restart" or "reboot":
                     _sound?.Play(SoundEffect.CmdOk);
                     _bubble.Show(CapriPhrases.PowerRestart, "[CMD::POWER]", "RESTART", 3);
-                    _power.Restart();
+                    ExecutePowerAction(SystemPowerAction.Restart, _power.Restart);
                     result = true;
                     return true;
 
                 case "блокировать" or "заблокировать" or "блокировка" or "заблокируй" or "блок" or "lock":
                     _sound?.Play(SoundEffect.CmdOk);
                     _bubble.Show(CapriPhrases.PowerLock, "[CMD::POWER]", "LOCK", 3);
-                    _power.Lock();
+                    ExecutePowerAction(SystemPowerAction.Lock, () => _power.Lock());
                     result = true;
                     return true;
 
@@ -720,6 +723,18 @@ public class CommandDispatcher
             _bubble.Show(CapriPhrases.PowerFailed, "[CMD::POWER]", "FAILED", 3);
             result = false;
             return true;
+        }
+    }
+
+    private void ExecutePowerAction(SystemPowerAction action, Action operation)
+    {
+        if (_executePowerWithAnimation != null)
+        {
+            _executePowerWithAnimation(action, operation);
+        }
+        else
+        {
+            operation();
         }
     }
 
