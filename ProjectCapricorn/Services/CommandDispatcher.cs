@@ -7,8 +7,8 @@ namespace ProjectCapricorn.Services;
 public class CommandDispatcher
 {
     private readonly MusicMediaService _spotify;
-    private readonly SpeechBubbleService _bubble;
-    private readonly SoundService? _sound;
+    private readonly ISpeechBubblePresenter _bubble;
+    private readonly ISoundPlayer? _sound;
     private readonly Action<string> _openUrl;
     private readonly Func<Task<string>>? _checkUpdates;
     private readonly RegistryAuditService _registryAudit;
@@ -153,8 +153,8 @@ public class CommandDispatcher
 
     public CommandDispatcher(
         MusicMediaService spotify,
-        SpeechBubbleService bubble,
-        SoundService? sound = null,
+        ISpeechBubblePresenter bubble,
+        ISoundPlayer? sound = null,
         Action<string>? openUrl = null,
         Func<Task<string>>? checkUpdates = null,
         RegistryAuditService? registryAudit = null,

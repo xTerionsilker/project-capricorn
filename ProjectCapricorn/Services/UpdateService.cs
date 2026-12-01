@@ -8,7 +8,6 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
@@ -218,7 +217,7 @@ public class UpdateService
         return zipPath;
     }
 
-    public void ApplyUpdateAndRestart(string zipPath, Action? beforeShutdown = null)
+    public void ApplyUpdateAndRestart(string zipPath, Action? beforeShutdown = null, Action? shutdownApp = null)
     {
         string workDir = Path.GetDirectoryName(zipPath) ?? GetUpdateWorkDir();
         string stagingDir = Path.Combine(workDir, "staging");
@@ -242,7 +241,7 @@ public class UpdateService
             CreateNoWindow = true
         });
 
-        Application.Current.Shutdown();
+        shutdownApp?.Invoke();
     }
 
     private static string GetUpdateWorkDir() =>

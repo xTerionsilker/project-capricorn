@@ -1,5 +1,4 @@
 using System.IO;
-using System.Windows;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
@@ -23,7 +22,14 @@ public enum SoundEffect
     TabSwitch
 }
 
-public sealed class SoundService : IDisposable
+public interface ISoundPlayer : IDisposable
+{
+    bool IsEnabled { get; set; }
+    double Volume { get; set; }
+    void Play(SoundEffect effect);
+}
+
+public sealed class SoundService : ISoundPlayer
 {
     public const float DefaultTargetRms = 0.18f;
     public const float DefaultMaxPeak = 0.90f;
@@ -57,7 +63,7 @@ public sealed class SoundService : IDisposable
     public bool IsEnabled { get; set; } = true;
     public double Volume { get; set; } = 0.7;
 
-    public SoundService()
+    public SoundService(Func<string, Stream?>? resourceStreamProvider = null)
     {
         try
         {
@@ -65,7 +71,10 @@ public sealed class SoundService : IDisposable
             _outputDevice = new WaveOut();
             _outputDevice.Init(_mixer);
             _outputDevice.Play();
-            PreloadSounds();
+            if (resourceStreamProvider != null)
+            {
+                PreloadSounds(resourceStreamProvider);
+            }
         }
         catch
         {
@@ -75,18 +84,16 @@ public sealed class SoundService : IDisposable
         }
     }
 
-    private void PreloadSounds()
+    private void PreloadSounds(Func<string, Stream?> resourceStreamProvider)
     {
         foreach (var (effect, relativePaths) in ResourcePaths)
         {
             var variants = new List<float[]>(relativePaths.Length);
             foreach (string relativePath in relativePaths)
             {
-                var uri = new Uri($"pack://application:,,,/{relativePath}", UriKind.Absolute);
-                var resourceInfo = Application.GetResourceStream(uri);
-                if (resourceInfo?.Stream == null) continue;
+                using var stream = resourceStreamProvider(relativePath);
+                if (stream == null) continue;
 
-                using var stream = resourceInfo.Stream;
                 using var reader = new WaveFileReader(stream);
                 ISampleProvider sampleProvider = reader.ToSampleProvider();
                 if (sampleProvider.WaveFormat.SampleRate != _mixerFormat.SampleRate)

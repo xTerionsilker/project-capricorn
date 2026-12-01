@@ -11,8 +11,8 @@ namespace ProjectCapricorn.Services;
 public interface IHudCoordinator : IDisposable
 {
     AppSettings Settings { get; }
-    SoundService Sound { get; }
-    SpeechBubbleService Bubble { get; }
+    ISoundPlayer Sound { get; }
+    ISpeechBubblePresenter Bubble { get; }
     ScreenGlitchService ScreenGlitch { get; }
     bool HasPendingSelection { get; }
 

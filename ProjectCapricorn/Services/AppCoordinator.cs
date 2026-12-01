@@ -15,7 +15,7 @@ public sealed class AppCoordinator : IHudCoordinator
     private readonly UsbTriggerService _usbTriggerService = new();
     private readonly AppSettings _settings;
 
-    private readonly SoundService _soundService = new();
+    private readonly SoundService _soundService = new(LoadWpfResourceStream);
     private readonly SpeechBubbleService _bubbleService;
     private readonly MusicMediaService _musicService = new();
     private readonly WakeWordDetector _wakeWordDetector = new();
@@ -60,11 +60,27 @@ public sealed class AppCoordinator : IHudCoordinator
     private bool _disposed;
 
     public AppSettings Settings => _settings;
-    public SoundService Sound => _soundService;
-    public SpeechBubbleService Bubble => _bubbleService;
+    public ISoundPlayer Sound => _soundService;
+    public ISpeechBubblePresenter Bubble => _bubbleService;
     public ScreenGlitchService ScreenGlitch => _screenGlitchService;
     public bool HasPendingSelection => _commandDispatcher.HasPendingSelection;
     public void ResetWakeWord() => _wakeWordDetector.Reset();
+
+    private static System.IO.Stream? LoadWpfResourceStream(string relativePath)
+    {
+        var uri = new Uri($"pack://application:,,,/{relativePath}", UriKind.Absolute);
+        return Application.GetResourceStream(uri)?.Stream;
+    }
+
+    private static ISpeechBubbleView CreateSpeechBubbleView()
+    {
+        var window = new SpeechBubbleWindow();
+        if (Application.Current?.MainWindow != null)
+        {
+            window.Owner = Application.Current.MainWindow;
+        }
+        return window;
+    }
 
     public AppCoordinator(
         ICharacterView window,
@@ -82,7 +98,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _musicService.Provider = _settings.MusicProvider;
         _soundService.IsEnabled = _settings.SoundEnabled;
         _soundService.Volume = _settings.SoundVolume;
-        _bubbleService = new SpeechBubbleService(_soundService);
+        _bubbleService = new SpeechBubbleService(_soundService, _dispatcher, CreateSpeechBubbleView);
         _commandDispatcher = new CommandDispatcher(
             _musicService,
             _bubbleService,

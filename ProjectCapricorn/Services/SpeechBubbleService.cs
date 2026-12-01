@@ -1,7 +1,3 @@
-using System.Windows;
-using System.Windows.Threading;
-using ProjectCapricorn.Views;
-
 namespace ProjectCapricorn.Services;
 
 public enum SpeechBubblePriority
@@ -11,31 +7,56 @@ public enum SpeechBubblePriority
     Command = 2
 }
 
-public class SpeechBubbleService
+public interface ISpeechBubbleView
 {
-    private SpeechBubbleWindow? _window;
-    private readonly SoundService? _sound;
+    event Action? Hidden;
+    void ShowText(string message, string? header = null, string? status = null, int displaySeconds = 4);
+    void UpdatePosition(double left, double top, double width, double height);
+    void Close();
+}
+
+public interface ISpeechBubblePresenter
+{
+    Func<(double Left, double Top, double Width, double Height)>? PositionProvider { get; set; }
+    bool HasActivePriorityMessage(DateTimeOffset? nowUtc = null);
+    void Show(
+        string message,
+        string? header = null,
+        string? status = null,
+        int displaySeconds = 4,
+        SpeechBubblePriority priority = SpeechBubblePriority.Command);
+    void UpdatePosition(double left, double top, double width, double height);
+    void Close();
+}
+
+public class SpeechBubbleService : ISpeechBubblePresenter
+{
+    private ISpeechBubbleView? _window;
+    private readonly ISoundPlayer? _sound;
+    private readonly IUiDispatcher? _dispatcher;
+    private readonly Func<ISpeechBubbleView>? _viewFactory;
     private readonly object _stateLock = new();
     private SpeechBubblePriority _activePriority = SpeechBubblePriority.Ambient;
     private DateTimeOffset _activeUntilUtc = DateTimeOffset.MinValue;
 
-    public SpeechBubbleService(SoundService? sound = null)
+    public SpeechBubbleService(
+        ISoundPlayer? sound = null,
+        IUiDispatcher? dispatcher = null,
+        Func<ISpeechBubbleView>? viewFactory = null)
     {
         _sound = sound;
+        _dispatcher = dispatcher;
+        _viewFactory = viewFactory;
     }
 
     public Func<(double Left, double Top, double Width, double Height)>? PositionProvider { get; set; }
 
     public void EnsureWindowCreated()
     {
-        if (_window == null)
+        if (_window == null && _viewFactory != null)
         {
-            _window = new SpeechBubbleWindow();
+            _window = _viewFactory();
             _window.Hidden += ClearActiveDisplayState;
-            if (Application.Current?.MainWindow != null)
-            {
-                _window.Owner = Application.Current.MainWindow;
-            }
         }
     }
 
@@ -74,8 +95,8 @@ public class SpeechBubbleService
         }
     }
 
-    private static Dispatcher? ActiveDispatcher =>
-        Application.Current?.Dispatcher is { HasShutdownStarted: false, HasShutdownFinished: false } d ? d : null;
+    private IUiDispatcher? ActiveDispatcher =>
+        _dispatcher is { IsAvailable: true } d ? d : null;
 
     public void Show(
         string message,

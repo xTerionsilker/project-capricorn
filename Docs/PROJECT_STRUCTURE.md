@@ -99,8 +99,8 @@ project-capricorn/
     │   ├── ResourceLimiterService.cs         # Режим жёсткого ограничения ресурсов (EcoQoS, приоритет, сжатие памяти)
     │   ├── SettingsService.cs                # Хранение настроек в %AppData%/ProjectCapricorn
     │   ├── SingleInstanceGuard.cs            # Защита от повторного запуска приложения (Mutex + пробуждение)
-    │   ├── SoundService.cs                   # Воспроизведение 16-битных звуковых эффектов (NAudio)
-    │   ├── SpeechBubbleService.cs            # Управление HUD-облачком на UI-потоке с приоритетами сообщений
+    │   ├── SoundService.cs                   # Воспроизведение 16-битных звуковых эффектов (NAudio, ISoundPlayer)
+    │   ├── SpeechBubbleService.cs            # Управление HUD-облачком через ISpeechBubbleView / ISpeechBubblePresenter с приоритетами сообщений
     │   ├── ScreenGlitchService.cs            # Управление полноэкранными глитчами и их интенсивностью
     │   ├── MusicMediaService.cs              # Управление музыкой (Spotify + YouTube Music, SMTC)
     │   ├── DiscordRichPresenceService.cs     # Интеграция с Discord Rich Presence

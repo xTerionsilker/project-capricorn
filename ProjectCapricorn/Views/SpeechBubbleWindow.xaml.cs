@@ -6,7 +6,7 @@ using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
 
-public partial class SpeechBubbleWindow : Window
+public partial class SpeechBubbleWindow : Window, ISpeechBubbleView
 {
     private const double ChamferSize = 10.0;
     private readonly DispatcherTimer _autoHideTimer;

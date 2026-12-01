@@ -79,7 +79,7 @@ public partial class UpdateDialogWindow : Window, IDisposable
         {
             string zipPath = await _updateService.DownloadUpdateAsync(_updateInfo, progress, _downloadCts.Token);
             StatusText.Text = "Распаковка и перезапуск…";
-            _updateService.ApplyUpdateAndRestart(zipPath, _beforeShutdown);
+            _updateService.ApplyUpdateAndRestart(zipPath, _beforeShutdown, () => Application.Current.Shutdown());
         }
         catch (OperationCanceledException)
         {
