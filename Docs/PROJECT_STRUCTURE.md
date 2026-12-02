@@ -71,6 +71,7 @@ project-capricorn/
     ├── AssemblyInfo.cs      # Атрибуты сборки и темы
     ├── Views/               # Пользовательские окна и представления
     │   ├── SpeechBubbleWindow.xaml(.cs)       # Текстовое HUD-облачко ответов
+    │   ├── SpeechTranscriptWindow.xaml(.cs)   # HUD-оверлей расшифровки речи рядом с Капри (после триггер-слова)
     │   ├── LightningOverlayWindow.xaml(.cs)   # Оверлей анимации красной молнии
     │   ├── ScreenGlitchOverlayWindow.xaml(.cs)# Полноэкранный click-through оверлей глитчей
     │   ├── GlitchTrailOverlayWindow.xaml(.cs) # Оверлей глитч-следов и трейсеров при перетаскивании/броске Капри

@@ -24,4 +24,6 @@ public interface IHudCoordinator : IDisposable
     void PrepareForShutdown();
     void ScheduleNextSelfReminder();
     void OpenSettingsWindow();
+    void SetCharacterOnScreen(bool isOnScreen);
+    void UpdateTranscriptPosition(double petLeft, double petTop, double petWidth, double petHeight);
 }

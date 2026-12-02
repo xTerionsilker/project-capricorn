@@ -156,6 +156,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
             return (Left + AuraPadding, Top + AuraPadding, width, height);
         };
         UpdateBubblePosition();
+        _coordinator.SetCharacterOnScreen(true);
 
         _idleTimer.Interval = TimeSpan.FromSeconds(1);
         _idleTimer.Tick += IdleTimer_Tick;
@@ -230,6 +231,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
     private void LaunchDepartureBolt()
     {
         if (_isShuttingDown) return;
+        _coordinator.SetCharacterOnScreen(false);
         BeginAnimation(LeftProperty, null);
         BeginAnimation(TopProperty, null);
 
@@ -269,6 +271,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
             _isDeparted = true;
             _isAnimating = false;
             Visibility = Visibility.Hidden;
+            _coordinator.SetCharacterOnScreen(false);
             SyncGlitchTimerState();
             _coordinator.ResetWakeWord();
             BeginAnimation(LeftProperty, null);
@@ -411,6 +414,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
             _isDeparted = false;
             _isAnimating = false;
             SyncGlitchTimerState();
+            _coordinator.SetCharacterOnScreen(true);
             UpdateBubblePosition();
             string? customMessage = _pendingArrivalMessage;
             string? customHeader = _pendingArrivalHeader;
@@ -559,6 +563,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
         double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
         _coordinator.Bubble.UpdatePosition(Left + AuraPadding, Top + AuraPadding, width, height);
+        _coordinator.UpdateTranscriptPosition(Left + AuraPadding, Top + AuraPadding, width, height);
     }
 
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -728,6 +733,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         Left = work.Left + Math.Max(40, (work.Width - totalW) / 2.0);
         Top = work.Top + Math.Max(40, (work.Height - totalH) / 2.0);
         UpdateBubblePosition();
+        _coordinator.SetCharacterOnScreen(true);
     }
 
 

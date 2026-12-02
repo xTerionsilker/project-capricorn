@@ -47,6 +47,7 @@ public sealed class AppCoordinator : IHudCoordinator
     private readonly DispatcherTimer _selfReminderTimer = new();
     private readonly DispatcherTimer _fullscreenCheckTimer = new();
     private readonly DispatcherTimer _usbWatchTimer = new();
+    private readonly DispatcherTimer _transcriptHideTimer = new();
     private readonly Random _rand = new();
     private DateTimeOffset? _nextSelfReminderUtc;
 
@@ -58,13 +59,24 @@ public sealed class AppCoordinator : IHudCoordinator
     private bool _isFullscreenAppActive;
     private bool _isShuttingDown;
     private bool _disposed;
+    private bool _isCharacterOnScreen;
+    private bool _isSpeechListening;
+    private bool _isWakeSessionActive;
+    private SpeechTranscriptWindow? _transcriptWindow;
+    private (double Left, double Top, double Width, double Height)? _lastTranscriptAnchor;
 
     public AppSettings Settings => _settings;
     public ISoundPlayer Sound => _soundService;
     public ISpeechBubblePresenter Bubble => _bubbleService;
     public ScreenGlitchService ScreenGlitch => _screenGlitchService;
     public bool HasPendingSelection => _commandDispatcher.HasPendingSelection;
-    public void ResetWakeWord() => _wakeWordDetector.Reset();
+    public void ResetWakeWord()
+    {
+        _wakeWordDetector.Reset();
+        _isWakeSessionActive = false;
+        _transcriptHideTimer.Stop();
+        SyncTranscriptWindowState();
+    }
 
     public AppCoordinator(
         ICharacterView window,
@@ -140,6 +152,19 @@ public sealed class AppCoordinator : IHudCoordinator
         _fullscreenCheckTimer.Start();
         CheckFullscreenAppState();
 
+        _transcriptHideTimer.Interval = TimeSpan.FromSeconds(5);
+        _transcriptHideTimer.Tick += (_, _) =>
+        {
+            if (_wakeWordDetector.IsInActiveWindow || _commandDispatcher.HasPendingSelection)
+            {
+                return;
+            }
+
+            _transcriptHideTimer.Stop();
+            _isWakeSessionActive = false;
+            SyncTranscriptWindowState();
+        };
+
         ApplyResourceLimit(_settings.ResourceLimitEnabled, isInitialStartup: true);
         if (!_settings.ResourceLimitEnabled)
         {
@@ -198,6 +223,7 @@ public sealed class AppCoordinator : IHudCoordinator
                     _ = _dispatcher.BeginInvoke(() =>
                     {
                         if (!_dispatcher.IsAvailable) return;
+                        ShowWakeTranscript(trimmedRaw);
                         if (_commandDispatcher.TryHandlePendingSelectionInput(trimmedRaw))
                         {
                             _window.ResetIdleTimer();
@@ -221,6 +247,8 @@ public sealed class AppCoordinator : IHudCoordinator
                 _window.ArriveWithLightning(suppressDefaultArrivalMessage: true);
             }
 
+            ShowWakeTranscript(rawText);
+
             if (isWakeTriggered && string.IsNullOrEmpty(commandText))
             {
                 _soundService.Play(SoundEffect.WakePing);
@@ -233,13 +261,81 @@ public sealed class AppCoordinator : IHudCoordinator
         });
     }
 
+    private void ShowWakeTranscript(string rawText)
+    {
+        if (_isShuttingDown || _disposed) return;
+        _isWakeSessionActive = true;
+        SyncTranscriptWindowState();
+        _transcriptWindow?.SetTranscript(rawText);
+        _transcriptHideTimer.Stop();
+        _transcriptHideTimer.Start();
+    }
+
     private void OnSpeechStatusReported(string msg, string status)
     {
         _bubbleService.Show(msg, "[CAPRI//VOICE]", status, 3, SpeechBubblePriority.Ambient);
+
+        if (string.Equals(status, "READY", StringComparison.OrdinalIgnoreCase))
+        {
+            _isSpeechListening = true;
+        }
+        else if (status is "WARN" or "ERROR")
+        {
+            _isSpeechListening = false;
+        }
+
+        if (_dispatcher.IsAvailable)
+        {
+            _ = _dispatcher.BeginInvoke(SyncTranscriptWindowState);
+        }
+    }
+
+    public void SetCharacterOnScreen(bool isOnScreen)
+    {
+        _isCharacterOnScreen = isOnScreen;
+        SyncTranscriptWindowState();
+    }
+
+    public void UpdateTranscriptPosition(double petLeft, double petTop, double petWidth, double petHeight)
+    {
+        _lastTranscriptAnchor = (petLeft, petTop, petWidth, petHeight);
+        _transcriptWindow?.UpdatePosition(petLeft, petTop, petWidth, petHeight);
+    }
+
+    private void SyncTranscriptWindowState()
+    {
+        if (!_dispatcher.IsAvailable || _disposed) return;
+
+        bool shouldShow = !_isShuttingDown && _isCharacterOnScreen && _isSpeechListening && _isWakeSessionActive;
+        if (shouldShow)
+        {
+            _transcriptWindow ??= new SpeechTranscriptWindow();
+            if (_lastTranscriptAnchor is { } anchor)
+            {
+                _transcriptWindow.UpdatePosition(anchor.Left, anchor.Top, anchor.Width, anchor.Height);
+            }
+
+            string engineLabel = _settings.SpeechEngine switch
+            {
+                SpeechRecognitionEngine.Whisper => "WHISPER",
+                SpeechRecognitionEngine.Sherpa => "SHERPA",
+                SpeechRecognitionEngine.GigaAM => "GIGAAM-V4",
+                _ => "VOSK"
+            };
+            _transcriptWindow.SetActive(true, engineLabel);
+        }
+        else
+        {
+            _transcriptWindow?.SetActive(false);
+        }
     }
 
     private void StopSpeechRecognition()
     {
+        _isSpeechListening = false;
+        _isWakeSessionActive = false;
+        _transcriptHideTimer.Stop();
+        SyncTranscriptWindowState();
         _speechCts?.Cancel();
         _speechCts?.Dispose();
         _speechCts = null;
@@ -1113,6 +1209,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _fullscreenCheckTimer.Stop();
         _mediaPollTimer.Stop();
         _batteryPollTimer.Stop();
+        _transcriptHideTimer.Stop();
 
         var speechService = _speechService;
         _speechService = null;
@@ -1145,6 +1242,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _nextSelfReminderUtc = null;
         _selfReminderTimer.Stop();
         _usbWatchTimer.Stop();
+        _transcriptHideTimer.Stop();
         _prankService.RestoreAll();
         _activeSettingsWindow?.Close();
         _activeTerminalWindow?.Close();
@@ -1152,6 +1250,8 @@ public sealed class AppCoordinator : IHudCoordinator
         _activePowerOverlayWindow?.Close();
         _musicIslandWindow?.Close();
         _batteryIslandWindow?.Close();
+        _transcriptWindow?.Close();
+        _transcriptWindow = null;
         _bubbleService.Close();
     }
 
@@ -1170,6 +1270,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _usbWatchTimer.Stop();
         _mediaPollTimer.Stop();
         _batteryPollTimer.Stop();
+        _transcriptHideTimer.Stop();
         _prankService.Dispose();
 
         var speechService = _speechService;
@@ -1192,6 +1293,8 @@ public sealed class AppCoordinator : IHudCoordinator
         _speechCts?.Cancel();
         _speechCts?.Dispose();
         _speechCts = null;
+        _transcriptWindow?.Close();
+        _transcriptWindow = null;
         _bubbleService.Close();
         GC.SuppressFinalize(this);
     }
