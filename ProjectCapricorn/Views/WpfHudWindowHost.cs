@@ -71,13 +71,7 @@ public sealed class WpfHudWindowHost : IHudWindowHost
 
     public void ShowOrActivateSettingsWindow(SettingsWindowRequest r)
     {
-        if (_activeSettingsWindow != null && _activeSettingsWindow.IsLoaded)
-        {
-            if (_activeSettingsWindow.WindowState == WindowState.Minimized)
-                _activeSettingsWindow.WindowState = WindowState.Normal;
-            _activeSettingsWindow.Activate();
-            return;
-        }
+        if (TryActivateExistingWindow(_activeSettingsWindow, restoreMinimized: true)) return;
 
         _activeSettingsWindow = new SettingsWindow(r);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
@@ -90,13 +84,7 @@ public sealed class WpfHudWindowHost : IHudWindowHost
 
     public void ShowOrActivateTerminalWindow(Func<string, bool> onExecuteCommand, ISoundPlayer soundService)
     {
-        if (_activeTerminalWindow != null && _activeTerminalWindow.IsLoaded)
-        {
-            if (_activeTerminalWindow.WindowState == WindowState.Minimized)
-                _activeTerminalWindow.WindowState = WindowState.Normal;
-            _activeTerminalWindow.Activate();
-            return;
-        }
+        if (TryActivateExistingWindow(_activeTerminalWindow, restoreMinimized: true)) return;
 
         _activeTerminalWindow = new CommandTerminalWindow(onExecuteCommand, soundService);
         _activeTerminalWindow.Closed += (_, _) => _activeTerminalWindow = null;
@@ -113,11 +101,7 @@ public sealed class WpfHudWindowHost : IHudWindowHost
         Action<string> onSkipVersion,
         Action onBeforeRestart)
     {
-        if (_activeUpdateDialog != null && _activeUpdateDialog.IsLoaded)
-        {
-            _activeUpdateDialog.Activate();
-            return;
-        }
+        if (TryActivateExistingWindow(_activeUpdateDialog, restoreMinimized: false)) return;
 
         _activeUpdateDialog = new UpdateDialogWindow(
             updateInfo,
@@ -133,6 +117,17 @@ public sealed class WpfHudWindowHost : IHudWindowHost
         _activeUpdateDialog.Closed += (_, _) => _activeUpdateDialog = null;
         _activeUpdateDialog.Show();
         _activeUpdateDialog.Activate();
+    }
+
+    private static bool TryActivateExistingWindow(Window? window, bool restoreMinimized)
+    {
+        if (window is null || !window.IsLoaded) return false;
+        if (restoreMinimized && window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+        window.Activate();
+        return true;
     }
 
     public void ShowWinlockerOverlays(
