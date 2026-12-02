@@ -1,3 +1,5 @@
+using ProjectCapricorn.Models;
+
 namespace ProjectCapricorn.Services;
 
 public interface ISpeechRecognitionService : IDisposable
@@ -6,4 +8,9 @@ public interface ISpeechRecognitionService : IDisposable
     event Action<string, string>? StatusReported;
 
     Task InitializeAndStartAsync(CancellationToken ct = default);
+}
+
+public interface ISpeechRecognitionFactory
+{
+    ISpeechRecognitionService Create(SpeechRecognitionEngine engine, int deviceNumber);
 }

@@ -3,7 +3,17 @@ using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
-public sealed class DiscordRichPresenceService : IDisposable
+public interface IDiscordRichPresenceService : IDisposable
+{
+    void SetEnabled(bool enabled);
+    void UpdatePresence(
+        MusicTrackInfo? track,
+        SpeechRecognitionEngine engine,
+        string? appVersion = null,
+        DiscordPresenceOptions? options = null);
+}
+
+public sealed class DiscordRichPresenceService : IDiscordRichPresenceService
 {
     private const string ApplicationId = "1567968896277938266";
     private const string LargeImageAssetKey = "capri_logo";

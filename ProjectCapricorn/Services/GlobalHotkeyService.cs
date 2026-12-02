@@ -6,7 +6,14 @@ using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
-public sealed class GlobalHotkeyService : IDisposable
+public interface IGlobalHotkeyService : IDisposable
+{
+    event Action<SettingKeybind>? HotkeyPressed;
+    IReadOnlyCollection<Guid> FailedBindIds { get; }
+    IReadOnlyCollection<Guid> SyncHotkeys(IReadOnlyList<SettingKeybind> keybinds);
+}
+
+public sealed class GlobalHotkeyService : IGlobalHotkeyService
 {
     private const int WmHotkey = 0x0312;
     private const uint ModAlt = 0x0001;

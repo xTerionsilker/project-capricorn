@@ -4,7 +4,16 @@ using System.Windows.Interop;
 
 namespace ProjectCapricorn.Services;
 
-public class TrayIconService : IDisposable
+public interface ITrayIconService : IDisposable
+{
+    event Action? LeftClicked;
+    event Action? RightClicked;
+    event Action? BalloonClicked;
+
+    bool ShowBalloonNotification(string title, string message);
+}
+
+public class TrayIconService : ITrayIconService
 {
     private const int WmApp = 0x8000;
     public const int WmTrayCallback = WmApp + 101;

@@ -3,7 +3,13 @@ using System.Runtime.InteropServices;
 
 namespace ProjectCapricorn.Services;
 
-public sealed class ResourceLimiterService
+public interface IResourceLimiterService
+{
+    bool IsEnabled { get; }
+    void Apply(bool enabled);
+}
+
+public sealed class ResourceLimiterService : IResourceLimiterService
 {
     private const int ProcessPowerThrottling = 4;
     private const uint ProcessPowerThrottlingCurrentVersion = 1;

@@ -190,7 +190,22 @@ public sealed partial class Win32PrankSystemAdapter : IPrankSystemAdapter
     }
 }
 
-public sealed class CapriPrankService : IDisposable
+public interface ICapriPrankService : IDisposable
+{
+    event Action<bool>? TaskManagerStateChanged;
+    event Action<string?, string>? WinlockerRequested;
+    event Action? WinlockerCloseRequested;
+
+    bool IsTaskManagerDisabled();
+    void SetOptions(Models.PrankOptions options);
+    bool TryTriggerRandomPrank(string? monitorDeviceName, out PrankTriggerResult result);
+    bool TryStartPrank(CapriPrankType prankType, string? monitorDeviceName, out PrankTriggerResult result);
+    bool EnableTaskManager();
+    void RestoreAll();
+    void RestoreWinlocker();
+}
+
+public sealed class CapriPrankService : ICapriPrankService
 {
     public const int PrankTriggerChancePercent = 66;
     public const int ShortPrankMinSeconds = 5;

@@ -75,7 +75,7 @@ public partial class SettingsWindow : Window
     private ModifierKeys _capturedModifiers;
     private Key _capturedKey;
     private readonly ISoundPlayer? _sound;
-    private readonly CapriPrankService? _prankService;
+    private readonly ICapriPrankService? _prankService;
     private readonly Func<CapriPrankType, bool>? _onTriggerPrank;
     private readonly Action<PrankOptions>? _onPrankOptionsChanged;
     private readonly Func<AppSettings>? _onResetAllSettings;
@@ -137,7 +137,7 @@ public partial class SettingsWindow : Window
         int currentSelfReminderMinMinutes = 10,
         int currentSelfReminderMaxMinutes = 30,
         Action<bool, int, int>? onSelfReminderChanged = null,
-        CapriPrankService? prankService = null,
+        ICapriPrankService? prankService = null,
         bool currentResourceLimitEnabled = false,
         Action<bool>? onResourceLimitChanged = null,
         System.Collections.Generic.IReadOnlyList<SettingKeybind>? currentKeybinds = null,

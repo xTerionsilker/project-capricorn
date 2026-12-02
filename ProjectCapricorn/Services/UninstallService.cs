@@ -5,7 +5,19 @@ using System.Text;
 
 namespace ProjectCapricorn.Services;
 
-public sealed class UninstallService
+public interface IUninstallService
+{
+    void ExecuteUninstall(
+        Action? restoreSystemState = null,
+        Action? removeAutoStart = null,
+        Action? releaseLocks = null,
+        string? appDataDir = null,
+        string? updateTempDir = null,
+        string? appBaseDir = null,
+        bool launchSelfDeleteScript = true);
+}
+
+public sealed class UninstallService : IUninstallService
 {
     public static string GetAppDataDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ProjectCapricorn");

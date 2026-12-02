@@ -36,7 +36,15 @@ public sealed record UsbDriveInfo(
     }
 }
 
-public class UsbTriggerService
+public interface IUsbTriggerService
+{
+    IReadOnlyList<UsbDriveInfo> GetRemovableDrives();
+    bool IsTargetDrivePresent(string? volumeSerial);
+    bool IsEnabled();
+    bool TryConfigure(string? volumeSerial, out string? errorMessage);
+}
+
+public class UsbTriggerService : IUsbTriggerService
 {
     public const string DefaultTaskName = "ProjectCapricorn-UsbTrigger";
     public const string DefaultScriptFileName = "usb-launch.ps1";

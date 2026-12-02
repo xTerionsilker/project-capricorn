@@ -42,7 +42,12 @@ public sealed record RawDeviceBatterySample(
     IReadOnlyList<string>? AepCategories = null,
     string? InstanceId = null);
 
-public partial class DeviceBatteryService
+public interface IDeviceBatteryService
+{
+    Task<IReadOnlyList<DeviceBatteryInfo>> GetConnectedDevicesAsync(int lowThresholdPercent = 20);
+}
+
+public partial class DeviceBatteryService : IDeviceBatteryService
 {
     [GeneratedRegex(@"\s+(Hands-Free AG Audio|Hands-Free AG|Hands-Free|Stereo)$", RegexOptions.IgnoreCase)]
     private static partial Regex BluetoothAudioSuffixRegex();

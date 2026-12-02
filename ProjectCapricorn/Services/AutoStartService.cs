@@ -12,7 +12,13 @@ public sealed record TaskCommandResult(int ExitCode, string StandardOutput, stri
 
 public delegate TaskCommandResult TaskCommandRunner(string arguments);
 
-public class AutoStartService
+public interface IAutoStartService
+{
+    bool IsEnabled();
+    bool TrySetEnabled(bool enabled, out string? errorMessage);
+}
+
+public class AutoStartService : IAutoStartService
 {
     public const string DefaultTaskName = "ProjectCapricorn";
     private const string TaskXmlNamespace = "http://schemas.microsoft.com/windows/2004/02/mit/task";
