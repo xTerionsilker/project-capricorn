@@ -26,6 +26,8 @@ public class CapriPrankServiceTests
         public int ScreenFlipCalls { get; private set; }
         public int ScreenRestoreCalls { get; private set; }
         public int TaskMgrSetCalls { get; private set; }
+        public bool KeyboardLayoutsSwapped { get; set; }
+        public int KeyboardLayoutsRestoreCalls { get; private set; }
 
         public bool IsMouseSwapped() => MouseSwapped;
 
@@ -113,6 +115,22 @@ public class CapriPrankServiceTests
         {
             LastOpenedUrl = url;
             return true;
+        }
+
+        public bool TrySwapKeyboardLayouts(out KeyboardLayoutBackup? backup)
+        {
+            KeyboardLayoutsSwapped = true;
+            backup = new KeyboardLayoutBackup(
+                [new KeyboardLayoutEntry(new IntPtr(0x0409), "00000409")],
+                new IntPtr(0x0409),
+                [new IntPtr(0x0804), new IntPtr(0x0401)]);
+            return true;
+        }
+
+        public void RestoreKeyboardLayouts(KeyboardLayoutBackup backup)
+        {
+            KeyboardLayoutsSwapped = false;
+            KeyboardLayoutsRestoreCalls++;
         }
     }
 
@@ -400,5 +418,33 @@ public class CapriPrankServiceTests
             BrowserSearchEnabled: false));
         Assert.False(service.TryStartPrank(CapriPrankType.FakeSystemErrors, null, out _));
         Assert.False(service.TryStartPrank(CapriPrankType.BrowserSearch, null, out _));
+    }
+
+    [Fact]
+    public void TryStartPrank_KeyboardLayoutSwap_SwapsAndRestoresOnRestoreAll()
+    {
+        var adapter = new FakePrankSystemAdapter();
+        using var service = new CapriPrankService(adapter, new Random(42));
+
+        Assert.True(service.TryStartPrank(CapriPrankType.KeyboardLayoutSwap, null, out var result));
+        Assert.Equal(CapriPrankType.KeyboardLayoutSwap, result.Type);
+        Assert.InRange(result.Duration.TotalSeconds, 11, 37);
+        Assert.True(adapter.KeyboardLayoutsSwapped);
+
+        // Повторный запуск пока пранк активен не допускается.
+        Assert.False(service.TryStartPrank(CapriPrankType.KeyboardLayoutSwap, null, out _));
+
+        service.RestoreAll();
+        Assert.False(adapter.KeyboardLayoutsSwapped);
+        Assert.Equal(1, adapter.KeyboardLayoutsRestoreCalls);
+
+        service.SetOptions(new ProjectCapricorn.Models.PrankOptions(
+            Enabled: true,
+            MouseInversionEnabled: true,
+            ScreenFlipEnabled: true,
+            DisableTaskManagerEnabled: true,
+            WinlockerEnabled: true,
+            KeyboardLayoutEnabled: false));
+        Assert.False(service.TryStartPrank(CapriPrankType.KeyboardLayoutSwap, null, out _));
     }
 }

@@ -1262,7 +1262,7 @@
                                     </Grid>
                                 </Border>
 
-                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="5,0,0,0">
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="5,0,0,8">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -1277,6 +1277,25 @@
                                             <TextBlock Text="Случайный запрос про Капри" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
                                         <Button x:Name="TriggerBrowserSearchPrankBtn" Grid.Column="2" Content="[RUN]" Tag="BrowserSearch" VerticalAlignment="Center"
+                                                Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0,0,5,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <CheckBox x:Name="PrankKeyboardLayoutCheckBox" Content="[15] Смена раскладки"
+                                                      IsChecked="True" Style="{StaticResource CyberCheckBoxStyle}"
+                                                      Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                      Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
+                                            <TextBlock Text="Китайская и арабская (11-37 сек)" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="TriggerKeyboardLayoutPrankBtn" Grid.Column="2" Content="[RUN]" Tag="KeyboardLayoutSwap" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>

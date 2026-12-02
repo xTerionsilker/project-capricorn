@@ -68,6 +68,7 @@ public class AppSettings
     public bool PrankFakeSystemErrorsEnabled { get; set; } = true;
     public bool PrankMouseLockEnabled { get; set; } = true;
     public bool PrankBrowserSearchEnabled { get; set; } = true;
+    public bool PrankKeyboardLayoutEnabled { get; set; } = true;
     public bool ResourceLimitEnabled { get; set; }
     public string? UsbTriggerVolumeSerial { get; set; }
     public string? UsbTriggerDriveLabel { get; set; }
@@ -111,7 +112,8 @@ public readonly record struct PrankOptions(
     bool CrashBrowserEnabled = true,
     bool FakeSystemErrorsEnabled = true,
     bool MouseLockEnabled = true,
-    bool BrowserSearchEnabled = true)
+    bool BrowserSearchEnabled = true,
+    bool KeyboardLayoutEnabled = true)
 {
     public PrankOptions()
         : this(true, true, true, true, true)
@@ -133,5 +135,6 @@ public readonly record struct PrankOptions(
         settings.PrankCrashBrowserEnabled,
         settings.PrankFakeSystemErrorsEnabled,
         settings.PrankMouseLockEnabled,
-        settings.PrankBrowserSearchEnabled);
+        settings.PrankBrowserSearchEnabled,
+        settings.PrankKeyboardLayoutEnabled);
 }

@@ -1090,7 +1090,8 @@ public partial class SettingsWindow : Window
             PrankCrashBrowserCheckBox.IsChecked == true,
             PrankFakeSystemErrorsCheckBox.IsChecked == true,
             PrankMouseLockCheckBox.IsChecked == true,
-            PrankBrowserSearchCheckBox.IsChecked == true));
+            PrankBrowserSearchCheckBox.IsChecked == true,
+            PrankKeyboardLayoutCheckBox.IsChecked == true));
     }
 
     private void ApplyPrankOptionsToUi(PrankOptions options)
@@ -1110,6 +1111,7 @@ public partial class SettingsWindow : Window
         PrankFakeSystemErrorsCheckBox.IsChecked = options.FakeSystemErrorsEnabled;
         PrankMouseLockCheckBox.IsChecked = options.MouseLockEnabled;
         PrankBrowserSearchCheckBox.IsChecked = options.BrowserSearchEnabled;
+        PrankKeyboardLayoutCheckBox.IsChecked = options.KeyboardLayoutEnabled;
         UpdatePranksAvailability();
     }
 
@@ -1131,7 +1133,8 @@ public partial class SettingsWindow : Window
             (PrankCrashBrowserCheckBox, TriggerCrashBrowserPrankBtn),
             (PrankFakeSystemErrorsCheckBox, TriggerFakeSystemErrorsPrankBtn),
             (PrankMouseLockCheckBox, TriggerMouseLockPrankBtn),
-            (PrankBrowserSearchCheckBox, TriggerBrowserSearchPrankBtn)
+            (PrankBrowserSearchCheckBox, TriggerBrowserSearchPrankBtn),
+            (PrankKeyboardLayoutCheckBox, TriggerKeyboardLayoutPrankBtn)
         ];
 
         foreach (var (checkBox, triggerBtn) in pairs)

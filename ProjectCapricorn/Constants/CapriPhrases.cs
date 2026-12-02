@@ -943,6 +943,15 @@ public static class CapriPhrases
         "Заглянула в поиск вместо тебя~ Пусть браузер тоже знает, кто тут главный!"
     ];
 
+    public static readonly string[] KeyboardLayoutSwapPrankPhrases =
+    [
+        "Ни хао, хабиби! Убрала твои скучные раскладки — учи китайский и арабский, пока я разрешаю~",
+        "Ой, все привычные буквы куда-то пропали! Попробуй попечатать иероглифами или вязью~",
+        "Сменила тебе раскладки на китайскую и арабскую! Он сказал, что международный опыт полезен~",
+        "Сюрприз для клавиатуры! Никакой кириллицы и латиницы на пару секунд — только хардкор~",
+        "Временно выселила твои раскладки! Посмотрим, как быстро ты освоишь иероглифы~"
+    ];
+
     private static readonly string[] TaskManagerRestoredVariants =
     [
         "Ладно-ладно, возвращаю Диспетчер задач на место~ Не дуйся!",
@@ -1034,6 +1043,7 @@ public static class CapriPhrases
             CapriPrankType.FakeSystemErrors => FakeSystemErrorsPrankPhrases,
             CapriPrankType.MouseLock => MouseLockPrankPhrases,
             CapriPrankType.BrowserSearch => BrowserSearchPrankPhrases,
+            CapriPrankType.KeyboardLayoutSwap => KeyboardLayoutSwapPrankPhrases,
             _ => SelfReminderPhrases
         };
         return pool[random.Next(pool.Length)];

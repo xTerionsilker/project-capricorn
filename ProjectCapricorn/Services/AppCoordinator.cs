@@ -718,6 +718,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _settings.PrankFakeSystemErrorsEnabled = options.FakeSystemErrorsEnabled;
         _settings.PrankMouseLockEnabled = options.MouseLockEnabled;
         _settings.PrankBrowserSearchEnabled = options.BrowserSearchEnabled;
+        _settings.PrankKeyboardLayoutEnabled = options.KeyboardLayoutEnabled;
         _prankService.SetOptions(options);
         _settingsService.Save(_settings);
     }

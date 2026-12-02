@@ -22,8 +22,16 @@ public enum CapriPrankType
     CrashBrowser = 10,
     FakeSystemErrors = 11,
     MouseLock = 12,
-    BrowserSearch = 13
+    BrowserSearch = 13,
+    KeyboardLayoutSwap = 14
 }
+
+public readonly record struct KeyboardLayoutEntry(IntPtr Handle, string Klid);
+
+public sealed record KeyboardLayoutBackup(
+    IReadOnlyList<KeyboardLayoutEntry> OriginalLayouts,
+    IntPtr OriginalActiveHandle,
+    IReadOnlyList<IntPtr> TemporaryHandles);
 
 public readonly record struct PrankTriggerResult(CapriPrankType Type, TimeSpan Duration);
 
@@ -45,6 +53,8 @@ public interface IPrankSystemAdapter
     bool TryShowFakeSystemErrors(IReadOnlyList<(string Title, string Message)> errors);
     void CloseFakeSystemErrors();
     bool TryOpenBrowserUrl(string url);
+    bool TrySwapKeyboardLayouts(out KeyboardLayoutBackup? backup);
+    void RestoreKeyboardLayouts(KeyboardLayoutBackup backup);
 }
 
 public sealed partial class Win32PrankSystemAdapter : IPrankSystemAdapter
@@ -189,6 +199,8 @@ public sealed class CapriPrankService : IDisposable
     public const int KeyboardLockMaxSeconds = 11;
     public const int MediumPrankMinSeconds = 3;
     public const int MediumPrankMaxSeconds = 17;
+    public const int KeyboardLayoutPrankMinSeconds = 11;
+    public const int KeyboardLayoutPrankMaxSeconds = 37;
     public const int TaskManagerPrankMinMinutes = 1;
     public const int TaskManagerPrankMaxMinutes = 10;
 
@@ -254,6 +266,10 @@ public sealed class CapriPrankService : IDisposable
     private bool _mutePrankActive;
     private bool _originalAudioMuted;
 
+    private CancellationTokenSource? _keyboardLayoutCts;
+    private bool _keyboardLayoutPrankActive;
+    private KeyboardLayoutBackup? _keyboardLayoutBackup;
+
     private bool _winlockerPrankActive;
     private bool _disposed;
     private Models.PrankOptions _options = new();
@@ -315,6 +331,7 @@ public sealed class CapriPrankService : IDisposable
             CapriPrankType.FakeSystemErrors => _options.FakeSystemErrorsEnabled,
             CapriPrankType.MouseLock => _options.MouseLockEnabled,
             CapriPrankType.BrowserSearch => _options.BrowserSearchEnabled,
+            CapriPrankType.KeyboardLayoutSwap => _options.KeyboardLayoutEnabled,
             _ => false
         };
 
@@ -367,6 +384,7 @@ public sealed class CapriPrankService : IDisposable
             CapriPrankType.FakeSystemErrors => TryStartFakeSystemErrors(out result),
             CapriPrankType.MouseLock => TryStartMouseLock(out result),
             CapriPrankType.BrowserSearch => TryStartBrowserSearch(out result),
+            CapriPrankType.KeyboardLayoutSwap => TryStartKeyboardLayoutSwap(out result),
             _ => false
         };
     }
@@ -391,12 +409,13 @@ public sealed class CapriPrankService : IDisposable
 
     public void RestoreAll()
     {
-        CancellationTokenSource? mouseCts, screenCts, taskMgrCts, keyboardCts, mouseLockCts, internetCts, muteCts;
+        CancellationTokenSource? mouseCts, screenCts, taskMgrCts, keyboardCts, mouseLockCts, internetCts, muteCts, keyboardLayoutCts;
         bool restoreMouse, originalMouseSwapped, restoreScreen, restoreTaskMgr, restoreWinlocker;
-        bool restoreKeyboard, restoreMouseLock, restoreInternet, restoreMute, originalAudioMuted;
+        bool restoreKeyboard, restoreMouseLock, restoreInternet, restoreMute, originalAudioMuted, restoreKeyboardLayout;
         string? deviceName;
         uint originalOrientation;
         IReadOnlyList<string>? disabledAdapters;
+        KeyboardLayoutBackup? keyboardLayoutBackup;
 
         lock (_sync)
         {
@@ -421,6 +440,10 @@ public sealed class CapriPrankService : IDisposable
             muteCts = _muteCts; _muteCts = null;
             restoreMute = _mutePrankActive; originalAudioMuted = _originalAudioMuted; _mutePrankActive = false;
 
+            keyboardLayoutCts = _keyboardLayoutCts; _keyboardLayoutCts = null;
+            restoreKeyboardLayout = _keyboardLayoutPrankActive; keyboardLayoutBackup = _keyboardLayoutBackup;
+            _keyboardLayoutBackup = null; _keyboardLayoutPrankActive = false;
+
             restoreWinlocker = _winlockerPrankActive; _winlockerPrankActive = false;
         }
 
@@ -431,6 +454,7 @@ public sealed class CapriPrankService : IDisposable
         CancelAndDispose(mouseLockCts);
         CancelAndDispose(internetCts);
         CancelAndDispose(muteCts);
+        CancelAndDispose(keyboardLayoutCts);
 
         if (restoreMouse) _adapter.SetMouseSwapped(originalMouseSwapped);
         if (restoreScreen) _adapter.TryRestoreScreenOrientation(deviceName, originalOrientation);
@@ -443,6 +467,7 @@ public sealed class CapriPrankService : IDisposable
         if (restoreMouseLock) _adapter.TrySetMouseLocked(false);
         if (restoreInternet && disabledAdapters is { Count: > 0 }) _adapter.RestoreInternet(disabledAdapters);
         if (restoreMute) _adapter.TrySetAudioMuted(originalAudioMuted);
+        if (restoreKeyboardLayout && keyboardLayoutBackup != null) _adapter.RestoreKeyboardLayouts(keyboardLayoutBackup);
         if (restoreWinlocker) WinlockerCloseRequested?.Invoke();
         _adapter.CloseFakeSystemErrors();
     }
@@ -460,7 +485,7 @@ public sealed class CapriPrankService : IDisposable
     private List<CapriPrankType> GetAvailablePranksLocked()
     {
         if (!_options.Enabled) return [];
-        var list = new List<CapriPrankType>(14);
+        var list = new List<CapriPrankType>(15);
         if (_options.MouseInversionEnabled && !_mousePrankActive) list.Add(CapriPrankType.MouseInversion);
         if (_options.ScreenFlipEnabled && !_screenPrankActive) list.Add(CapriPrankType.ScreenFlip);
         if (_options.DisableTaskManagerEnabled && !_taskMgrPrankActive && !_adapter.IsTaskManagerDisabled()) list.Add(CapriPrankType.DisableTaskManager);
@@ -475,6 +500,7 @@ public sealed class CapriPrankService : IDisposable
         if (_options.FakeSystemErrorsEnabled) list.Add(CapriPrankType.FakeSystemErrors);
         if (_options.MouseLockEnabled && !_mouseLockActive) list.Add(CapriPrankType.MouseLock);
         if (_options.BrowserSearchEnabled) list.Add(CapriPrankType.BrowserSearch);
+        if (_options.KeyboardLayoutEnabled && !_keyboardLayoutPrankActive) list.Add(CapriPrankType.KeyboardLayoutSwap);
         return list;
     }
 
@@ -775,6 +801,47 @@ public sealed class CapriPrankService : IDisposable
 
         result = new PrankTriggerResult(CapriPrankType.BrowserSearch, TimeSpan.Zero);
         return true;
+    }
+
+    private bool TryStartKeyboardLayoutSwap(out PrankTriggerResult result)
+    {
+        result = default;
+        lock (_sync)
+        {
+            if (_disposed || _keyboardLayoutPrankActive) return false;
+            if (!_adapter.TrySwapKeyboardLayouts(out KeyboardLayoutBackup? backup) || backup == null)
+                return false;
+
+            _keyboardLayoutBackup = backup;
+            _keyboardLayoutPrankActive = true;
+            TimeSpan duration = TimeSpan.FromSeconds(
+                _random.Next(KeyboardLayoutPrankMinSeconds, KeyboardLayoutPrankMaxSeconds + 1));
+            var cts = new CancellationTokenSource();
+            _keyboardLayoutCts = cts;
+            ScheduleRestore(duration, RestoreKeyboardLayoutSwap, cts.Token);
+            result = new PrankTriggerResult(CapriPrankType.KeyboardLayoutSwap, duration);
+            return true;
+        }
+    }
+
+    private void RestoreKeyboardLayoutSwap()
+    {
+        bool shouldRestore;
+        KeyboardLayoutBackup? backup;
+        lock (_sync)
+        {
+            shouldRestore = _keyboardLayoutPrankActive;
+            backup = _keyboardLayoutBackup;
+            _keyboardLayoutBackup = null;
+            _keyboardLayoutPrankActive = false;
+            _keyboardLayoutCts?.Dispose();
+            _keyboardLayoutCts = null;
+        }
+
+        if (shouldRestore && backup != null)
+        {
+            _adapter.RestoreKeyboardLayouts(backup);
+        }
     }
 
     private static readonly string[] WeaklingPasswords =
