@@ -79,29 +79,7 @@ public sealed class WpfHudWindowHost : IHudWindowHost
             return;
         }
 
-        _activeSettingsWindow = new SettingsWindow(
-            r.ScalePercent, r.IdleTimeoutSeconds, r.GlitchLevel, r.SpeechEngine,
-            r.SoundEnabled, r.SoundVolume, r.DiscordRpcEnabled,
-            r.OnScaleChanged, r.OnTimeoutChanged, r.OnGlitchLevelChanged,
-            r.OnSpeechEngineChanged, r.OnSoundSettingsChanged, r.OnDiscordRpcChanged,
-            r.SoundService, r.AutoCheckUpdates, r.OnAutoCheckUpdatesChanged,
-            r.OnCheckUpdatesManual, r.MicrophoneDeviceName, r.OnMicrophoneChanged,
-            r.SelectedMonitorDeviceName, r.OnMonitorChanged,
-            r.EffectsOnSelectedMonitorOnly, r.OnEffectsOnSelectedMonitorOnlyChanged,
-            r.AutoStartEnabled, r.OnAutoStartChanged, r.OnOpenCommandTerminal,
-            r.OnShutdownApp, r.DiscordOptions, r.OnDiscordOptionsChanged,
-            r.MusicIslandEnabled, r.OnMusicIslandChanged,
-            r.BatteryIslandEnabled, r.BatteryLowThresholdPercent, r.OnBatteryIslandChanged,
-            r.IslandsTransparent, r.OnIslandsTransparentChanged,
-            r.WindowsTransparent, r.OnWindowsTransparentChanged,
-            r.MusicProvider, r.OnMusicProviderChanged,
-            r.SelfReminderEnabled, r.SelfReminderMinMinutes, r.SelfReminderMaxMinutes,
-            r.OnSelfReminderChanged, r.PrankService,
-            r.ResourceLimitEnabled, r.OnResourceLimitChanged,
-            r.Keybinds, r.OnKeybindsChanged, r.GetFailedBindIds,
-            r.GetRemainingSelfReminderTime, r.OnPerformFullUninstall, r.OnTriggerManualPrank,
-            r.UsbTriggerVolumeSerial, r.UsbTriggerDriveLabel, r.GetRemovableDrives,
-            r.OnUsbTriggerSaved, r.PrankOptions, r.OnPrankOptionsChanged, r.OnResetAllSettings);
+        _activeSettingsWindow = new SettingsWindow(r);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
         _activeSettingsWindow.Show();
         _activeSettingsWindow.Activate();

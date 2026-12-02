@@ -92,109 +92,50 @@ public partial class SettingsWindow : Window
     private bool _isExiting;
     private Views.HelpWindow? _activeHelpWindow;
 
-    public SettingsWindow(
-        double currentScale,
-        int currentTimeout,
-        ScreenGlitchLevel currentGlitchLevel,
-        SpeechRecognitionEngine currentSpeechEngine,
-        bool currentSoundEnabled,
-        double currentSoundVolume,
-        bool currentDiscordRpcEnabled,
-        Action<double> onScaleChanged,
-        Action<int> onTimeoutChanged,
-        Action<ScreenGlitchLevel> onGlitchLevelChanged,
-        Action<SpeechRecognitionEngine> onSpeechEngineChanged,
-        Action<bool, double> onSoundSettingsChanged,
-        Action<bool> onDiscordRpcChanged,
-        ISoundPlayer? sound = null,
-        bool currentAutoCheckUpdates = true,
-        Action<bool>? onAutoCheckUpdatesChanged = null,
-        Func<System.Threading.Tasks.Task<string>>? onCheckUpdatesNow = null,
-        string? currentMicrophone = null,
-        Action<string?>? onMicrophoneChanged = null,
-        string? currentMonitor = null,
-        Action<string?>? onMonitorChanged = null,
-        bool currentEffectsOnSelectedMonitorOnly = false,
-        Action<bool>? onEffectsOnSelectedMonitorOnlyChanged = null,
-        bool currentAutoStart = false,
-        Func<bool, bool>? onAutoStartChanged = null,
-        Action? onOpenCommandTerminal = null,
-        Action? onExitApp = null,
-        DiscordPresenceOptions? currentDiscordOptions = null,
-        Action<DiscordPresenceOptions>? onDiscordOptionsChanged = null,
-        bool currentMusicIslandEnabled = true,
-        Action<bool>? onMusicIslandChanged = null,
-        bool currentBatteryIslandEnabled = true,
-        int currentBatteryLowThreshold = 20,
-        Action<bool, int>? onBatteryIslandChanged = null,
-        bool currentIslandsTransparent = false,
-        Action<bool>? onIslandsTransparentChanged = null,
-        bool currentWindowsTransparent = false,
-        Action<bool>? onWindowsTransparentChanged = null,
-        MusicProvider currentMusicProvider = MusicProvider.Spotify,
-        Action<MusicProvider>? onMusicProviderChanged = null,
-        bool currentSelfReminderEnabled = true,
-        int currentSelfReminderMinMinutes = 10,
-        int currentSelfReminderMaxMinutes = 30,
-        Action<bool, int, int>? onSelfReminderChanged = null,
-        ICapriPrankService? prankService = null,
-        bool currentResourceLimitEnabled = false,
-        Action<bool>? onResourceLimitChanged = null,
-        System.Collections.Generic.IReadOnlyList<SettingKeybind>? currentKeybinds = null,
-        Action<System.Collections.Generic.List<SettingKeybind>>? onKeybindsChanged = null,
-        Func<System.Collections.Generic.IReadOnlyCollection<Guid>>? getFailedBindIds = null,
-        Func<TimeSpan?>? getRemainingSelfReminderTime = null,
-        Action? onFullUninstallRequested = null,
-        Func<CapriPrankType, bool>? onTriggerPrank = null,
-        string? currentUsbTriggerSerial = null,
-        string? currentUsbTriggerLabel = null,
-        Func<System.Collections.Generic.IReadOnlyList<UsbDriveInfo>>? getRemovableDrives = null,
-        Func<UsbDriveInfo?, bool>? onUsbTriggerSaved = null,
-        PrankOptions? currentPrankOptions = null,
-        Action<PrankOptions>? onPrankOptionsChanged = null,
-        Func<AppSettings>? onResetAllSettings = null)
+    public SettingsWindow(SettingsWindowRequest r)
     {
+        ArgumentNullException.ThrowIfNull(r);
         InitializeComponent();
         VersionRun.Text = $" [{App.AppVersion}]";
-        _onScaleChanged = onScaleChanged;
-        _onTimeoutChanged = onTimeoutChanged;
-        _onGlitchLevelChanged = onGlitchLevelChanged;
-        _onSpeechEngineChanged = onSpeechEngineChanged;
-        _onSoundSettingsChanged = onSoundSettingsChanged;
-        _onDiscordRpcChanged = onDiscordRpcChanged;
-        _onDiscordOptionsChanged = onDiscordOptionsChanged;
-        _onAutoCheckUpdatesChanged = onAutoCheckUpdatesChanged;
-        _onCheckUpdatesNow = onCheckUpdatesNow;
-        _onMicrophoneChanged = onMicrophoneChanged;
-        _onMonitorChanged = onMonitorChanged;
-        _onEffectsOnSelectedMonitorOnlyChanged = onEffectsOnSelectedMonitorOnlyChanged;
-        _onMusicIslandChanged = onMusicIslandChanged;
-        _onMusicProviderChanged = onMusicProviderChanged;
-        _onBatteryIslandChanged = onBatteryIslandChanged;
-        _onIslandsTransparentChanged = onIslandsTransparentChanged;
-        _onWindowsTransparentChanged = onWindowsTransparentChanged;
-        _onSelfReminderChanged = onSelfReminderChanged;
-        _onAutoStartChanged = onAutoStartChanged;
-        _onOpenCommandTerminal = onOpenCommandTerminal;
-        _onExitApp = onExitApp;
-        _sound = sound;
-        _prankService = prankService;
-        _onResourceLimitChanged = onResourceLimitChanged;
-        _onKeybindsChanged = onKeybindsChanged;
-        _getFailedBindIds = getFailedBindIds;
-        _getRemainingSelfReminderTime = getRemainingSelfReminderTime;
-        _onFullUninstallRequested = onFullUninstallRequested;
-        _onTriggerPrank = onTriggerPrank;
-        _onPrankOptionsChanged = onPrankOptionsChanged;
-        _onResetAllSettings = onResetAllSettings;
-        _savedUsbSerial = currentUsbTriggerSerial;
-        _savedUsbLabel = currentUsbTriggerLabel;
-        _getRemovableDrives = getRemovableDrives;
-        _onUsbTriggerSaved = onUsbTriggerSaved;
+        _onScaleChanged = r.OnScaleChanged;
+        _onTimeoutChanged = r.OnTimeoutChanged;
+        _onGlitchLevelChanged = r.OnGlitchLevelChanged;
+        _onSpeechEngineChanged = r.OnSpeechEngineChanged;
+        _onSoundSettingsChanged = r.OnSoundSettingsChanged;
+        _onDiscordRpcChanged = r.OnDiscordRpcChanged;
+        _onDiscordOptionsChanged = r.OnDiscordOptionsChanged;
+        _onAutoCheckUpdatesChanged = r.OnAutoCheckUpdatesChanged;
+        _onCheckUpdatesNow = r.OnCheckUpdatesManual;
+        _onMicrophoneChanged = r.OnMicrophoneChanged;
+        _onMonitorChanged = r.OnMonitorChanged;
+        _onEffectsOnSelectedMonitorOnlyChanged = r.OnEffectsOnSelectedMonitorOnlyChanged;
+        _onMusicIslandChanged = r.OnMusicIslandChanged;
+        _onMusicProviderChanged = r.OnMusicProviderChanged;
+        _onBatteryIslandChanged = r.OnBatteryIslandChanged;
+        _onIslandsTransparentChanged = r.OnIslandsTransparentChanged;
+        _onWindowsTransparentChanged = r.OnWindowsTransparentChanged;
+        _onSelfReminderChanged = r.OnSelfReminderChanged;
+        _onAutoStartChanged = r.OnAutoStartChanged;
+        _onOpenCommandTerminal = r.OnOpenCommandTerminal;
+        _onExitApp = r.OnShutdownApp;
+        _sound = r.SoundService;
+        _prankService = r.PrankService;
+        _onResourceLimitChanged = r.OnResourceLimitChanged;
+        _onKeybindsChanged = r.OnKeybindsChanged;
+        _getFailedBindIds = r.GetFailedBindIds;
+        _getRemainingSelfReminderTime = r.GetRemainingSelfReminderTime;
+        _onFullUninstallRequested = r.OnPerformFullUninstall;
+        _onTriggerPrank = r.OnTriggerManualPrank;
+        _onPrankOptionsChanged = r.OnPrankOptionsChanged;
+        _onResetAllSettings = r.OnResetAllSettings;
+        _savedUsbSerial = r.UsbTriggerVolumeSerial;
+        _savedUsbLabel = r.UsbTriggerDriveLabel;
+        _getRemovableDrives = r.GetRemovableDrives;
+        _onUsbTriggerSaved = r.OnUsbTriggerSaved;
         _reminderCountdownTimer.Tick += (_, _) => UpdateReminderCountdownLabel();
-        if (currentKeybinds != null)
+        if (r.Keybinds != null)
         {
-            _keybinds.AddRange(currentKeybinds.Select(b => new SettingKeybind
+            _keybinds.AddRange(r.Keybinds.Select(b => new SettingKeybind
             {
                 Id = b.Id,
                 Setting = b.Setting,
@@ -204,33 +145,33 @@ public partial class SettingsWindow : Window
         }
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
-        int scaleIndex = Array.IndexOf(AllowedScales, currentScale);
+        int scaleIndex = Array.IndexOf(AllowedScales, r.ScalePercent);
         if (scaleIndex < 0) scaleIndex = 3;
         ScaleSlider.Value = scaleIndex;
         ScaleLabel.Text = $"[{AllowedScales[scaleIndex]}%]";
 
         TimeoutSlider.Maximum = AllowedTimeouts.Length - 1;
-        int timeoutIndex = Array.IndexOf(AllowedTimeouts, currentTimeout);
+        int timeoutIndex = Array.IndexOf(AllowedTimeouts, r.IdleTimeoutSeconds);
         if (timeoutIndex < 0) timeoutIndex = 1;
         TimeoutSlider.Value = timeoutIndex;
         TimeoutLabel.Text = $"[{AllowedTimeouts[timeoutIndex]} сек]";
 
         GlitchSlider.Maximum = AllowedGlitchLevels.Length - 1;
-        int glitchIndex = Array.IndexOf(AllowedGlitchLevels, currentGlitchLevel);
+        int glitchIndex = Array.IndexOf(AllowedGlitchLevels, r.GlitchLevel);
         if (glitchIndex < 0) glitchIndex = 0;
         GlitchSlider.Value = glitchIndex;
         GlitchLabel.Text = $"[{GlitchLevelLabels[glitchIndex]}]";
 
         SpeechEngineComboBox.ItemsSource = SpeechEngineLabels;
-        int speechIndex = Array.IndexOf(AllowedSpeechEngines, currentSpeechEngine);
+        int speechIndex = Array.IndexOf(AllowedSpeechEngines, r.SpeechEngine);
         SpeechEngineComboBox.SelectedIndex = speechIndex >= 0 ? speechIndex : 0;
 
-        SoundEnabledCheckBox.IsChecked = currentSoundEnabled;
-        int volumePercent = (int)Math.Round(Math.Clamp(currentSoundVolume, 0.0, 1.0) * 100);
+        SoundEnabledCheckBox.IsChecked = r.SoundEnabled;
+        int volumePercent = (int)Math.Round(Math.Clamp(r.SoundVolume, 0.0, 1.0) * 100);
         SoundVolumeSlider.Value = volumePercent;
-        SoundVolumeLabel.Text = currentSoundEnabled ? $"[{volumePercent}%]" : "[MUTE]";
-        DiscordRpcCheckBox.IsChecked = currentDiscordRpcEnabled;
-        var discordOptions = currentDiscordOptions ?? new DiscordPresenceOptions();
+        SoundVolumeLabel.Text = r.SoundEnabled ? $"[{volumePercent}%]" : "[MUTE]";
+        DiscordRpcCheckBox.IsChecked = r.DiscordRpcEnabled;
+        var discordOptions = r.DiscordOptions;
         DiscordShowTrackCheckBox.IsChecked = discordOptions.ShowTrack;
         DiscordShowTimestampsCheckBox.IsChecked = discordOptions.ShowTimestamps;
         DiscordShowSpeechEngineCheckBox.IsChecked = discordOptions.ShowSpeechEngine;
@@ -238,36 +179,36 @@ public partial class SettingsWindow : Window
         DiscordShowDownloadButtonCheckBox.IsChecked = discordOptions.ShowDownloadButton;
         DiscordShowAssetsCheckBox.IsChecked = discordOptions.ShowAssets;
         UpdateDiscordElementsAvailability();
-        AutoUpdateCheckBox.IsChecked = currentAutoCheckUpdates;
-        AutoStartCheckBox.IsChecked = currentAutoStart;
+        AutoUpdateCheckBox.IsChecked = r.AutoCheckUpdates;
+        AutoStartCheckBox.IsChecked = r.AutoStartEnabled;
         RefreshUsbDrivesList();
         UpdateUsbTriggerStatus();
-        ResourceLimitCheckBox.IsChecked = currentResourceLimitEnabled;
+        ResourceLimitCheckBox.IsChecked = r.ResourceLimitEnabled;
         BindSettingComboBox.ItemsSource = AllBindableSettings.Select(KeybindFormatter.GetSettingLabel).ToArray();
         BindSettingComboBox.SelectedIndex = 0;
         RefreshKeybindsList();
-        EffectsSelectedMonitorCheckBox.IsChecked = currentEffectsOnSelectedMonitorOnly;
-        MusicIslandEnabledCheckBox.IsChecked = currentMusicIslandEnabled;
+        EffectsSelectedMonitorCheckBox.IsChecked = r.EffectsOnSelectedMonitorOnly;
+        MusicIslandEnabledCheckBox.IsChecked = r.MusicIslandEnabled;
         MusicProviderComboBox.ItemsSource = MusicProviderLabels;
-        int musicProviderIndex = Array.IndexOf(AllowedMusicProviders, currentMusicProvider);
+        int musicProviderIndex = Array.IndexOf(AllowedMusicProviders, r.MusicProvider);
         MusicProviderComboBox.SelectedIndex = musicProviderIndex >= 0 ? musicProviderIndex : 0;
-        BatteryIslandEnabledCheckBox.IsChecked = currentBatteryIslandEnabled;
+        BatteryIslandEnabledCheckBox.IsChecked = r.BatteryIslandEnabled;
         BatteryThresholdComboBox.ItemsSource = AllowedBatteryThresholds.Select(t => $"{t}%").ToArray();
-        int thresholdIndex = Array.IndexOf(AllowedBatteryThresholds, currentBatteryLowThreshold);
+        int thresholdIndex = Array.IndexOf(AllowedBatteryThresholds, r.BatteryLowThresholdPercent);
         BatteryThresholdComboBox.SelectedIndex = thresholdIndex >= 0 ? thresholdIndex : 2;
-        BatteryThresholdComboBox.IsEnabled = currentBatteryIslandEnabled;
-        IslandsTransparentCheckBox.IsChecked = currentIslandsTransparent;
-        WindowsTransparentCheckBox.IsChecked = currentWindowsTransparent;
-        int minRem = Math.Clamp(currentSelfReminderMinMinutes, 1, 120);
-        int maxRem = Math.Clamp(currentSelfReminderMaxMinutes, minRem, 120);
-        SelfReminderEnabledCheckBox.IsChecked = currentSelfReminderEnabled;
+        BatteryThresholdComboBox.IsEnabled = r.BatteryIslandEnabled;
+        IslandsTransparentCheckBox.IsChecked = r.IslandsTransparent;
+        WindowsTransparentCheckBox.IsChecked = r.WindowsTransparent;
+        int minRem = Math.Clamp(r.SelfReminderMinMinutes, 1, 120);
+        int maxRem = Math.Clamp(r.SelfReminderMaxMinutes, minRem, 120);
+        SelfReminderEnabledCheckBox.IsChecked = r.SelfReminderEnabled;
         SelfReminderMinSlider.Value = minRem;
         SelfReminderMaxSlider.Value = maxRem;
         SelfReminderMinLabel.Text = $"[{minRem} мин]";
         SelfReminderMaxLabel.Text = $"[{maxRem} мин]";
-        SelfReminderMinSlider.IsEnabled = currentSelfReminderEnabled;
-        SelfReminderMaxSlider.IsEnabled = currentSelfReminderEnabled;
-        InitializeMicrophoneAndMonitorSelectors(currentMicrophone, currentMonitor);
+        SelfReminderMinSlider.IsEnabled = r.SelfReminderEnabled;
+        SelfReminderMaxSlider.IsEnabled = r.SelfReminderEnabled;
+        InitializeMicrophoneAndMonitorSelectors(r.MicrophoneDeviceName, r.SelectedMonitorDeviceName);
 
         _lastScaleIndex = scaleIndex;
         _lastTimeoutIndex = timeoutIndex;
@@ -285,7 +226,7 @@ public partial class SettingsWindow : Window
         Loaded += (_, _) => (SettingsTabControl.SelectedItem as UIElement)?.Focus();
         Closed += (_, _) => _reminderCountdownTimer.Stop();
         SyncReminderCountdownTimer();
-        ApplyPrankOptionsToUi(currentPrankOptions ?? new PrankOptions());
+        ApplyPrankOptionsToUi(r.PrankOptions);
         UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
         if (_prankService != null)
         {
