@@ -157,6 +157,13 @@ public static class WindowAnimationHelper
         int burstFramesLeft = 0;
         var pauseTimer = new DispatcherTimer();
         var burstTimer = new DispatcherTimer();
+        var rectPool = new Rectangle[3];
+        for (int i = 0; i < rectPool.Length; i++)
+        {
+            var rect = new Rectangle { Visibility = Visibility.Collapsed };
+            rectPool[i] = rect;
+            canvas.Children.Add(rect);
+        }
 
         void ScheduleNextPause()
         {
@@ -168,7 +175,10 @@ public static class WindowAnimationHelper
         void StopBurst()
         {
             burstTimer.Stop();
-            canvas.Children.Clear();
+            for (int i = 0; i < rectPool.Length; i++)
+            {
+                rectPool[i].Visibility = Visibility.Collapsed;
+            }
             translate.BeginAnimation(TranslateTransform.XProperty, null);
             translate.X = 0;
         }
@@ -194,7 +204,7 @@ public static class WindowAnimationHelper
                 ScheduleNextPause();
                 return;
             }
-            RenderWindowGlitchFrame(canvas, hostPanel, translate, rand, maxShiftX, burstFramesLeft == 1);
+            RenderWindowGlitchFrame(rectPool, hostPanel, translate, rand, maxShiftX, burstFramesLeft == 1);
             burstTimer.Interval = TimeSpan.FromMilliseconds(rand.Next(45, 71));
         };
 
@@ -208,14 +218,17 @@ public static class WindowAnimationHelper
     }
 
     private static void RenderWindowGlitchFrame(
-        Canvas canvas,
+        Rectangle[] rectPool,
         Panel hostPanel,
         TranslateTransform translate,
         Random rand,
         double maxShiftX,
         bool applyShift)
     {
-        canvas.Children.Clear();
+        for (int i = 0; i < rectPool.Length; i++)
+        {
+            rectPool[i].Visibility = Visibility.Collapsed;
+        }
         double w = hostPanel.ActualWidth;
         double h = hostPanel.ActualHeight;
         if (w <= 4 || h <= 4) return;
@@ -225,7 +238,7 @@ public static class WindowAnimationHelper
             ? (rand.Next(0, 2) == 0 ? -1 : 1) * (1.0 + rand.NextDouble() * (maxShiftX - 1.0))
             : 0;
 
-        int count = rand.Next(1, 4);
+        int count = rand.Next(1, rectPool.Length + 1);
         for (int i = 0; i < count; i++)
         {
             double barWidth = Math.Max(12, w * (0.15 + rand.NextDouble() * 0.50));
@@ -233,16 +246,14 @@ public static class WindowAnimationHelper
             double left = rand.NextDouble() * Math.Max(1, w - barWidth);
             double top = rand.NextDouble() * Math.Max(1, h - barHeight);
 
-            var rect = new Rectangle
-            {
-                Width = barWidth,
-                Height = barHeight,
-                Fill = GlitchBrushes[rand.Next(GlitchBrushes.Length)],
-                Opacity = 0.25 + rand.NextDouble() * 0.30
-            };
+            var rect = rectPool[i];
+            rect.Width = barWidth;
+            rect.Height = barHeight;
+            rect.Fill = GlitchBrushes[rand.Next(GlitchBrushes.Length)];
+            rect.Opacity = 0.25 + rand.NextDouble() * 0.30;
+            rect.Visibility = Visibility.Visible;
             Canvas.SetLeft(rect, left);
             Canvas.SetTop(rect, top);
-            canvas.Children.Add(rect);
         }
     }
 }

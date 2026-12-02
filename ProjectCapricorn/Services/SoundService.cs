@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Collections.Frozen;
 using System.IO;
 using NAudio.Wave;
@@ -57,10 +58,11 @@ public sealed class SoundService : ISoundPlayer
 
     private readonly Dictionary<SoundEffect, List<float[]>> _cachedSounds = new();
     private readonly Dictionary<SoundEffect, int> _lastVariantIndex = new();
+    private readonly Lock _variantLock = new();
     private readonly MixingSampleProvider? _mixer;
     private readonly WaveOut? _outputDevice;
     private readonly WaveFormat _mixerFormat = WaveFormat.CreateIeeeFloatWaveFormat(44100, 1);
-    private bool _disposed;
+    private int _disposed;
 
     public bool IsEnabled { get; set; } = true;
     public double Volume { get; set; } = 0.7;
@@ -155,27 +157,38 @@ public sealed class SoundService : ISoundPlayer
             sampleProvider = new WdlResamplingSampleProvider(sampleProvider, _mixerFormat.SampleRate);
         }
 
-        var buffer = new float[_mixerFormat.SampleRate];
-        var allSamples = new List<float>();
-        int read;
-        while ((read = sampleProvider.Read(buffer)) > 0)
+        float[] buffer = ArrayPool<float>.Shared.Rent(4096);
+        try
         {
-            for (int i = 0; i < read; i++) allSamples.Add(buffer[i]);
-        }
+            var allSamples = new List<float>(_mixerFormat.SampleRate);
+            int read;
+            while ((read = sampleProvider.Read(buffer.AsSpan())) > 0)
+            {
+                allSamples.AddRange(buffer.AsSpan(0, read));
+            }
 
-        float[] samples = allSamples.ToArray();
-        NormalizeSamples(samples);
-        return samples;
+            float[] samples = allSamples.ToArray();
+            NormalizeSamples(samples);
+            return samples;
+        }
+        finally
+        {
+            ArrayPool<float>.Shared.Return(buffer);
+        }
     }
 
     public void Play(SoundEffect effect)
     {
-        if (_disposed || !IsEnabled || Volume <= 0.001 || _mixer == null) return;
+        if (Volatile.Read(ref _disposed) == 1 || !IsEnabled || Volume <= 0.001 || _mixer == null) return;
         if (!_cachedSounds.TryGetValue(effect, out var variants) || variants.Count == 0) return;
 
-        int lastIndex = _lastVariantIndex.GetValueOrDefault(effect, -1);
-        int idx = PickVariantIndex(variants.Count, lastIndex);
-        _lastVariantIndex[effect] = idx;
+        int idx;
+        lock (_variantLock)
+        {
+            int lastIndex = _lastVariantIndex.GetValueOrDefault(effect, -1);
+            idx = PickVariantIndex(variants.Count, lastIndex);
+            _lastVariantIndex[effect] = idx;
+        }
         float[] samples = variants[idx];
         float vol = MapPerceptualVolume(Volume);
         _mixer.AddMixerInput(new CachedSoundSampleProvider(samples, _mixerFormat, vol));
@@ -227,8 +240,7 @@ public sealed class SoundService : ISoundPlayer
 
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
+        if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
         _outputDevice?.Stop();
         _outputDevice?.Dispose();
     }

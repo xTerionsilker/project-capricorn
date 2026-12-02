@@ -1,5 +1,6 @@
-using System.Collections.Concurrent;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading.Channels;
 using NAudio.Wave;
 using ProjectCapricorn.Constants;
 using SherpaOnnx;
@@ -24,16 +25,16 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
 
     private OfflineRecognizer? _recognizer;
     private WaveIn? _waveIn;
-    private BlockingCollection<float[]>? _segmentQueue;
+    private Channel<float[]>? _segmentChannel;
     private CancellationTokenSource? _workerCts;
     private Task? _workerTask;
 
-    private readonly List<float> _speechBuffer = [];
+    private readonly List<float> _speechBuffer = new(SampleRate * 2);
     private float[] _chunkBuffer = [];
     private readonly int _deviceNumber;
     private bool _isSpeaking;
     private int _silenceMs;
-    private bool _isDisposed;
+    private int _isDisposed;
 
     public GigaAmSpeechRecognitionService(int deviceNumber = 0)
     {
@@ -67,7 +68,7 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
             }
         }
 
-        if (ct.IsCancellationRequested || _isDisposed) return;
+        if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) return;
 
         if (!HasRequiredModelFiles(modelDir))
         {
@@ -76,17 +77,22 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
         }
 
         StatusReported?.Invoke(CapriPhrases.GigaAmInitializing, "INIT");
-        var config = new OfflineRecognizerConfig();
-        config.FeatConfig.SampleRate = SampleRate;
-        config.FeatConfig.FeatureDim = 64;
-        config.ModelConfig.NeMoCtc.Model = modelPath;
-        config.ModelConfig.Tokens = tokensPath;
-        config.ModelConfig.ModelType = "nemo_ctc";
-        config.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount / 4, 1, 2);
-        config.ModelConfig.Provider = "cpu";
-        config.DecodingMethod = "greedy_search";
+        await Task.Run(() =>
+        {
+            var config = new OfflineRecognizerConfig();
+            config.FeatConfig.SampleRate = SampleRate;
+            config.FeatConfig.FeatureDim = 64;
+            config.ModelConfig.NeMoCtc.Model = modelPath;
+            config.ModelConfig.Tokens = tokensPath;
+            config.ModelConfig.ModelType = "nemo_ctc";
+            config.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount / 4, 1, 2);
+            config.ModelConfig.Provider = "cpu";
+            config.DecodingMethod = "greedy_search";
 
-        _recognizer = new OfflineRecognizer(config);
+            _recognizer = new OfflineRecognizer(config);
+        }, ct);
+
+        if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) return;
 
         if (WaveIn.DeviceCount == 0)
         {
@@ -94,13 +100,15 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
             return;
         }
 
-        _segmentQueue = new BlockingCollection<float[]>(boundedCapacity: 4);
+        _segmentChannel = Channel.CreateBounded<float[]>(
+            new BoundedChannelOptions(4)
+            {
+                FullMode = BoundedChannelFullMode.DropOldest,
+                SingleReader = true,
+                SingleWriter = true
+            });
         _workerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        _workerTask = Task.Factory.StartNew(
-            () => ProcessSegmentsLoop(_workerCts.Token),
-            _workerCts.Token,
-            TaskCreationOptions.LongRunning,
-            TaskScheduler.Default);
+        _workerTask = Task.Run(() => ProcessSegmentsLoopAsync(_workerCts.Token), _workerCts.Token);
 
         int deviceIndex = _deviceNumber >= 0 && _deviceNumber < WaveIn.DeviceCount ? _deviceNumber : 0;
         _waveIn = new WaveIn { DeviceNumber = deviceIndex, WaveFormat = new WaveFormat(SampleRate, 16, 1) };
@@ -112,15 +120,15 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
 
     private void OnAudioDataAvailable(object? sender, WaveInEventArgs e)
     {
-        if (_isDisposed || _segmentQueue == null || e.BytesRecorded < 2) return;
+        if (Volatile.Read(ref _isDisposed) == 1 || _segmentChannel == null || e.BytesRecorded < 2) return;
 
         int sampleCount = e.BytesRecorded / 2;
         if (_chunkBuffer.Length < sampleCount) _chunkBuffer = new float[sampleCount];
+        ReadOnlySpan<short> pcm = MemoryMarshal.Cast<byte, short>(e.Buffer.AsSpan(0, sampleCount * 2));
         double sumSq = 0;
         for (int i = 0; i < sampleCount; i++)
         {
-            short sample = BitConverter.ToInt16(e.Buffer, i * 2);
-            float normalized = sample / 32768f;
+            float normalized = pcm[i] / 32768f;
             _chunkBuffer[i] = normalized;
             sumSq += normalized * normalized;
         }
@@ -156,25 +164,24 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
         _isSpeaking = false;
         _silenceMs = 0;
 
-        if (_speechBuffer.Count >= MinSpeechSamples)
+        if (_speechBuffer.Count >= MinSpeechSamples && _segmentChannel != null)
         {
             var segment = _speechBuffer.ToArray();
-            _segmentQueue?.TryAdd(segment);
+            _segmentChannel.Writer.TryWrite(segment);
         }
 
         _speechBuffer.Clear();
     }
 
-    private void ProcessSegmentsLoop(CancellationToken ct)
+    private async Task ProcessSegmentsLoopAsync(CancellationToken ct)
     {
-        if (_segmentQueue == null || _recognizer == null) return;
-        try { Thread.CurrentThread.Priority = ThreadPriority.BelowNormal; } catch { }
+        if (_segmentChannel == null || _recognizer == null) return;
 
         try
         {
-            foreach (var segment in _segmentQueue.GetConsumingEnumerable(ct))
+            await foreach (var segment in _segmentChannel.Reader.ReadAllAsync(ct))
             {
-                if (ct.IsCancellationRequested || _isDisposed) break;
+                if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) break;
                 try
                 {
                     using var stream = _recognizer.CreateStream();
@@ -211,16 +218,20 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
 
     public void Dispose()
     {
-        if (_isDisposed) return;
-        _isDisposed = true;
+        if (Interlocked.Exchange(ref _isDisposed, 1) == 1) return;
 
-        _waveIn?.StopRecording();
-        _waveIn?.Dispose();
-        _segmentQueue?.CompleteAdding();
+        if (_waveIn != null)
+        {
+            _waveIn.DataAvailable -= OnAudioDataAvailable;
+            _waveIn.StopRecording();
+            _waveIn.Dispose();
+            _waveIn = null;
+        }
+
+        _segmentChannel?.Writer.TryComplete();
         _workerCts?.Cancel();
-        try { _workerTask?.Wait(500); } catch { }
+        try { _workerTask?.Wait(1500); } catch { }
         _workerCts?.Dispose();
-        _segmentQueue?.Dispose();
         _recognizer?.Dispose();
     }
 }

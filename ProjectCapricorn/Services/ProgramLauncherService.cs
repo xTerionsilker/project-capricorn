@@ -81,6 +81,11 @@ public sealed class ProgramLauncherService : IProgramLauncherService
         ("Параметры Windows", "ms-settings:")
     ];
 
+    private static readonly TimeSpan CatalogCacheTtl = TimeSpan.FromMinutes(5);
+    private readonly Lock _catalogCacheLock = new();
+    private List<ProgramCandidate>? _cachedCatalog;
+    private long _catalogCachedAtTick;
+
     public IReadOnlyList<ProgramCandidate> SearchTopMatches(string query, int limit = 5)
     {
         if (string.IsNullOrWhiteSpace(query) || limit <= 0)
@@ -89,6 +94,21 @@ public sealed class ProgramLauncherService : IProgramLauncherService
         }
 
         List<string> searchTerms = BuildSearchTerms(query);
+        IReadOnlyList<ProgramCandidate> candidates = GetOrBuildCatalog();
+        return RankCandidates(candidates, searchTerms, limit);
+    }
+
+    private List<ProgramCandidate> GetOrBuildCatalog()
+    {
+        long now = Environment.TickCount64;
+        lock (_catalogCacheLock)
+        {
+            if (_cachedCatalog != null && (now - _catalogCachedAtTick) < (long)CatalogCacheTtl.TotalMilliseconds)
+            {
+                return _cachedCatalog;
+            }
+        }
+
         var candidates = new List<ProgramCandidate>();
         var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -97,7 +117,13 @@ public sealed class ProgramLauncherService : IProgramLauncherService
         CollectAppPathsFromRegistry(candidates, seenPaths);
         CollectBuiltInUtilities(candidates, seenPaths);
 
-        return RankCandidates(candidates, searchTerms, limit);
+        lock (_catalogCacheLock)
+        {
+            _cachedCatalog = candidates;
+            _catalogCachedAtTick = Environment.TickCount64;
+        }
+
+        return candidates;
     }
 
     public void Launch(ProgramCandidate candidate)

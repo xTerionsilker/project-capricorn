@@ -1,4 +1,7 @@
+using System.Buffers;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading.Channels;
 using NAudio.Wave;
 using ProjectCapricorn.Constants;
 using SherpaOnnx;
@@ -14,10 +17,12 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
     private OnlineRecognizer? _recognizer;
     private OnlineStream? _stream;
     private WaveIn? _waveIn;
-    private readonly object _sync = new();
+    private Channel<(byte[] Buffer, int Length)>? _audioChannel;
+    private CancellationTokenSource? _workerCts;
+    private Task? _workerTask;
     private float[] _sampleBuffer = [];
     private readonly int _deviceNumber;
-    private bool _isDisposed;
+    private int _isDisposed;
 
     public SherpaSpeechRecognitionService(int deviceNumber = 0)
     {
@@ -60,7 +65,7 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
             }
         }
 
-        if (ct.IsCancellationRequested || _isDisposed) return;
+        if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) return;
 
         string? encoder = FindOnnxFile(modelDir, "encoder");
         string? decoder = FindOnnxFile(modelDir, "decoder");
@@ -74,30 +79,45 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
         }
 
         StatusReported?.Invoke(CapriPhrases.SherpaInitializing, "INIT");
-        var config = new OnlineRecognizerConfig();
-        config.FeatConfig.SampleRate = 16000;
-        config.FeatConfig.FeatureDim = 80;
-        config.ModelConfig.Transducer.Encoder = encoder;
-        config.ModelConfig.Transducer.Decoder = decoder;
-        config.ModelConfig.Transducer.Joiner = joiner;
-        config.ModelConfig.Tokens = tokens;
-        config.ModelConfig.ModelType = "zipformer2";
-        config.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount / 4, 1, 2);
-        config.ModelConfig.Provider = "cpu";
-        config.DecodingMethod = "greedy_search";
-        config.EnableEndpoint = 1;
-        config.Rule1MinTrailingSilence = 2.4f;
-        config.Rule2MinTrailingSilence = 0.8f;
-        config.Rule3MinUtteranceLength = 20.0f;
+        await Task.Run(() =>
+        {
+            var config = new OnlineRecognizerConfig();
+            config.FeatConfig.SampleRate = 16000;
+            config.FeatConfig.FeatureDim = 80;
+            config.ModelConfig.Transducer.Encoder = encoder;
+            config.ModelConfig.Transducer.Decoder = decoder;
+            config.ModelConfig.Transducer.Joiner = joiner;
+            config.ModelConfig.Tokens = tokens;
+            config.ModelConfig.ModelType = "zipformer2";
+            config.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount / 4, 1, 2);
+            config.ModelConfig.Provider = "cpu";
+            config.DecodingMethod = "greedy_search";
+            config.EnableEndpoint = 1;
+            config.Rule1MinTrailingSilence = 2.4f;
+            config.Rule2MinTrailingSilence = 0.8f;
+            config.Rule3MinUtteranceLength = 20.0f;
 
-        _recognizer = new OnlineRecognizer(config);
-        _stream = _recognizer.CreateStream();
+            _recognizer = new OnlineRecognizer(config);
+            _stream = _recognizer.CreateStream();
+        }, ct);
+
+        if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) return;
 
         if (WaveIn.DeviceCount == 0)
         {
             StatusReported?.Invoke(CapriPhrases.NoMicrophone, "WARN");
             return;
         }
+
+        _audioChannel = Channel.CreateBounded<(byte[] Buffer, int Length)>(
+            new BoundedChannelOptions(16)
+            {
+                FullMode = BoundedChannelFullMode.DropOldest,
+                SingleReader = true,
+                SingleWriter = true
+            });
+        _workerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _workerTask = Task.Run(() => ProcessAudioLoopAsync(_workerCts.Token), _workerCts.Token);
 
         int deviceIndex = _deviceNumber >= 0 && _deviceNumber < WaveIn.DeviceCount ? _deviceNumber : 0;
         _waveIn = new WaveIn { DeviceNumber = deviceIndex, WaveFormat = new WaveFormat(16000, 16, 1) };
@@ -109,33 +129,60 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
 
     private void OnAudioDataAvailable(object? sender, WaveInEventArgs e)
     {
-        if (_isDisposed || _recognizer == null || _stream == null || e.BytesRecorded < 2) return;
+        if (Volatile.Read(ref _isDisposed) == 1 || _audioChannel == null || e.BytesRecorded < 2) return;
 
-        int sampleCount = e.BytesRecorded / 2;
-        if (_sampleBuffer.Length != sampleCount) _sampleBuffer = new float[sampleCount];
-        for (int i = 0; i < sampleCount; i++)
+        byte[] rented = ArrayPool<byte>.Shared.Rent(e.BytesRecorded);
+        Buffer.BlockCopy(e.Buffer, 0, rented, 0, e.BytesRecorded);
+        if (!_audioChannel.Writer.TryWrite((rented, e.BytesRecorded)))
         {
-            _sampleBuffer[i] = BitConverter.ToInt16(e.Buffer, i * 2) / 32768f;
+            ArrayPool<byte>.Shared.Return(rented);
         }
+    }
 
-        lock (_sync)
+    private async Task ProcessAudioLoopAsync(CancellationToken ct)
+    {
+        if (_audioChannel == null || _recognizer == null || _stream == null) return;
+        try
         {
-            if (_isDisposed || _recognizer == null || _stream == null) return;
-            _stream.AcceptWaveform(16000, _sampleBuffer);
-            while (_recognizer.IsReady(_stream))
+            await foreach (var (buffer, length) in _audioChannel.Reader.ReadAllAsync(ct))
             {
-                _recognizer.Decode(_stream);
-            }
-
-            if (_recognizer.IsEndpoint(_stream))
-            {
-                string text = _recognizer.GetResult(_stream).Text?.Trim() ?? string.Empty;
-                _recognizer.Reset(_stream);
-                if (!string.IsNullOrWhiteSpace(text))
+                try
                 {
-                    SpeechRecognized?.Invoke(text);
+                    if (Volatile.Read(ref _isDisposed) == 1) break;
+
+                    int sampleCount = length / 2;
+                    if (_sampleBuffer.Length != sampleCount) _sampleBuffer = new float[sampleCount];
+
+                    ReadOnlySpan<short> pcm = MemoryMarshal.Cast<byte, short>(buffer.AsSpan(0, sampleCount * 2));
+                    for (int i = 0; i < sampleCount; i++)
+                    {
+                        _sampleBuffer[i] = pcm[i] / 32768f;
+                    }
+
+                    _stream.AcceptWaveform(16000, _sampleBuffer);
+                    while (_recognizer.IsReady(_stream))
+                    {
+                        _recognizer.Decode(_stream);
+                    }
+
+                    if (_recognizer.IsEndpoint(_stream))
+                    {
+                        string text = _recognizer.GetResult(_stream).Text?.Trim() ?? string.Empty;
+                        _recognizer.Reset(_stream);
+                        if (!string.IsNullOrWhiteSpace(text))
+                        {
+                            SpeechRecognized?.Invoke(text);
+                        }
+                    }
+                }
+                finally
+                {
+                    ArrayPool<byte>.Shared.Return(buffer);
                 }
             }
+        }
+        catch (OperationCanceledException)
+        {
         }
     }
 
@@ -155,19 +202,30 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
 
     public void Dispose()
     {
-        if (_isDisposed) return;
-        _isDisposed = true;
+        if (Interlocked.Exchange(ref _isDisposed, 1) == 1) return;
 
-        _waveIn?.StopRecording();
-        _waveIn?.Dispose();
-        _waveIn = null;
-
-        lock (_sync)
+        if (_waveIn != null)
         {
-            _stream?.Dispose();
-            _recognizer?.Dispose();
-            _stream = null;
-            _recognizer = null;
+            _waveIn.DataAvailable -= OnAudioDataAvailable;
+            _waveIn.StopRecording();
+            _waveIn.Dispose();
+            _waveIn = null;
         }
+
+        _audioChannel?.Writer.TryComplete();
+        _workerCts?.Cancel();
+        try { _workerTask?.Wait(1500); } catch { }
+        if (_audioChannel != null)
+        {
+            while (_audioChannel.Reader.TryRead(out var leftover))
+            {
+                ArrayPool<byte>.Shared.Return(leftover.Buffer);
+            }
+        }
+        _workerCts?.Dispose();
+        _stream?.Dispose();
+        _recognizer?.Dispose();
+        _stream = null;
+        _recognizer = null;
     }
 }

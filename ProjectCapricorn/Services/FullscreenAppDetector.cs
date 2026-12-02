@@ -17,6 +17,12 @@ public static class FullscreenAppDetector
         "Shell_SecondaryTrayWnd"
     };
 
+    private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> IgnoredShellClassesLookup =
+        IgnoredShellClasses.GetAlternateLookup<ReadOnlySpan<char>>();
+
+    [ThreadStatic]
+    private static char[]? t_classBuffer;
+
     public static bool IsFullscreenAppActive()
     {
         IntPtr hwnd = GetForegroundWindow();
@@ -31,10 +37,10 @@ public static class FullscreenAppDetector
             return false;
         }
 
-        char[] classBuf = new char[64];
+        char[] classBuf = t_classBuffer ??= new char[64];
         int classLen = GetClassName(hwnd, classBuf, classBuf.Length);
         if (classLen > 0 &&
-            IgnoredShellClasses.Contains(new string(classBuf, 0, classLen)))
+            IgnoredShellClassesLookup.Contains(classBuf.AsSpan(0, classLen)))
         {
             return false;
         }

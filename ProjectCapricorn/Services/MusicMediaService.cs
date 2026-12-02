@@ -60,20 +60,39 @@ public class MusicMediaService : IMusicMediaService
 
     public bool IsSpotifyRunning()
     {
-        return Process.GetProcessesByName("Spotify").Length > 0;
+        var processes = Process.GetProcessesByName("Spotify");
+        try
+        {
+            return processes.Length > 0;
+        }
+        finally
+        {
+            foreach (var proc in processes) proc.Dispose();
+        }
     }
 
     private static IntPtr GetSpotifyMainWindowHandle()
     {
         var processes = Process.GetProcessesByName("Spotify");
-        foreach (var proc in processes)
+        try
         {
-            if (proc.MainWindowHandle != IntPtr.Zero && !string.IsNullOrWhiteSpace(proc.MainWindowTitle))
+            IntPtr fallback = IntPtr.Zero;
+            foreach (var proc in processes)
             {
-                return proc.MainWindowHandle;
+                IntPtr hwnd = proc.MainWindowHandle;
+                if (hwnd == IntPtr.Zero) continue;
+                if (!string.IsNullOrWhiteSpace(proc.MainWindowTitle))
+                {
+                    return hwnd;
+                }
+                if (fallback == IntPtr.Zero) fallback = hwnd;
             }
+            return fallback;
         }
-        return processes.Length > 0 ? processes[0].MainWindowHandle : IntPtr.Zero;
+        finally
+        {
+            foreach (var proc in processes) proc.Dispose();
+        }
     }
 
     private void SendSpotifyCommand(int appCommand, byte fallbackVk)

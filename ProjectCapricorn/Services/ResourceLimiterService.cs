@@ -29,9 +29,7 @@ public sealed class ResourceLimiterService : IResourceLimiterService
 
             if (enabled)
             {
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-                GC.WaitForPendingFinalizers();
-                SetProcessWorkingSetSize(process.Handle, new IntPtr(-1), new IntPtr(-1));
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false);
             }
         }
         catch

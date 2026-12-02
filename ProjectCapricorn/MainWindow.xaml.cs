@@ -673,6 +673,8 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         if (_disposed) return;
         _disposed = true;
 
+        _hwndSource?.RemoveHook(WndProc);
+        _hwndSource = null;
         _coordinator.Dispose();
         GC.SuppressFinalize(this);
     }

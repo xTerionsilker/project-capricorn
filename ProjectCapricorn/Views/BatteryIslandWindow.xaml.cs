@@ -75,8 +75,17 @@ public partial class BatteryIslandWindow : Window
         return brush;
     }
 
+    private string? _lastDevicesSignature;
+
     public void UpdateDevices(IReadOnlyList<DeviceBatteryInfo> devices, string? monitorDeviceName)
     {
+        string signature = BuildDevicesSignature(devices);
+        if (IsVisible && !_isHiding && signature == _lastDevicesSignature && monitorDeviceName == _lastMonitorDeviceName)
+        {
+            return;
+        }
+
+        _lastDevicesSignature = signature;
         _lastMonitorDeviceName = monitorDeviceName;
         _deviceCount = devices.Count;
 
@@ -118,6 +127,18 @@ public partial class BatteryIslandWindow : Window
             UpdatePosition(monitorDeviceName);
             WindowAnimationHelper.PlayGlitchOpen(this, WindowTranslate, WindowScale, sound: null);
         }
+    }
+
+    private static string BuildDevicesSignature(IReadOnlyList<DeviceBatteryInfo> devices)
+    {
+        if (devices.Count == 0) return string.Empty;
+        var sb = new System.Text.StringBuilder(devices.Count * 24);
+        for (int i = 0; i < devices.Count; i++)
+        {
+            var d = devices[i];
+            sb.Append(d.ShortTag).Append('|').Append(d.Name).Append('|').Append(d.Percent).Append('|').Append(d.IsLow ? '1' : '0').Append(';');
+        }
+        return sb.ToString();
     }
 
     private void UpdateAlertVisuals(bool anyLow)

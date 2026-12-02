@@ -27,6 +27,8 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
     ];
 
     private readonly Random _rand = new();
+    private readonly List<Rectangle> _rectPool = [];
+    private int _activeRectCount;
 
     public ScreenGlitchOverlayWindow()
     {
@@ -65,10 +67,11 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
 
     public void ClearArtifacts()
     {
-        if (GlitchCanvas.Children.Count > 0)
+        for (int i = 0; i < _activeRectCount; i++)
         {
-            GlitchCanvas.Children.Clear();
+            _rectPool[i].Visibility = Visibility.Collapsed;
         }
+        _activeRectCount = 0;
     }
 
     public void RenderArtifacts(
@@ -186,16 +189,26 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
 
     private void AddRect(double x, double y, double width, double height, SolidColorBrush brush, double opacity)
     {
-        var rect = new Rectangle
+        Rectangle rect;
+        if (_activeRectCount < _rectPool.Count)
         {
-            Width = Math.Max(1, width),
-            Height = Math.Max(1, height),
-            Fill = brush,
-            Opacity = Math.Clamp(opacity, 0.05, 1.0)
-        };
+            rect = _rectPool[_activeRectCount];
+        }
+        else
+        {
+            rect = new Rectangle();
+            _rectPool.Add(rect);
+            GlitchCanvas.Children.Add(rect);
+        }
+
+        _activeRectCount++;
+        rect.Width = Math.Max(1, width);
+        rect.Height = Math.Max(1, height);
+        rect.Fill = brush;
+        rect.Opacity = Math.Clamp(opacity, 0.05, 1.0);
+        rect.Visibility = Visibility.Visible;
         Canvas.SetLeft(rect, x);
         Canvas.SetTop(rect, y);
-        GlitchCanvas.Children.Add(rect);
     }
 
     private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)

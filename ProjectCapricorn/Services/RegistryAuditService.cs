@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.IO;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
@@ -170,7 +171,7 @@ public sealed partial class RegistryAuditService : IRegistryAuditService
             return new RegistryIssue(registryPath, valueName, rawValue, RegistryIssueKind.JunkPath, "Пустое значение пути");
         }
 
-        if (trimmed.Count(c => c == '"') % 2 != 0)
+        if (HasUnpairedQuotes(trimmed))
         {
             return new RegistryIssue(registryPath, valueName, rawValue, RegistryIssueKind.AnomalousPath, "Непарные кавычки в пути");
         }
@@ -269,16 +270,31 @@ public sealed partial class RegistryAuditService : IRegistryAuditService
         return candidate;
     }
 
+    private static readonly SearchValues<char> InvalidPathChars = SearchValues.Create(Path.GetInvalidPathChars());
+    private static readonly SearchValues<char> ExtraInvalidChars = SearchValues.Create("*?<>|");
+    private static readonly string WindowsDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+
+    private static bool HasUnpairedQuotes(ReadOnlySpan<char> value)
+    {
+        bool odd = false;
+        foreach (char c in value)
+        {
+            if (c == '"') odd = !odd;
+        }
+        return odd;
+    }
+
     private static bool HasInvalidPathCharacters(string path)
     {
-        if (path.IndexOfAny(Path.GetInvalidPathChars()) >= 0) return true;
+        ReadOnlySpan<char> span = path;
+        if (span.IndexOfAny(InvalidPathChars) >= 0) return true;
         // Двоеточие допустимо только в позиции диска (C:\...)
-        int firstColon = path.IndexOf(':');
-        if (firstColon >= 0 && (firstColon != 1 || path.IndexOf(':', firstColon + 1) >= 0))
+        int firstColon = span.IndexOf(':');
+        if (firstColon >= 0 && (firstColon != 1 || span[(firstColon + 1)..].IndexOf(':') >= 0))
         {
             return true;
         }
-        return path.IndexOfAny(['*', '?', '<', '>', '|']) >= 0;
+        return span.IndexOfAny(ExtraInvalidChars) >= 0;
     }
 
     private static bool DefaultPathExists(string path) => File.Exists(path) || Directory.Exists(path);

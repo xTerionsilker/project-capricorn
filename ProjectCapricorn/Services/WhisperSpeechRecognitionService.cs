@@ -1,5 +1,7 @@
-using System.Collections.Concurrent;
+using System.Buffers;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading.Channels;
 using NAudio.Wave;
 using ProjectCapricorn.Constants;
 using Whisper.net;
@@ -19,16 +21,16 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
     private WhisperFactory? _factory;
     private WhisperProcessor? _processor;
     private WaveIn? _waveIn;
-    private BlockingCollection<float[]>? _segmentQueue;
+    private Channel<(float[] Buffer, int Length)>? _segmentChannel;
     private CancellationTokenSource? _workerCts;
     private Task? _workerTask;
 
-    private readonly List<float> _speechBuffer = new();
+    private readonly List<float> _speechBuffer = new(SampleRate * 2);
     private float[] _chunkBuffer = [];
     private readonly int _deviceNumber;
     private bool _isSpeaking;
     private int _silenceMs;
-    private bool _isDisposed;
+    private int _isDisposed;
 
     public WhisperSpeechRecognitionService(int deviceNumber = 0)
     {
@@ -50,7 +52,7 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
             await DownloadModelAsync(modelPath, ct);
         }
 
-        if (ct.IsCancellationRequested || _isDisposed) return;
+        if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) return;
 
         if (!File.Exists(modelPath))
         {
@@ -59,14 +61,19 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
         }
 
         StatusReported?.Invoke(CapriPhrases.WhisperInitializing, "INIT");
-        _factory = WhisperFactory.FromPath(modelPath);
-        int threads = Math.Clamp(Environment.ProcessorCount / 4, 1, 2);
-        _processor = _factory.CreateBuilder()
-            .WithLanguage("ru")
-            .WithThreads(threads)
-            .WithNoContext()
-            .WithSingleSegment()
-            .Build();
+        await Task.Run(() =>
+        {
+            _factory = WhisperFactory.FromPath(modelPath);
+            int threads = Math.Clamp(Environment.ProcessorCount / 4, 1, 2);
+            _processor = _factory.CreateBuilder()
+                .WithLanguage("ru")
+                .WithThreads(threads)
+                .WithNoContext()
+                .WithSingleSegment()
+                .Build();
+        }, ct);
+
+        if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) return;
 
         if (WaveIn.DeviceCount == 0)
         {
@@ -74,13 +81,15 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
             return;
         }
 
-        _segmentQueue = new BlockingCollection<float[]>(boundedCapacity: 4);
+        _segmentChannel = Channel.CreateBounded<(float[] Buffer, int Length)>(
+            new BoundedChannelOptions(4)
+            {
+                FullMode = BoundedChannelFullMode.DropOldest,
+                SingleReader = true,
+                SingleWriter = true
+            });
         _workerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        _workerTask = Task.Factory.StartNew(
-            () => ProcessSegmentsLoop(_workerCts.Token),
-            _workerCts.Token,
-            TaskCreationOptions.LongRunning,
-            TaskScheduler.Default).Unwrap();
+        _workerTask = Task.Run(() => ProcessSegmentsLoop(_workerCts.Token), _workerCts.Token);
 
         int deviceIndex = _deviceNumber >= 0 && _deviceNumber < WaveIn.DeviceCount ? _deviceNumber : 0;
         _waveIn = new WaveIn { DeviceNumber = deviceIndex, WaveFormat = new WaveFormat(SampleRate, 16, 1) };
@@ -92,15 +101,15 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
 
     private void OnAudioDataAvailable(object? sender, WaveInEventArgs e)
     {
-        if (_isDisposed || _segmentQueue == null || e.BytesRecorded < 2) return;
+        if (Volatile.Read(ref _isDisposed) == 1 || _segmentChannel == null || e.BytesRecorded < 2) return;
 
         int sampleCount = e.BytesRecorded / 2;
         if (_chunkBuffer.Length < sampleCount) _chunkBuffer = new float[sampleCount];
+        ReadOnlySpan<short> pcm = MemoryMarshal.Cast<byte, short>(e.Buffer.AsSpan(0, sampleCount * 2));
         double sumSq = 0;
         for (int i = 0; i < sampleCount; i++)
         {
-            short sample = BitConverter.ToInt16(e.Buffer, i * 2);
-            float normalized = sample / 32768f;
+            float normalized = pcm[i] / 32768f;
             _chunkBuffer[i] = normalized;
             sumSq += normalized * normalized;
         }
@@ -136,10 +145,15 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
         _isSpeaking = false;
         _silenceMs = 0;
 
-        if (_speechBuffer.Count >= MinSpeechSamples)
+        if (_speechBuffer.Count >= MinSpeechSamples && _segmentChannel != null)
         {
-            var segment = _speechBuffer.ToArray();
-            _segmentQueue?.TryAdd(segment);
+            int length = _speechBuffer.Count;
+            float[] rented = ArrayPool<float>.Shared.Rent(length);
+            _speechBuffer.CopyTo(rented, 0);
+            if (!_segmentChannel.Writer.TryWrite((rented, length)))
+            {
+                ArrayPool<float>.Shared.Return(rented);
+            }
         }
 
         _speechBuffer.Clear();
@@ -147,31 +161,40 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
 
     private async Task ProcessSegmentsLoop(CancellationToken ct)
     {
-        if (_segmentQueue == null || _processor == null) return;
-        try { Thread.CurrentThread.Priority = ThreadPriority.BelowNormal; } catch { }
+        if (_segmentChannel == null || _processor == null) return;
 
-        foreach (var segment in _segmentQueue.GetConsumingEnumerable(ct))
+        try
         {
-            if (ct.IsCancellationRequested || _isDisposed) break;
-            try
+            await foreach (var (segment, length) in _segmentChannel.Reader.ReadAllAsync(ct))
             {
-                await foreach (var result in _processor.ProcessAsync(segment, ct))
+                try
                 {
-                    string text = result.Text?.Trim() ?? string.Empty;
-                    if (!string.IsNullOrWhiteSpace(text) && !text.StartsWith('['))
+                    if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) break;
+                    await foreach (var result in _processor.ProcessAsync(segment.AsMemory(0, length), ct))
                     {
-                        SpeechRecognized?.Invoke(text);
+                        string text = result.Text?.Trim() ?? string.Empty;
+                        if (!string.IsNullOrWhiteSpace(text) && !text.StartsWith('['))
+                        {
+                            SpeechRecognized?.Invoke(text);
+                        }
                     }
                 }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    StatusReported?.Invoke(CapriPhrases.WhisperError(ex.Message), "ERROR");
+                }
+                finally
+                {
+                    ArrayPool<float>.Shared.Return(segment);
+                }
             }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                StatusReported?.Invoke(CapriPhrases.WhisperError(ex.Message), "ERROR");
-            }
+        }
+        catch (OperationCanceledException)
+        {
         }
     }
 
@@ -199,16 +222,27 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
 
     public void Dispose()
     {
-        if (_isDisposed) return;
-        _isDisposed = true;
+        if (Interlocked.Exchange(ref _isDisposed, 1) == 1) return;
 
-        _waveIn?.StopRecording();
-        _waveIn?.Dispose();
-        _segmentQueue?.CompleteAdding();
+        if (_waveIn != null)
+        {
+            _waveIn.DataAvailable -= OnAudioDataAvailable;
+            _waveIn.StopRecording();
+            _waveIn.Dispose();
+            _waveIn = null;
+        }
+
+        _segmentChannel?.Writer.TryComplete();
         _workerCts?.Cancel();
-        try { _workerTask?.Wait(500); } catch { }
+        try { _workerTask?.Wait(1500); } catch { }
+        if (_segmentChannel != null)
+        {
+            while (_segmentChannel.Reader.TryRead(out var leftover))
+            {
+                ArrayPool<float>.Shared.Return(leftover.Buffer);
+            }
+        }
         _workerCts?.Dispose();
-        _segmentQueue?.Dispose();
         _processor?.Dispose();
         _factory?.Dispose();
     }

@@ -56,6 +56,12 @@ public sealed class DiscordRichPresenceService : IDiscordRichPresenceService
         }
     }
 
+    private static readonly DiscordPresenceOptions DefaultOptions = new();
+    private string? _lastTrackTitle;
+    private string? _lastTrackArtist;
+    private bool _lastTrackPlaying;
+    private SpeechRecognitionEngine _lastEngine;
+
     public void UpdatePresence(
         MusicTrackInfo? track,
         SpeechRecognitionEngine engine,
@@ -68,10 +74,7 @@ public sealed class DiscordRichPresenceService : IDiscordRichPresenceService
             EnsureClientInitialized();
             if (_client == null || !_client.IsInitialized) return;
 
-            var resolvedOptions = options ?? new DiscordPresenceOptions();
-            string? details = resolvedOptions.ShowTrack ? BuildDetails(track) : null;
-            string? state = BuildState(engine, appVersion, resolvedOptions.ShowSpeechEngine, resolvedOptions.ShowVersion);
-
+            var resolvedOptions = options ?? DefaultOptions;
             bool hasTimestamps = resolvedOptions.ShowTrack
                 && resolvedOptions.ShowTimestamps
                 && track is { IsPlaying: true }
@@ -82,12 +85,35 @@ public sealed class DiscordRichPresenceService : IDiscordRichPresenceService
             bool timelineShifted = hasTimestamps != _lastHasTimestamps
                 || (hasTimestamps && Math.Abs((startUtc - _lastStartUtc).TotalSeconds) > 3.0);
 
+            string? trackTitle = track?.Title;
+            string? trackArtist = track?.Artist;
+            bool trackPlaying = track?.IsPlaying ?? false;
+
+            if (_lastDetails != null
+                && trackTitle == _lastTrackTitle
+                && trackArtist == _lastTrackArtist
+                && trackPlaying == _lastTrackPlaying
+                && engine == _lastEngine
+                && appVersion == _lastAppVersion
+                && resolvedOptions == _lastOptions
+                && !timelineShifted)
+            {
+                return;
+            }
+
+            string? details = resolvedOptions.ShowTrack ? BuildDetails(track) : null;
+            string? state = BuildState(engine, appVersion, resolvedOptions.ShowSpeechEngine, resolvedOptions.ShowVersion);
+
             if (details == _lastDetails
                 && state == _lastState
                 && appVersion == _lastAppVersion
                 && resolvedOptions == _lastOptions
                 && !timelineShifted)
             {
+                _lastTrackTitle = trackTitle;
+                _lastTrackArtist = trackArtist;
+                _lastTrackPlaying = trackPlaying;
+                _lastEngine = engine;
                 return;
             }
 
@@ -103,6 +129,10 @@ public sealed class DiscordRichPresenceService : IDiscordRichPresenceService
                 _client.SetPresence(presence);
                 _lastDetails = details;
                 _lastState = state;
+                _lastTrackTitle = trackTitle;
+                _lastTrackArtist = trackArtist;
+                _lastTrackPlaying = trackPlaying;
+                _lastEngine = engine;
                 _lastAppVersion = appVersion;
                 _lastOptions = resolvedOptions;
                 _lastHasTimestamps = hasTimestamps;

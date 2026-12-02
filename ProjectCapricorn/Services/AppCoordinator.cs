@@ -55,6 +55,7 @@ public sealed class AppCoordinator : IHudCoordinator
     private bool _isCharacterOnScreen;
     private bool _isSpeechListening;
     private bool _isWakeSessionActive;
+    private bool _suppressSettingsSave;
     private (double Left, double Top, double Width, double Height)? _lastTranscriptAnchor;
 
     public AppSettings Settings => _settings;
@@ -459,7 +460,7 @@ public sealed class AppCoordinator : IHudCoordinator
         {
             _settings.UsbTriggerVolumeSerial = drive?.VolumeSerial;
             _settings.UsbTriggerDriveLabel = drive?.DisplayLabel;
-            _settingsService.Save(_settings);
+            SaveSettings();
 
             _soundService.Play(SoundEffect.CmdOk);
             string message = drive != null
@@ -508,7 +509,7 @@ public sealed class AppCoordinator : IHudCoordinator
     private void OnAutoCheckUpdatesChanged(bool enabled)
     {
         _settings.AutoCheckUpdates = enabled;
-        _settingsService.Save(_settings);
+        SaveSettings();
     }
 
     private async Task CheckForUpdatesOnStartupAsync()
@@ -520,7 +521,7 @@ public sealed class AppCoordinator : IHudCoordinator
             await Task.Delay(TimeSpan.FromSeconds(4));
             var update = await _updateService.CheckForUpdatesAsync(_appVersion, _settings.SkippedUpdateVersion);
             _settings.LastUpdateCheckUtc = DateTime.UtcNow;
-            _settingsService.Save(_settings);
+            SaveSettings();
             if (update != null && _dispatcher.IsAvailable)
             {
                 _dispatcher.Invoke(() => NotifyAboutAvailableUpdate(update));
@@ -541,7 +542,7 @@ public sealed class AppCoordinator : IHudCoordinator
         {
             var update = await _updateService.CheckForUpdatesAsync(_appVersion, _settings.SkippedUpdateVersion, ignoreSkipped: true);
             _settings.LastUpdateCheckUtc = DateTime.UtcNow;
-            _settingsService.Save(_settings);
+            SaveSettings();
             if (update == null) return CapriPhrases.UpdateLatestVersion;
 
             _pendingUpdateInfo = update;
@@ -581,7 +582,7 @@ public sealed class AppCoordinator : IHudCoordinator
             skipped =>
             {
                 _settings.SkippedUpdateVersion = skipped;
-                _settingsService.Save(_settings);
+                SaveSettings();
             },
             () =>
             {
@@ -681,7 +682,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _settings.PrankBrowserSearchEnabled = options.BrowserSearchEnabled;
         _settings.PrankKeyboardLayoutEnabled = options.KeyboardLayoutEnabled;
         _prankService.SetOptions(options);
-        _settingsService.Save(_settings);
+        SaveSettings();
     }
 
     private void OnWinlockerRequested(string? monitorDeviceName, string secretPassword)
@@ -719,14 +720,14 @@ public sealed class AppCoordinator : IHudCoordinator
     {
         _settings.ScalePercent = scalePercent;
         _window.ApplyScale(scalePercent);
-        _settingsService.Save(_settings);
+        SaveSettings();
         _window.ResetIdleTimer();
     }
 
     private void OnTimeoutChanged(int timeoutSeconds)
     {
         _settings.IdleTimeoutSeconds = timeoutSeconds;
-        _settingsService.Save(_settings);
+        SaveSettings();
         _window.ResetIdleTimer();
     }
 
@@ -737,14 +738,14 @@ public sealed class AppCoordinator : IHudCoordinator
         _settings.SelfReminderEnabled = enabled;
         _settings.SelfReminderMinMinutes = clampedMin;
         _settings.SelfReminderMaxMinutes = clampedMax;
-        _settingsService.Save(_settings);
+        SaveSettings();
         ScheduleNextSelfReminder();
     }
 
     private void OnGlitchLevelChanged(ScreenGlitchLevel glitchLevel)
     {
         _settings.ScreenGlitchLevel = glitchLevel;
-        _settingsService.Save(_settings);
+        SaveSettings();
         if (!_settings.ResourceLimitEnabled)
         {
             _screenGlitchService.SetLevel(glitchLevel);
@@ -755,7 +756,7 @@ public sealed class AppCoordinator : IHudCoordinator
     {
         if (_settings.SpeechEngine == engine) return;
         _settings.SpeechEngine = engine;
-        _settingsService.Save(_settings);
+        SaveSettings();
         if (!_settings.ResourceLimitEnabled)
         {
             StartSpeechRecognition(engine);
@@ -767,7 +768,7 @@ public sealed class AppCoordinator : IHudCoordinator
     {
         if (string.Equals(_settings.MicrophoneDeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) return;
         _settings.MicrophoneDeviceName = deviceName;
-        _settingsService.Save(_settings);
+        SaveSettings();
         if (!_settings.ResourceLimitEnabled)
         {
             StartSpeechRecognition(_settings.SpeechEngine);
@@ -778,7 +779,7 @@ public sealed class AppCoordinator : IHudCoordinator
     {
         if (string.Equals(_settings.SelectedMonitorDeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) return;
         _settings.SelectedMonitorDeviceName = deviceName;
-        _settingsService.Save(_settings);
+        SaveSettings();
         ScreenBounds? targetBounds = GetGlitchTargetBounds();
         _screenGlitchService.SetTargetMonitorBounds(targetBounds);
         _window.SyncTrailOverlayBounds(targetBounds);
@@ -790,7 +791,7 @@ public sealed class AppCoordinator : IHudCoordinator
     private void OnEffectsOnSelectedMonitorOnlyChanged(bool onlySelected)
     {
         _settings.EffectsOnSelectedMonitorOnly = onlySelected;
-        _settingsService.Save(_settings);
+        SaveSettings();
         ScreenBounds? targetBounds = GetGlitchTargetBounds();
         _screenGlitchService.SetTargetMonitorBounds(targetBounds);
         _window.SyncTrailOverlayBounds(targetBounds);
@@ -808,13 +809,13 @@ public sealed class AppCoordinator : IHudCoordinator
         _settings.SoundVolume = volume;
         _soundService.IsEnabled = enabled;
         _soundService.Volume = volume;
-        _settingsService.Save(_settings);
+        SaveSettings();
     }
 
     private void OnDiscordRpcChanged(bool enabled)
     {
         _settings.DiscordRpcEnabled = enabled;
-        _settingsService.Save(_settings);
+        SaveSettings();
         _discordRpcService.SetEnabled(enabled);
         UpdateMediaPollingState();
     }
@@ -822,7 +823,7 @@ public sealed class AppCoordinator : IHudCoordinator
     private void OnMusicIslandChanged(bool enabled)
     {
         _settings.MusicIslandEnabled = enabled;
-        _settingsService.Save(_settings);
+        SaveSettings();
         if (!enabled)
         {
             _windowHost.HideMusicIsland();
@@ -834,7 +835,7 @@ public sealed class AppCoordinator : IHudCoordinator
     {
         _settings.MusicProvider = provider;
         _musicService.Provider = provider;
-        _settingsService.Save(_settings);
+        SaveSettings();
         if (_settings.DiscordRpcEnabled || _settings.MusicIslandEnabled)
         {
             _ = RefreshMediaStateAsync();
@@ -845,7 +846,7 @@ public sealed class AppCoordinator : IHudCoordinator
     {
         _settings.BatteryIslandEnabled = enabled;
         _settings.BatteryLowThresholdPercent = thresholdPercent;
-        _settingsService.Save(_settings);
+        SaveSettings();
         if (!enabled)
         {
             _windowHost.HideBatteryIsland();
@@ -856,14 +857,14 @@ public sealed class AppCoordinator : IHudCoordinator
     private void OnIslandsTransparentChanged(bool transparent)
     {
         _settings.IslandsTransparent = transparent;
-        _settingsService.Save(_settings);
+        SaveSettings();
         _windowHost.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
     }
 
     private void OnWindowsTransparentChanged(bool transparent)
     {
         _settings.WindowsTransparent = transparent;
-        _settingsService.Save(_settings);
+        SaveSettings();
         _windowHost.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
     }
 
@@ -923,7 +924,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _settings.DiscordShowVersion = options.ShowVersion;
         _settings.DiscordShowDownloadButton = options.ShowDownloadButton;
         _settings.DiscordShowAssets = options.ShowAssets;
-        _settingsService.Save(_settings);
+        SaveSettings();
 
         if (_settings.DiscordRpcEnabled)
         {
@@ -966,7 +967,7 @@ public sealed class AppCoordinator : IHudCoordinator
     {
         if (_settings.ResourceLimitEnabled == enabled) return;
         _settings.ResourceLimitEnabled = enabled;
-        _settingsService.Save(_settings);
+        SaveSettings();
         ApplyResourceLimit(enabled, isInitialStartup: false);
     }
 
@@ -1011,7 +1012,7 @@ public sealed class AppCoordinator : IHudCoordinator
     private void OnKeybindsChanged(List<SettingKeybind> keybinds)
     {
         _settings.Keybinds = keybinds;
-        _settingsService.Save(_settings);
+        SaveSettings();
         _hotkeyService.SyncHotkeys(_settings.Keybinds);
     }
 
@@ -1074,30 +1075,46 @@ public sealed class AppCoordinator : IHudCoordinator
         _usbTriggerService.TryConfigure(null, out _);
         _autoStartService.TrySetEnabled(false, out _);
 
-        OnScaleChanged(defaults.ScalePercent);
-        OnTimeoutChanged(defaults.IdleTimeoutSeconds);
-        OnSelfReminderChanged(defaults.SelfReminderEnabled, defaults.SelfReminderMinMinutes, defaults.SelfReminderMaxMinutes);
-        OnGlitchLevelChanged(defaults.ScreenGlitchLevel);
-        OnResourceLimitChanged(defaults.ResourceLimitEnabled);
-        OnSpeechEngineChanged(defaults.SpeechEngine);
-        OnMicrophoneChanged(defaults.MicrophoneDeviceName);
-        OnMonitorChanged(defaults.SelectedMonitorDeviceName);
-        OnEffectsOnSelectedMonitorOnlyChanged(defaults.EffectsOnSelectedMonitorOnly);
-        OnSoundSettingsChanged(defaults.SoundEnabled, defaults.SoundVolume);
-        OnDiscordRpcChanged(defaults.DiscordRpcEnabled);
-        OnDiscordOptionsChanged(DiscordPresenceOptions.FromSettings(defaults));
-        OnMusicIslandChanged(defaults.MusicIslandEnabled);
-        OnMusicProviderChanged(defaults.MusicProvider);
-        OnBatteryIslandChanged(defaults.BatteryIslandEnabled, defaults.BatteryLowThresholdPercent);
-        OnIslandsTransparentChanged(defaults.IslandsTransparent);
-        OnWindowsTransparentChanged(defaults.WindowsTransparent);
-        OnAutoCheckUpdatesChanged(defaults.AutoCheckUpdates);
-        OnPrankOptionsChanged(PrankOptions.FromSettings(defaults));
-        OnKeybindsChanged([]);
+        _suppressSettingsSave = true;
+        try
+        {
+            OnScaleChanged(defaults.ScalePercent);
+            OnTimeoutChanged(defaults.IdleTimeoutSeconds);
+            OnSelfReminderChanged(defaults.SelfReminderEnabled, defaults.SelfReminderMinMinutes, defaults.SelfReminderMaxMinutes);
+            OnGlitchLevelChanged(defaults.ScreenGlitchLevel);
+            OnResourceLimitChanged(defaults.ResourceLimitEnabled);
+            OnSpeechEngineChanged(defaults.SpeechEngine);
+            OnMicrophoneChanged(defaults.MicrophoneDeviceName);
+            OnMonitorChanged(defaults.SelectedMonitorDeviceName);
+            OnEffectsOnSelectedMonitorOnlyChanged(defaults.EffectsOnSelectedMonitorOnly);
+            OnSoundSettingsChanged(defaults.SoundEnabled, defaults.SoundVolume);
+            OnDiscordRpcChanged(defaults.DiscordRpcEnabled);
+            OnDiscordOptionsChanged(DiscordPresenceOptions.FromSettings(defaults));
+            OnMusicIslandChanged(defaults.MusicIslandEnabled);
+            OnMusicProviderChanged(defaults.MusicProvider);
+            OnBatteryIslandChanged(defaults.BatteryIslandEnabled, defaults.BatteryLowThresholdPercent);
+            OnIslandsTransparentChanged(defaults.IslandsTransparent);
+            OnWindowsTransparentChanged(defaults.WindowsTransparent);
+            OnAutoCheckUpdatesChanged(defaults.AutoCheckUpdates);
+            OnPrankOptionsChanged(PrankOptions.FromSettings(defaults));
+            OnKeybindsChanged([]);
+        }
+        finally
+        {
+            _suppressSettingsSave = false;
+        }
 
         _settingsService.Save(_settings);
         _bubbleService.Show("Все настройки сброшены к значениям по умолчанию.", "[SYS//RESET]", "DONE", 3);
         return _settings;
+    }
+
+    private void SaveSettings()
+    {
+        if (!_suppressSettingsSave)
+        {
+            _settingsService.Save(_settings);
+        }
     }
 
     public void PerformFullUninstall()
@@ -1166,6 +1183,10 @@ public sealed class AppCoordinator : IHudCoordinator
         _transcriptHideTimer.Dispose();
         _prankService.Dispose();
 
+        _speechCts?.Cancel();
+        _speechCts?.Dispose();
+        _speechCts = null;
+
         var speechService = _speechService;
         _speechService = null;
         if (speechService != null)
@@ -1183,9 +1204,6 @@ public sealed class AppCoordinator : IHudCoordinator
         _screenGlitchService.Dispose();
         _trayService.Dispose();
         _soundService.Dispose();
-        _speechCts?.Cancel();
-        _speechCts?.Dispose();
-        _speechCts = null;
         _bubbleService.Close();
         GC.SuppressFinalize(this);
     }

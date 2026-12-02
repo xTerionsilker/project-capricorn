@@ -1,5 +1,7 @@
+using System.Buffers;
 using System.IO;
 using System.Text.Json;
+using System.Threading.Channels;
 using NAudio.Wave;
 using ProjectCapricorn.Constants;
 using Vosk;
@@ -14,8 +16,11 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
     private Model? _model;
     private VoskRecognizer? _recognizer;
     private WaveIn? _waveIn;
+    private Channel<(byte[] Buffer, int Length)>? _audioChannel;
+    private CancellationTokenSource? _workerCts;
+    private Task? _workerTask;
     private readonly int _deviceNumber;
-    private bool _isDisposed;
+    private int _isDisposed;
 
     public VoskSpeechRecognitionService(int deviceNumber = 0)
     {
@@ -44,18 +49,32 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
         }
 
         StatusReported?.Invoke(CapriPhrases.VoskInitializing, "INIT");
-        Vosk.Vosk.SetLogLevel(-1);
+        await Task.Run(() =>
+        {
+            Vosk.Vosk.SetLogLevel(-1);
+            _model = new Model(modelDir);
+            _recognizer = new VoskRecognizer(_model, 16000.0f);
+            _recognizer.SetMaxAlternatives(0);
+            _recognizer.SetWords(false);
+        }, ct);
 
-        _model = new Model(modelDir);
-        _recognizer = new VoskRecognizer(_model, 16000.0f);
-        _recognizer.SetMaxAlternatives(0);
-        _recognizer.SetWords(false);
+        if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) return;
 
         if (WaveIn.DeviceCount == 0)
         {
             StatusReported?.Invoke(CapriPhrases.NoMicrophone, "WARN");
             return;
         }
+
+        _audioChannel = Channel.CreateBounded<(byte[] Buffer, int Length)>(
+            new BoundedChannelOptions(16)
+            {
+                FullMode = BoundedChannelFullMode.DropOldest,
+                SingleReader = true,
+                SingleWriter = true
+            });
+        _workerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _workerTask = Task.Run(() => ProcessAudioLoopAsync(_workerCts.Token), _workerCts.Token);
 
         int deviceIndex = _deviceNumber >= 0 && _deviceNumber < WaveIn.DeviceCount ? _deviceNumber : 0;
         _waveIn = new WaveIn
@@ -68,18 +87,47 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
 
         StatusReported?.Invoke(CapriPhrases.VoskReady, "READY");
     }
+
     private void OnAudioDataAvailable(object? sender, WaveInEventArgs e)
     {
-        if (_recognizer == null || _isDisposed) return;
+        if (Volatile.Read(ref _isDisposed) == 1 || _audioChannel == null || e.BytesRecorded <= 0) return;
 
-        if (_recognizer.AcceptWaveform(e.Buffer, e.BytesRecorded))
+        byte[] rented = ArrayPool<byte>.Shared.Rent(e.BytesRecorded);
+        Buffer.BlockCopy(e.Buffer, 0, rented, 0, e.BytesRecorded);
+        if (!_audioChannel.Writer.TryWrite((rented, e.BytesRecorded)))
         {
-            string json = _recognizer.Result();
-            string text = ExtractTextFromJson(json);
-            if (!string.IsNullOrWhiteSpace(text))
+            ArrayPool<byte>.Shared.Return(rented);
+        }
+    }
+
+    private async Task ProcessAudioLoopAsync(CancellationToken ct)
+    {
+        if (_audioChannel == null || _recognizer == null) return;
+        try
+        {
+            await foreach (var (buffer, length) in _audioChannel.Reader.ReadAllAsync(ct))
             {
-                SpeechRecognized?.Invoke(text);
+                try
+                {
+                    if (Volatile.Read(ref _isDisposed) == 1) break;
+                    if (_recognizer.AcceptWaveform(buffer, length))
+                    {
+                        string json = _recognizer.Result();
+                        string text = ExtractTextFromJson(json);
+                        if (!string.IsNullOrWhiteSpace(text))
+                        {
+                            SpeechRecognized?.Invoke(text);
+                        }
+                    }
+                }
+                finally
+                {
+                    ArrayPool<byte>.Shared.Return(buffer);
+                }
             }
+        }
+        catch (OperationCanceledException)
+        {
         }
     }
 
@@ -114,11 +162,27 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
 
     public void Dispose()
     {
-        if (_isDisposed) return;
-        _isDisposed = true;
+        if (Interlocked.Exchange(ref _isDisposed, 1) == 1) return;
 
-        _waveIn?.StopRecording();
-        _waveIn?.Dispose();
+        if (_waveIn != null)
+        {
+            _waveIn.DataAvailable -= OnAudioDataAvailable;
+            _waveIn.StopRecording();
+            _waveIn.Dispose();
+            _waveIn = null;
+        }
+
+        _audioChannel?.Writer.TryComplete();
+        _workerCts?.Cancel();
+        try { _workerTask?.Wait(1000); } catch { }
+        if (_audioChannel != null)
+        {
+            while (_audioChannel.Reader.TryRead(out var leftover))
+            {
+                ArrayPool<byte>.Shared.Return(leftover.Buffer);
+            }
+        }
+        _workerCts?.Dispose();
         _recognizer?.Dispose();
         _model?.Dispose();
         GC.SuppressFinalize(this);
