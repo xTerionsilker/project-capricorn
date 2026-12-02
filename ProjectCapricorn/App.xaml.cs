@@ -134,7 +134,7 @@ public partial class App : Application
 
         if (string.IsNullOrWhiteSpace(raw))
         {
-            return "1.5.0-release";
+            return "1.6.0-release";
         }
 
         int plusIndex = raw.IndexOf('+');
