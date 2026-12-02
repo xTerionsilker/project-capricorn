@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 
@@ -66,5 +68,70 @@ public class KeybindAndResourceTests
         {
             try { process.PriorityClass = originalPriority; } catch { }
         }
+    }
+
+    [Fact]
+    public void GlobalHotkeyService_SyncHotkeysBeforeAttach_AppliesWhenAttached()
+    {
+        Exception? threadError = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var window1 = new Window();
+                var window2 = new Window();
+                new WindowInteropHelper(window1).EnsureHandle();
+                new WindowInteropHelper(window2).EnsureHandle();
+
+                var validBind = new SettingKeybind
+                {
+                    Setting = BindableSetting.SoundEnabled,
+                    Modifiers = ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Shift,
+                    Key = Key.F12
+                };
+                var invalidBind = new SettingKeybind
+                {
+                    Setting = BindableSetting.MusicIsland,
+                    Modifiers = ModifierKeys.Control,
+                    Key = Key.None
+                };
+                var duplicateBind = new SettingKeybind
+                {
+                    Setting = BindableSetting.BatteryIsland,
+                    Modifiers = validBind.Modifiers,
+                    Key = validBind.Key
+                };
+
+                using var service1 = new GlobalHotkeyService();
+                using var service2 = new GlobalHotkeyService();
+
+                // Симуляция порядка запуска в App.xaml.cs: SyncHotkeys до Attach
+                service1.SyncHotkeys([validBind, invalidBind]);
+                Assert.Empty(service1.FailedBindIds);
+
+                service1.Attach(window1);
+                Assert.DoesNotContain(validBind.Id, service1.FailedBindIds);
+                Assert.Contains(invalidBind.Id, service1.FailedBindIds);
+
+                // Если service1 действительно зарегистрировал validBind в Win32,
+                // повторная регистрация той же комбинации в service2 должна завершиться ошибкой
+                service2.SyncHotkeys([duplicateBind]);
+                service2.Attach(window2);
+                Assert.Contains(duplicateBind.Id, service2.FailedBindIds);
+
+                window1.Close();
+                window2.Close();
+            }
+            catch (Exception ex)
+            {
+                threadError = ex;
+            }
+        });
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(threadError);
     }
 }

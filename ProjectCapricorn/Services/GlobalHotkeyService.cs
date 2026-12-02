@@ -24,6 +24,7 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
 
     private readonly Dictionary<int, SettingKeybind> _registered = new();
     private HwndSource? _hwndSource;
+    private IReadOnlyList<SettingKeybind>? _pendingKeybinds;
     private int _nextId = 0x5000;
     private bool _disposed;
 
@@ -33,19 +34,29 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
 
     public void Attach(Window window)
     {
+        ArgumentNullException.ThrowIfNull(window);
         if (_disposed || _hwndSource != null) return;
         var handle = new WindowInteropHelper(window).Handle;
         if (handle == IntPtr.Zero) return;
 
         _hwndSource = HwndSource.FromHwnd(handle);
-        _hwndSource?.AddHook(WndProc);
+        if (_hwndSource == null) return;
+
+        _hwndSource.AddHook(WndProc);
+        if (_pendingKeybinds is not null)
+        {
+            SyncHotkeys(_pendingKeybinds);
+        }
     }
 
     public IReadOnlyCollection<Guid> SyncHotkeys(IReadOnlyList<SettingKeybind> keybinds)
     {
         _failedBindIds.Clear();
         UnregisterAll();
-        if (_disposed || _hwndSource == null || keybinds is null) return _failedBindIds;
+        if (_disposed) return _failedBindIds;
+
+        _pendingKeybinds = keybinds is null ? null : [.. keybinds];
+        if (_hwndSource == null || keybinds is null) return _failedBindIds;
 
         IntPtr handle = _hwndSource.Handle;
         foreach (var bind in keybinds)
@@ -127,6 +138,7 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
         if (_disposed) return;
         _disposed = true;
         UnregisterAll();
+        _pendingKeybinds = null;
         _hwndSource?.RemoveHook(WndProc);
         _hwndSource = null;
     }
