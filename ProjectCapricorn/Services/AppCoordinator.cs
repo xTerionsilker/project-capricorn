@@ -24,7 +24,7 @@ public sealed class AppCoordinator : IHudCoordinator
     private CancellationTokenSource? _speechCts;
 
     private readonly TrayIconService _trayService = new();
-    private readonly ScreenGlitchService _screenGlitchService = new();
+    private readonly IScreenGlitchService _screenGlitchService;
     private readonly DiscordRichPresenceService _discordRpcService = new();
     private readonly IUpdateService _updateService;
     private readonly DeviceBatteryService _batteryService = new();
@@ -68,7 +68,7 @@ public sealed class AppCoordinator : IHudCoordinator
     public AppSettings Settings => _settings;
     public ISoundPlayer Sound => _soundService;
     public ISpeechBubblePresenter Bubble => _bubbleService;
-    public ScreenGlitchService ScreenGlitch => _screenGlitchService;
+    public IScreenGlitchService ScreenGlitch => _screenGlitchService;
     public bool HasPendingSelection => _commandDispatcher.HasPendingSelection;
     public void ResetWakeWord()
     {
@@ -93,6 +93,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _bubbleService = services.BubblePresenter;
         _musicService = services.MusicService;
         _updateService = services.UpdateService;
+        _screenGlitchService = services.ScreenGlitchService;
         _settings = _settingsService.Load();
         _launchedViaUsb = launchedViaUsb;
         _usbTriggerSerial = !string.IsNullOrWhiteSpace(usbTriggerSerial)
@@ -125,7 +126,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _trayService.RightClicked += () => _dispatcher.Invoke(OpenSettingsWindow);
         _trayService.BalloonClicked += () => _dispatcher.Invoke(OpenPendingUpdateDialog);
 
-        _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
+        _screenGlitchService.SetTargetMonitorBounds(ToScreenBounds(GetGlitchTargetBounds()));
         _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
         App.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
 
@@ -884,7 +885,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _settings.SelectedMonitorDeviceName = deviceName;
         _settingsService.Save(_settings);
         Rect? targetBounds = GetGlitchTargetBounds();
-        _screenGlitchService.SetTargetMonitorBounds(targetBounds);
+        _screenGlitchService.SetTargetMonitorBounds(ToScreenBounds(targetBounds));
         _window.SyncTrailOverlayBounds(targetBounds);
         _musicIslandWindow?.UpdatePosition(_settings.SelectedMonitorDeviceName);
         _batteryIslandWindow?.UpdatePosition(_settings.SelectedMonitorDeviceName);
@@ -896,7 +897,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _settings.EffectsOnSelectedMonitorOnly = onlySelected;
         _settingsService.Save(_settings);
         Rect? targetBounds = GetGlitchTargetBounds();
-        _screenGlitchService.SetTargetMonitorBounds(targetBounds);
+        _screenGlitchService.SetTargetMonitorBounds(ToScreenBounds(targetBounds));
         _window.SyncTrailOverlayBounds(targetBounds);
     }
 
@@ -905,6 +906,9 @@ public sealed class AppCoordinator : IHudCoordinator
 
     public Rect? GetGlitchTargetBounds() =>
         _settings.EffectsOnSelectedMonitorOnly ? GetSelectedMonitor().BoundsDip : null;
+
+    private static ScreenBounds? ToScreenBounds(Rect? rect) =>
+        rect.HasValue ? ScreenBounds.FromWpfRect(rect.Value) : null;
 
     private void OnSoundSettingsChanged(bool enabled, double volume)
     {

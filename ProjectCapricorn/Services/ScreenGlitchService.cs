@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
-using System.Windows.Threading;
 using ProjectCapricorn.Models;
-using ProjectCapricorn.Views;
 
 namespace ProjectCapricorn.Services;
 
-public sealed class ScreenGlitchService : IDisposable
+public sealed class ScreenGlitchService : IScreenGlitchService
 {
     private sealed record GlitchProfile(
         int MinCount,
@@ -29,24 +27,29 @@ public sealed class ScreenGlitchService : IDisposable
         [ScreenGlitchLevel.Horrible] = new(10, 18, 0.88, 38, 0.24, 0.58, true, 16, 26)
     }.ToFrozenDictionary();
 
-    private readonly DispatcherTimer _timer = new();
-    private readonly DispatcherTimer _burstTimer = new();
+    private readonly IUiTimer _timer;
+    private readonly IUiTimer _burstTimer;
+    private readonly Func<IScreenGlitchOverlay> _overlayFactory;
     private readonly Random _rand = new();
-    private ScreenGlitchOverlayWindow? _overlay;
+    private IScreenGlitchOverlay? _overlay;
     private ScreenGlitchLevel _baseLevel = ScreenGlitchLevel.Off;
     private ScreenGlitchLevel _currentLevel = ScreenGlitchLevel.Off;
     private ScreenGlitchLevel? _burstLevel;
-    private System.Windows.Rect? _targetMonitorBounds;
+    private ScreenBounds? _targetMonitorBounds;
     private bool _isSuppressed;
     private bool _disposed;
 
-    public ScreenGlitchService()
+    public ScreenGlitchService(IUiDispatcher dispatcher, Func<IScreenGlitchOverlay> overlayFactory)
     {
+        ArgumentNullException.ThrowIfNull(dispatcher);
+        _overlayFactory = overlayFactory ?? throw new ArgumentNullException(nameof(overlayFactory));
+        _timer = dispatcher.CreateTimer();
+        _burstTimer = dispatcher.CreateTimer();
         _timer.Tick += Timer_Tick;
         _burstTimer.Tick += BurstTimer_Tick;
     }
 
-    public void SetTargetMonitorBounds(System.Windows.Rect? bounds)
+    public void SetTargetMonitorBounds(ScreenBounds? bounds)
     {
         if (_disposed) return;
         _targetMonitorBounds = bounds;
@@ -124,13 +127,15 @@ public sealed class ScreenGlitchService : IDisposable
         _disposed = true;
         _timer.Stop();
         _burstTimer.Stop();
+        _timer.Dispose();
+        _burstTimer.Dispose();
         CloseOverlay();
     }
 
     private void EnsureOverlay()
     {
         if (_overlay != null) return;
-        _overlay = new ScreenGlitchOverlayWindow();
+        _overlay = _overlayFactory();
         _overlay.SyncBounds(_targetMonitorBounds);
         _overlay.Show();
     }

@@ -13,7 +13,7 @@ public interface IHudCoordinator : IDisposable
     AppSettings Settings { get; }
     ISoundPlayer Sound { get; }
     ISpeechBubblePresenter Bubble { get; }
-    ScreenGlitchService ScreenGlitch { get; }
+    IScreenGlitchService ScreenGlitch { get; }
     bool HasPendingSelection { get; }
 
     void Initialize();

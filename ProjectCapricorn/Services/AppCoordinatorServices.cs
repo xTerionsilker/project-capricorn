@@ -15,4 +15,5 @@ public sealed record AppCoordinatorServices(
     ISystemPowerService PowerService,
     IProgramLauncherService ProgramLauncher,
     IProcessKillerService ProcessKiller,
-    IBrowserCleanupService BrowserCleanup);
+    IBrowserCleanupService BrowserCleanup,
+    IScreenGlitchService ScreenGlitchService);

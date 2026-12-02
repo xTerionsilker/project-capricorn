@@ -60,7 +60,8 @@ public partial class App : Application
             new SystemPowerService(),
             new ProgramLauncherService(),
             new ProcessKillerService(),
-            new BrowserCleanupService());
+            new BrowserCleanupService(),
+            new ScreenGlitchService(dispatcher, () => new Views.ScreenGlitchOverlayWindow()));
         var mainWindow = new MainWindow(
             view => new AppCoordinator(view, dispatcher, services, launchedViaUsb, usbTriggerSerial),
             launchedViaUsb);

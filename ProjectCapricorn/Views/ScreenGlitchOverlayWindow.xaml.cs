@@ -5,10 +5,12 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using ProjectCapricorn.Models;
+using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
 
-public partial class ScreenGlitchOverlayWindow : Window
+public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
 {
     private const int GwlExStyle = -20;
     private const int WsExTransparent = 0x00000020;
@@ -32,7 +34,10 @@ public partial class ScreenGlitchOverlayWindow : Window
         SyncBounds();
     }
 
-    public void SyncBounds(Rect? targetMonitorBounds = null)
+    public void SyncBounds(ScreenBounds? targetMonitorBounds = null) =>
+        SyncBounds(targetMonitorBounds?.ToWpfRect());
+
+    public void SyncBounds(Rect? targetMonitorBounds)
     {
         if (targetMonitorBounds.HasValue)
         {
