@@ -133,9 +133,18 @@ public sealed class AppCoordinator : IHudCoordinator
 
     public void Initialize()
     {
-        _trayService.LeftClicked += () => _dispatcher.Invoke(_window.ToggleOrBringCapri);
-        _trayService.RightClicked += () => _dispatcher.Invoke(OpenSettingsWindow);
-        _trayService.BalloonClicked += () => _dispatcher.Invoke(OpenPendingUpdateDialog);
+        _trayService.LeftClicked += () => _dispatcher.Invoke(() =>
+        {
+            if (!_isShuttingDown && !_disposed) _window.ToggleOrBringCapri();
+        });
+        _trayService.RightClicked += () => _dispatcher.Invoke(() =>
+        {
+            if (!_isShuttingDown && !_disposed) OpenSettingsWindow();
+        });
+        _trayService.BalloonClicked += () => _dispatcher.Invoke(() =>
+        {
+            if (!_isShuttingDown && !_disposed) OpenPendingUpdateDialog();
+        });
 
         _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
         _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
@@ -372,7 +381,13 @@ public sealed class AppCoordinator : IHudCoordinator
         {
             try { await service.InitializeAndStartAsync(ct); }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { _bubbleService.Show(CapriPhrases.VoiceModuleError(ex.Message), "[CAPRI//ERROR]", "FAIL", 4); }
+            catch (Exception ex)
+            {
+                if (!ct.IsCancellationRequested && !_isShuttingDown && !_disposed)
+                {
+                    _bubbleService.Show(CapriPhrases.VoiceModuleError(ex.Message), "[CAPRI//ERROR]", "FAIL", 4);
+                }
+            }
         }, ct);
     }
 
@@ -522,9 +537,15 @@ public sealed class AppCoordinator : IHudCoordinator
             var update = await _updateService.CheckForUpdatesAsync(_appVersion, _settings.SkippedUpdateVersion);
             _settings.LastUpdateCheckUtc = DateTime.UtcNow;
             SaveSettings();
-            if (update != null && _dispatcher.IsAvailable)
+            if (update != null && !_isShuttingDown && !_disposed && _dispatcher.IsAvailable)
             {
-                _dispatcher.Invoke(() => NotifyAboutAvailableUpdate(update));
+                _dispatcher.Invoke(() =>
+                {
+                    if (!_isShuttingDown && !_disposed)
+                    {
+                        NotifyAboutAvailableUpdate(update);
+                    }
+                });
             }
         }
         catch
@@ -1147,6 +1168,7 @@ public sealed class AppCoordinator : IHudCoordinator
                 _usbTriggerService.TryConfigure(null, out _);
             });
 
+        _window.AllowImmediateClose();
         _windowHost.ShutdownApplication();
     }
 

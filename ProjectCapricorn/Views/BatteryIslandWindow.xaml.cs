@@ -115,6 +115,7 @@ public partial class BatteryIslandWindow : Window
 
         if (_isExpanded && !_isModeAnimating)
         {
+            BeginAnimation(HeightProperty, null);
             Height = ComputeExpandedHeight();
         }
 
@@ -186,6 +187,12 @@ public partial class BatteryIslandWindow : Window
     {
         if (!IsVisible || _isHiding) return;
         _hoverCollapseTimer.Stop();
+        if (_isLowAlertActive)
+        {
+            _isLowAlertActive = false;
+            CompactAlertBadge.BeginAnimation(OpacityProperty, null);
+            ExpandedStatusBadge.BeginAnimation(OpacityProperty, null);
+        }
         _isHiding = true;
         WindowAnimationHelper.PlayGlitchClose(this, WindowTranslate, WindowScale, sound: null, () =>
         {

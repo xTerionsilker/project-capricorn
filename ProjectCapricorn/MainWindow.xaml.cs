@@ -133,7 +133,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
     {
         if (msg == WmDeviceChange)
         {
-            int eventCode = wParam.ToInt32();
+            long eventCode = wParam.ToInt64();
             if (eventCode == DbtDeviceRemoveComplete || eventCode == DbtDevNodesChanged)
             {
                 _ = _coordinator.CheckUsbDrivePresenceAsync();

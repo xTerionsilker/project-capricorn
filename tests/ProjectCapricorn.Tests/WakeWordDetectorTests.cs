@@ -21,6 +21,7 @@ public class WakeWordDetectorTests
         Assert.True(processed);
         Assert.False(isWakeTriggered);
         Assert.Equal(expectedCommand, command);
+        Assert.False(detector.IsInActiveWindow);
     }
 
     [Theory]

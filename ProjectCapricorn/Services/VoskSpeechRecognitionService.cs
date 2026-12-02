@@ -20,6 +20,7 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
     private CancellationTokenSource? _workerCts;
     private Task? _workerTask;
     private readonly int _deviceNumber;
+    private readonly Lock _nativeLock = new();
     private int _isDisposed;
 
     public VoskSpeechRecognitionService(int deviceNumber = 0)
@@ -52,10 +53,22 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
         await Task.Run(() =>
         {
             Vosk.Vosk.SetLogLevel(-1);
-            _model = new Model(modelDir);
-            _recognizer = new VoskRecognizer(_model, 16000.0f);
-            _recognizer.SetMaxAlternatives(0);
-            _recognizer.SetWords(false);
+            var model = new Model(modelDir);
+            var recognizer = new VoskRecognizer(model, 16000.0f);
+            recognizer.SetMaxAlternatives(0);
+            recognizer.SetWords(false);
+
+            lock (_nativeLock)
+            {
+                if (Volatile.Read(ref _isDisposed) == 1)
+                {
+                    recognizer.Dispose();
+                    model.Dispose();
+                    return;
+                }
+                _model = model;
+                _recognizer = recognizer;
+            }
         }, ct);
 
         if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) return;
@@ -72,7 +85,8 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
                 FullMode = BoundedChannelFullMode.DropOldest,
                 SingleReader = true,
                 SingleWriter = true
-            });
+            },
+            dropped => ArrayPool<byte>.Shared.Return(dropped.Buffer));
         _workerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _workerTask = Task.Run(() => ProcessAudioLoopAsync(_workerCts.Token), _workerCts.Token);
 
@@ -174,7 +188,11 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
 
         _audioChannel?.Writer.TryComplete();
         _workerCts?.Cancel();
-        try { _workerTask?.Wait(1000); } catch { }
+        bool workerDone = _workerTask == null || _workerTask.IsCompleted;
+        if (!workerDone)
+        {
+            try { workerDone = _workerTask!.Wait(1000); } catch { workerDone = true; }
+        }
         if (_audioChannel != null)
         {
             while (_audioChannel.Reader.TryRead(out var leftover))
@@ -183,8 +201,25 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
             }
         }
         _workerCts?.Dispose();
-        _recognizer?.Dispose();
-        _model?.Dispose();
+        if (workerDone)
+        {
+            DisposeNativeResources();
+        }
+        else
+        {
+            _ = _workerTask!.ContinueWith(_ => DisposeNativeResources(), TaskScheduler.Default);
+        }
         GC.SuppressFinalize(this);
+    }
+
+    private void DisposeNativeResources()
+    {
+        lock (_nativeLock)
+        {
+            _recognizer?.Dispose();
+            _model?.Dispose();
+            _recognizer = null;
+            _model = null;
+        }
     }
 }

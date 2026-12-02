@@ -13,6 +13,7 @@ public sealed partial class Win32PrankSystemAdapter
     private const int WhMouseLl = 14;
     private const uint WmQuit = 0x0012;
     private const uint WmClose = 0x0010;
+    private const uint PmNoRemove = 0x0000;
     private const uint MbOk = 0x00000000;
     private const uint MbIconError = 0x00000010;
     private const uint MbSystemModal = 0x00001000;
@@ -66,8 +67,9 @@ public sealed partial class Win32PrankSystemAdapter
             lock (_hookSync)
             {
                 if (hookHandle != IntPtr.Zero) return true;
-                using var ready = new ManualResetEventSlim(false);
+                var ready = new ManualResetEventSlim(false);
                 bool installed = false;
+                bool abandoned = false;
                 IntPtr localHook = IntPtr.Zero;
                 uint localTid = 0;
                 LowLevelProc proc = (nCode, wParam, lParam) =>
@@ -77,11 +79,18 @@ public sealed partial class Win32PrankSystemAdapter
                 var thread = new Thread(() =>
                 {
                     localTid = GetCurrentThreadId();
+                    // Создаём очередь сообщений потока до сигнала ready, чтобы PostThreadMessage(WM_QUIT) не потерялся
+                    PeekMessage(out _, IntPtr.Zero, 0, 0, PmNoRemove);
                     using Process curProc = Process.GetCurrentProcess();
                     using ProcessModule? mod = curProc.MainModule;
                     IntPtr hMod = mod != null ? GetModuleHandle(mod.ModuleName) : IntPtr.Zero;
                     localHook = SetWindowsHookEx(hookType, proc, hMod, 0);
                     installed = localHook != IntPtr.Zero;
+                    if (Volatile.Read(ref abandoned))
+                    {
+                        if (installed) UnhookWindowsHookEx(localHook);
+                        return;
+                    }
                     ready.Set();
                     if (!installed) return;
 
@@ -98,7 +107,13 @@ public sealed partial class Win32PrankSystemAdapter
                 };
 
                 thread.Start();
-                ready.Wait(TimeSpan.FromSeconds(2));
+                if (!ready.Wait(TimeSpan.FromSeconds(2)))
+                {
+                    Volatile.Write(ref abandoned, true);
+                    hookProc = null;
+                    return false;
+                }
+                ready.Dispose();
                 if (!installed)
                 {
                     hookProc = null;
@@ -194,7 +209,11 @@ public sealed partial class Win32PrankSystemAdapter
             };
             using Process? proc = Process.Start(psi);
             if (proc == null) return false;
-            proc.WaitForExit(3000);
+            if (!proc.WaitForExit(3000))
+            {
+                try { proc.Kill(entireProcessTree: true); } catch { }
+                return false;
+            }
             return proc.ExitCode == 0;
         }
         catch { return false; }
@@ -216,9 +235,12 @@ public sealed partial class Win32PrankSystemAdapter
         catch { return false; }
     }
 
+    private int _fakeErrorGeneration;
+
     public bool TryShowFakeSystemErrors(IReadOnlyList<(string Title, string Message)> errors)
     {
         if (errors.Count == 0) return false;
+        int generation = Volatile.Read(ref _fakeErrorGeneration);
         for (int i = 0; i < errors.Count; i++)
         {
             (string title, string message) = errors[i];
@@ -226,8 +248,13 @@ public sealed partial class Win32PrankSystemAdapter
             var thread = new Thread(() =>
             {
                 if (delayMs > 0) Thread.Sleep(delayMs);
+                if (Volatile.Read(ref _fakeErrorGeneration) != generation) return;
                 uint tid = GetCurrentThreadId();
-                lock (_hookSync) { _fakeErrorThreadIds.Add(tid); }
+                lock (_hookSync)
+                {
+                    if (Volatile.Read(ref _fakeErrorGeneration) != generation) return;
+                    _fakeErrorThreadIds.Add(tid);
+                }
                 try
                 {
                     _ = MessageBox(IntPtr.Zero, message, title, MbOk | MbIconError | MbSystemModal | MbSetForeground);
@@ -248,6 +275,7 @@ public sealed partial class Win32PrankSystemAdapter
 
     public void CloseFakeSystemErrors()
     {
+        Interlocked.Increment(ref _fakeErrorGeneration);
         uint[] tids;
         lock (_hookSync)
         {
@@ -301,6 +329,9 @@ public sealed partial class Win32PrankSystemAdapter
 
     [DllImport("user32.dll")]
     private static extern int GetMessage(out MSG lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax);
+
+    [DllImport("user32.dll")]
+    private static extern bool PeekMessage(out MSG lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax, uint wRemoveMsg);
 
     [DllImport("user32.dll")]
     private static extern bool TranslateMessage(ref MSG lpMsg);

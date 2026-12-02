@@ -75,16 +75,28 @@ internal static class ModelDownloadHelper
                 RedirectStandardError = true
             };
             using var process = Process.Start(psi) ?? throw new InvalidOperationException("Не удалось запустить tar для распаковки модели.");
-            await process.WaitForExitAsync(ct);
+            Task<string> stderrTask = process.StandardError.ReadToEndAsync(ct);
+            try
+            {
+                await process.WaitForExitAsync(ct);
+            }
+            catch (OperationCanceledException)
+            {
+                try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
+                throw;
+            }
+            string err = await stderrTask;
             if (process.ExitCode != 0)
             {
-                string err = await process.StandardError.ReadToEndAsync(ct);
                 throw new InvalidOperationException($"Ошибка распаковки tar (код {process.ExitCode}): {err}");
             }
         }
         finally
         {
-            if (File.Exists(archivePath)) File.Delete(archivePath);
+            if (File.Exists(archivePath))
+            {
+                try { File.Delete(archivePath); } catch { }
+            }
         }
     }
 }

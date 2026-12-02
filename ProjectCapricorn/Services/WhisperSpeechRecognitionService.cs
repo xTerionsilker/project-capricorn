@@ -28,6 +28,7 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
     private readonly List<float> _speechBuffer = new(SampleRate * 2);
     private float[] _chunkBuffer = [];
     private readonly int _deviceNumber;
+    private readonly Lock _nativeLock = new();
     private bool _isSpeaking;
     private int _silenceMs;
     private int _isDisposed;
@@ -63,14 +64,26 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
         StatusReported?.Invoke(CapriPhrases.WhisperInitializing, "INIT");
         await Task.Run(() =>
         {
-            _factory = WhisperFactory.FromPath(modelPath);
+            var factory = WhisperFactory.FromPath(modelPath);
             int threads = Math.Clamp(Environment.ProcessorCount / 4, 1, 2);
-            _processor = _factory.CreateBuilder()
+            var processor = factory.CreateBuilder()
                 .WithLanguage("ru")
                 .WithThreads(threads)
                 .WithNoContext()
                 .WithSingleSegment()
                 .Build();
+
+            lock (_nativeLock)
+            {
+                if (Volatile.Read(ref _isDisposed) == 1)
+                {
+                    processor.Dispose();
+                    factory.Dispose();
+                    return;
+                }
+                _factory = factory;
+                _processor = processor;
+            }
         }, ct);
 
         if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) return;
@@ -87,7 +100,8 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
                 FullMode = BoundedChannelFullMode.DropOldest,
                 SingleReader = true,
                 SingleWriter = true
-            });
+            },
+            dropped => ArrayPool<float>.Shared.Return(dropped.Buffer));
         _workerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _workerTask = Task.Run(() => ProcessSegmentsLoop(_workerCts.Token), _workerCts.Token);
 
@@ -234,7 +248,11 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
 
         _segmentChannel?.Writer.TryComplete();
         _workerCts?.Cancel();
-        try { _workerTask?.Wait(1500); } catch { }
+        bool workerDone = _workerTask == null || _workerTask.IsCompleted;
+        if (!workerDone)
+        {
+            try { workerDone = _workerTask!.Wait(1500); } catch { workerDone = true; }
+        }
         if (_segmentChannel != null)
         {
             while (_segmentChannel.Reader.TryRead(out var leftover))
@@ -243,7 +261,24 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
             }
         }
         _workerCts?.Dispose();
-        _processor?.Dispose();
-        _factory?.Dispose();
+        if (workerDone)
+        {
+            DisposeNativeResources();
+        }
+        else
+        {
+            _ = _workerTask!.ContinueWith(_ => DisposeNativeResources(), TaskScheduler.Default);
+        }
+    }
+
+    private void DisposeNativeResources()
+    {
+        lock (_nativeLock)
+        {
+            _processor?.Dispose();
+            _factory?.Dispose();
+            _processor = null;
+            _factory = null;
+        }
     }
 }

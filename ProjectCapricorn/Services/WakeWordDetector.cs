@@ -10,9 +10,19 @@ public partial class WakeWordDetector
     private static readonly string[] WakeWords = ["капри", "каприкорн", "capri", "capricorn"];
     private static readonly string[] IgnoredPrefixes = ["эй", "привет", "слушай", "ну", "ок", "hey", "hello", "hi"];
     private readonly TimeSpan _activeDuration = TimeSpan.FromSeconds(5);
+    private readonly Lock _syncLock = new();
     private DateTime _activeUntil = DateTime.MinValue;
 
-    public bool IsInActiveWindow => DateTime.UtcNow <= _activeUntil;
+    public bool IsInActiveWindow
+    {
+        get
+        {
+            lock (_syncLock)
+            {
+                return DateTime.UtcNow <= _activeUntil;
+            }
+        }
+    }
 
     public bool ProcessInput(string rawText, out string? commandText, out bool isWakeTriggered)
     {
@@ -51,27 +61,30 @@ public partial class WakeWordDetector
             }
         }
 
-        if (wakeIndex >= 0)
+        lock (_syncLock)
         {
-            _activeUntil = DateTime.UtcNow + _activeDuration;
-
-            if (wakeIndex + 1 < tokens.Length)
+            if (wakeIndex >= 0)
             {
-                commandText = string.Join(" ", tokens.Skip(wakeIndex + 1));
-                isWakeTriggered = false;
+                if (wakeIndex + 1 < tokens.Length)
+                {
+                    _activeUntil = DateTime.MinValue;
+                    commandText = string.Join(" ", tokens.Skip(wakeIndex + 1));
+                    isWakeTriggered = false;
+                }
+                else
+                {
+                    _activeUntil = DateTime.UtcNow + _activeDuration;
+                    isWakeTriggered = true;
+                }
+                return true;
             }
-            else
-            {
-                isWakeTriggered = true;
-            }
-            return true;
-        }
 
-        if (IsInActiveWindow)
-        {
-            commandText = string.Join(" ", tokens);
-            _activeUntil = DateTime.MinValue;
-            return true;
+            if (DateTime.UtcNow <= _activeUntil)
+            {
+                commandText = string.Join(" ", tokens);
+                _activeUntil = DateTime.MinValue;
+                return true;
+            }
         }
 
         return false;
@@ -79,6 +92,9 @@ public partial class WakeWordDetector
 
     public void Reset()
     {
-        _activeUntil = DateTime.MinValue;
+        lock (_syncLock)
+        {
+            _activeUntil = DateTime.MinValue;
+        }
     }
 }

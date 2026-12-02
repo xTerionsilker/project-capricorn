@@ -33,6 +33,22 @@ public partial class App : Application
         base.OnStartup(e);
 
         bool launchedViaUsb = UsbTriggerService.TryParseUsbTriggerArgs(e.Args, out string? usbTriggerSerial);
+        _singleInstanceGuard.StartListening(() =>
+        {
+            if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (MainWindow is MainWindow activeWindow && activeWindow.IsLoaded)
+                {
+                    activeWindow.ArriveWithLightning(
+                        ProjectCapricorn.Constants.CapriPhrases.DuplicateInstance,
+                        "[SYS//INSTANCE]",
+                        "ACTIVE",
+                        3);
+                }
+            });
+        });
+
         var dispatcher = new WpfUiDispatcher(Dispatcher);
         var soundPlayer = new SoundService(relativePath =>
         {
@@ -86,22 +102,6 @@ public partial class App : Application
         };
         MainWindow = mainWindow;
         mainWindow.Show();
-
-        _singleInstanceGuard.StartListening(() =>
-        {
-            if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
-            Dispatcher.BeginInvoke(() =>
-            {
-                if (MainWindow is MainWindow activeWindow && activeWindow.IsLoaded)
-                {
-                    activeWindow.ArriveWithLightning(
-                        ProjectCapricorn.Constants.CapriPhrases.DuplicateInstance,
-                        "[SYS//INSTANCE]",
-                        "ACTIVE",
-                        3);
-                }
-            });
-        });
     }
 
     protected override void OnExit(ExitEventArgs e)

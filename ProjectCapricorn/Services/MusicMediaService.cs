@@ -30,10 +30,11 @@ public class MusicMediaService : IMusicMediaService
     private static readonly string[] BrowserSessionTokens =
         ["chrome", "msedge", "edge", "brave", "opera", "vivaldi", "firefox", "yandex", "browser.exe", "arc", "youtube", "ytmusic", "_crx_"];
 
+    private sealed record CachedThumbnail(string Key, byte[]? Bytes);
+
     private readonly Action<string>? _openUri;
     private GlobalSystemMediaTransportControlsSessionManager? _sessionManager;
-    private string? _cachedThumbnailKey;
-    private byte[]? _cachedThumbnailBytes;
+    private volatile CachedThumbnail? _cachedThumbnail;
 
     public MusicProvider Provider { get; set; } = MusicProvider.Spotify;
 
@@ -151,26 +152,38 @@ public class MusicMediaService : IMusicMediaService
 
     private async Task<GlobalSystemMediaTransportControlsSession?> GetProviderSessionAsync()
     {
-        _sessionManager ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-        var provider = Provider;
-        GlobalSystemMediaTransportControlsSession? firstMatch = null;
-
-        foreach (var session in _sessionManager.GetSessions())
+        for (int attempt = 0; attempt < 2; attempt++)
         {
-            if (!IsSessionForProvider(session.SourceAppUserModelId, provider))
+            try
             {
-                continue;
-            }
+                _sessionManager ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+                var provider = Provider;
+                GlobalSystemMediaTransportControlsSession? firstMatch = null;
 
-            if (session.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+                foreach (var session in _sessionManager.GetSessions())
+                {
+                    if (!IsSessionForProvider(session.SourceAppUserModelId, provider))
+                    {
+                        continue;
+                    }
+
+                    if (session.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+                    {
+                        return session;
+                    }
+
+                    firstMatch ??= session;
+                }
+
+                return firstMatch;
+            }
+            catch (COMException) when (attempt == 0)
             {
-                return session;
+                _sessionManager = null;
             }
-
-            firstMatch ??= session;
         }
 
-        return firstMatch;
+        return null;
     }
 
     private async Task SendYouTubeMusicCommandAsync(
@@ -316,9 +329,10 @@ public class MusicMediaService : IMusicMediaService
         string title)
     {
         string key = $"{artist}|{title}";
-        if (string.Equals(_cachedThumbnailKey, key, StringComparison.Ordinal))
+        CachedThumbnail? cached = _cachedThumbnail;
+        if (cached != null && string.Equals(cached.Key, key, StringComparison.Ordinal))
         {
-            return _cachedThumbnailBytes;
+            return cached.Bytes;
         }
 
         byte[]? bytes = null;
@@ -338,8 +352,7 @@ public class MusicMediaService : IMusicMediaService
             }
         }
 
-        _cachedThumbnailKey = key;
-        _cachedThumbnailBytes = bytes;
+        _cachedThumbnail = new CachedThumbnail(key, bytes);
         return bytes;
     }
 

@@ -32,6 +32,7 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
     private readonly List<float> _speechBuffer = new(SampleRate * 2);
     private float[] _chunkBuffer = [];
     private readonly int _deviceNumber;
+    private readonly Lock _nativeLock = new();
     private bool _isSpeaking;
     private int _silenceMs;
     private int _isDisposed;
@@ -89,7 +90,17 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
             config.ModelConfig.Provider = "cpu";
             config.DecodingMethod = "greedy_search";
 
-            _recognizer = new OfflineRecognizer(config);
+            var recognizer = new OfflineRecognizer(config);
+
+            lock (_nativeLock)
+            {
+                if (Volatile.Read(ref _isDisposed) == 1)
+                {
+                    recognizer.Dispose();
+                    return;
+                }
+                _recognizer = recognizer;
+            }
         }, ct);
 
         if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) return;
@@ -230,8 +241,28 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
 
         _segmentChannel?.Writer.TryComplete();
         _workerCts?.Cancel();
-        try { _workerTask?.Wait(1500); } catch { }
+        bool workerDone = _workerTask == null || _workerTask.IsCompleted;
+        if (!workerDone)
+        {
+            try { workerDone = _workerTask!.Wait(1500); } catch { workerDone = true; }
+        }
         _workerCts?.Dispose();
-        _recognizer?.Dispose();
+        if (workerDone)
+        {
+            DisposeNativeResources();
+        }
+        else
+        {
+            _ = _workerTask!.ContinueWith(_ => DisposeNativeResources(), TaskScheduler.Default);
+        }
+    }
+
+    private void DisposeNativeResources()
+    {
+        lock (_nativeLock)
+        {
+            _recognizer?.Dispose();
+            _recognizer = null;
+        }
     }
 }

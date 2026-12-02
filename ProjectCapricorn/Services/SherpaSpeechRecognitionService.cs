@@ -22,6 +22,7 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
     private Task? _workerTask;
     private float[] _sampleBuffer = [];
     private readonly int _deviceNumber;
+    private readonly Lock _nativeLock = new();
     private int _isDisposed;
 
     public SherpaSpeechRecognitionService(int deviceNumber = 0)
@@ -97,8 +98,20 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
             config.Rule2MinTrailingSilence = 0.8f;
             config.Rule3MinUtteranceLength = 20.0f;
 
-            _recognizer = new OnlineRecognizer(config);
-            _stream = _recognizer.CreateStream();
+            var recognizer = new OnlineRecognizer(config);
+            var stream = recognizer.CreateStream();
+
+            lock (_nativeLock)
+            {
+                if (Volatile.Read(ref _isDisposed) == 1)
+                {
+                    stream.Dispose();
+                    recognizer.Dispose();
+                    return;
+                }
+                _recognizer = recognizer;
+                _stream = stream;
+            }
         }, ct);
 
         if (ct.IsCancellationRequested || Volatile.Read(ref _isDisposed) == 1) return;
@@ -115,7 +128,8 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
                 FullMode = BoundedChannelFullMode.DropOldest,
                 SingleReader = true,
                 SingleWriter = true
-            });
+            },
+            dropped => ArrayPool<byte>.Shared.Return(dropped.Buffer));
         _workerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _workerTask = Task.Run(() => ProcessAudioLoopAsync(_workerCts.Token), _workerCts.Token);
 
@@ -214,7 +228,11 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
 
         _audioChannel?.Writer.TryComplete();
         _workerCts?.Cancel();
-        try { _workerTask?.Wait(1500); } catch { }
+        bool workerDone = _workerTask == null || _workerTask.IsCompleted;
+        if (!workerDone)
+        {
+            try { workerDone = _workerTask!.Wait(1500); } catch { workerDone = true; }
+        }
         if (_audioChannel != null)
         {
             while (_audioChannel.Reader.TryRead(out var leftover))
@@ -223,9 +241,24 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
             }
         }
         _workerCts?.Dispose();
-        _stream?.Dispose();
-        _recognizer?.Dispose();
-        _stream = null;
-        _recognizer = null;
+        if (workerDone)
+        {
+            DisposeNativeResources();
+        }
+        else
+        {
+            _ = _workerTask!.ContinueWith(_ => DisposeNativeResources(), TaskScheduler.Default);
+        }
+    }
+
+    private void DisposeNativeResources()
+    {
+        lock (_nativeLock)
+        {
+            _stream?.Dispose();
+            _recognizer?.Dispose();
+            _stream = null;
+            _recognizer = null;
+        }
     }
 }

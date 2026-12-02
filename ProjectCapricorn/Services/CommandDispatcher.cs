@@ -22,6 +22,7 @@ public class CommandDispatcher
     private readonly Action<string>? _onDetailedOutput;
     private readonly Action? _shutdownApp;
     private readonly Action<SystemPowerAction, Action>? _executePowerWithAnimation;
+    private readonly Lock _selectionLock = new();
     private PendingSelection? _pendingSelection;
 
     private sealed record PendingSelection(
@@ -146,10 +147,13 @@ public class CommandDispatcher
     {
         get
         {
-            if (_pendingSelection == null) return false;
-            if (DateTime.UtcNow <= _pendingSelection.ExpiresAtUtc) return true;
-            _pendingSelection = null;
-            return false;
+            lock (_selectionLock)
+            {
+                if (_pendingSelection == null) return false;
+                if (DateTime.UtcNow <= _pendingSelection.ExpiresAtUtc) return true;
+                _pendingSelection = null;
+                return false;
+            }
         }
     }
 
@@ -197,12 +201,15 @@ public class CommandDispatcher
         string trimmed = commandText.Trim();
         string cmd = trimmed.ToLowerInvariant();
 
-        if (HasPendingSelection && TryHandlePendingSelectionInput(trimmed))
+        if (TryHandlePendingSelectionInput(trimmed))
         {
             return true;
         }
 
-        _pendingSelection = null;
+        lock (_selectionLock)
+        {
+            _pendingSelection = null;
+        }
 
         if (PauseAliases.Contains(cmd))
         {
@@ -743,15 +750,34 @@ public class CommandDispatcher
 
     public bool TryHandlePendingSelectionInput(string? rawInput)
     {
-        if (!HasPendingSelection || string.IsNullOrWhiteSpace(rawInput))
+        if (string.IsNullOrWhiteSpace(rawInput))
         {
             return false;
         }
 
         string normalized = rawInput.Trim().ToLowerInvariant();
-        if (CancelAliases.Contains(normalized))
+        PendingSelection? pending;
+        lock (_selectionLock)
         {
-            _pendingSelection = null;
+            if (_pendingSelection == null || DateTime.UtcNow > _pendingSelection.ExpiresAtUtc)
+            {
+                _pendingSelection = null;
+                return false;
+            }
+
+            if (CancelAliases.Contains(normalized))
+            {
+                _pendingSelection = null;
+                pending = null;
+            }
+            else
+            {
+                pending = _pendingSelection;
+            }
+        }
+
+        if (pending == null)
+        {
             _sound?.Play(SoundEffect.UiClick);
             _bubble.Show(CapriPhrases.SelectionCancelled, "[CMD::SELECT]", "CANCELLED", 3);
             return true;
@@ -762,7 +788,6 @@ public class CommandDispatcher
             return false;
         }
 
-        PendingSelection pending = _pendingSelection!;
         int count = pending.IsKill ? pending.KillItems!.Count : pending.LaunchItems!.Count;
         if (choice < 1 || choice > count)
         {
@@ -771,7 +796,13 @@ public class CommandDispatcher
             return true;
         }
 
-        _pendingSelection = null;
+        lock (_selectionLock)
+        {
+            if (ReferenceEquals(_pendingSelection, pending))
+            {
+                _pendingSelection = null;
+            }
+        }
         if (pending.IsKill)
         {
             ExecuteKillSelection(pending.KillItems![choice - 1]);
@@ -821,7 +852,10 @@ public class CommandDispatcher
             return true;
         }
 
-        _pendingSelection = new PendingSelection(false, matches, null, DateTime.UtcNow + SelectionTimeout);
+        lock (_selectionLock)
+        {
+            _pendingSelection = new PendingSelection(false, matches, null, DateTime.UtcNow + SelectionTimeout);
+        }
         string listText = FormatNumberedList(matches.Select(m => $"{m.DisplayName} [{m.SourceTag}]"));
         _sound?.Play(SoundEffect.UiOpen);
         _bubble.Show(CapriPhrases.ProgramLaunchList(listText), "[CMD::LAUNCH]", "SELECT 1-5", 20);
@@ -844,7 +878,10 @@ public class CommandDispatcher
             return true;
         }
 
-        _pendingSelection = new PendingSelection(true, null, matches, DateTime.UtcNow + SelectionTimeout);
+        lock (_selectionLock)
+        {
+            _pendingSelection = new PendingSelection(true, null, matches, DateTime.UtcNow + SelectionTimeout);
+        }
         string listText = FormatNumberedList(matches.Select(m => m.FormattedLabel));
         _sound?.Play(SoundEffect.UiOpen);
         _bubble.Show(CapriPhrases.ProcessKillList(listText), "[CMD::KILL]", "SELECT 1-5", 20);
