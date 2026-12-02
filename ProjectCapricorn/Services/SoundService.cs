@@ -65,6 +65,8 @@ public sealed class SoundService : ISoundPlayer
     public bool IsEnabled { get; set; } = true;
     public double Volume { get; set; } = 0.7;
 
+    public static IReadOnlyDictionary<SoundEffect, string[]> BuiltInResourcePaths => ResourcePaths;
+
     public SoundService(Func<string, Stream?>? resourceStreamProvider = null)
     {
         try
@@ -88,36 +90,82 @@ public sealed class SoundService : ISoundPlayer
 
     private void PreloadSounds(Func<string, Stream?> resourceStreamProvider)
     {
-        foreach (var (effect, relativePaths) in ResourcePaths)
+        ModAssetService.EnsureModDirectoriesExist();
+        var resolvedByEffect = ModAssetService.ResolveSoundEffects(ResourcePaths);
+
+        foreach (var (effect, sources) in resolvedByEffect)
         {
-            var variants = new List<float[]>(relativePaths.Length);
-            foreach (string relativePath in relativePaths)
+            var variants = new List<float[]>(sources.Count);
+            foreach (SoundAssetSource source in sources)
             {
-                using var stream = resourceStreamProvider(relativePath);
-                if (stream == null) continue;
-
-                using var reader = new WaveFileReader(stream);
-                ISampleProvider sampleProvider = reader.ToSampleProvider();
-                if (sampleProvider.WaveFormat.SampleRate != _mixerFormat.SampleRate)
+                float[]? samples = null;
+                if (source.IsModFile && source.FilePath != null)
                 {
-                    sampleProvider = new WdlResamplingSampleProvider(sampleProvider, _mixerFormat.SampleRate);
+                    samples = TryLoadModSamples(source.FilePath);
                 }
 
-                var buffer = new float[_mixerFormat.SampleRate];
-                var allSamples = new List<float>();
-                int read;
-                while ((read = sampleProvider.Read(buffer)) > 0)
+                if (samples == null && source.BuiltInRelativePath != null)
                 {
-                    for (int i = 0; i < read; i++) allSamples.Add(buffer[i]);
+                    samples = TryLoadResourceSamples(resourceStreamProvider, source.BuiltInRelativePath);
                 }
 
-                float[] samples = allSamples.ToArray();
-                NormalizeSamples(samples);
-                if (samples.Length > 0) variants.Add(samples);
+                if (samples is { Length: > 0 }) variants.Add(samples);
             }
 
             if (variants.Count > 0) _cachedSounds[effect] = variants;
         }
+    }
+
+    private float[]? TryLoadModSamples(string filePath)
+    {
+        try
+        {
+            using var reader = new AudioFileReader(filePath);
+            return ReadAndNormalizeSamples(reader);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private float[]? TryLoadResourceSamples(Func<string, Stream?> resourceStreamProvider, string relativePath)
+    {
+        try
+        {
+            using var stream = resourceStreamProvider(relativePath);
+            if (stream == null) return null;
+            using var reader = new WaveFileReader(stream);
+            return ReadAndNormalizeSamples(reader.ToSampleProvider());
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private float[] ReadAndNormalizeSamples(ISampleProvider sampleProvider)
+    {
+        if (sampleProvider.WaveFormat.Channels > 1)
+        {
+            sampleProvider = sampleProvider.ToMono();
+        }
+        if (sampleProvider.WaveFormat.SampleRate != _mixerFormat.SampleRate)
+        {
+            sampleProvider = new WdlResamplingSampleProvider(sampleProvider, _mixerFormat.SampleRate);
+        }
+
+        var buffer = new float[_mixerFormat.SampleRate];
+        var allSamples = new List<float>();
+        int read;
+        while ((read = sampleProvider.Read(buffer)) > 0)
+        {
+            for (int i = 0; i < read; i++) allSamples.Add(buffer[i]);
+        }
+
+        float[] samples = allSamples.ToArray();
+        NormalizeSamples(samples);
+        return samples;
     }
 
     public void Play(SoundEffect effect)
