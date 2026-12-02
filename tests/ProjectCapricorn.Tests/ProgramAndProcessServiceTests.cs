@@ -17,6 +17,44 @@ public class ProgramAndProcessServiceTests
         Assert.Contains("notepad", notepadTerms);
     }
 
+    [Theory]
+    [InlineData("валорант", "valorant")]
+    [InlineData("роблокс", "roblox")]
+    [InlineData("твич", "twitch")]
+    [InlineData("фотошоп", "photoshop")]
+    [InlineData("блендер", "blender")]
+    [InlineData("пайчарм", "pycharm")]
+    [InlineData("антигравити", "antigravity")]
+    [InlineData("телеграм десктоп", "telegram desktop")]
+    public void ProgramLauncherService_BuildSearchTerms_TranscribesRussianToEnglish(string query, string expectedTerm)
+    {
+        List<string> terms = ProgramLauncherService.BuildSearchTerms(query);
+        Assert.Contains(expectedTerm, terms, StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ProcessKillerService_SearchFromSnapshots_MatchesTranscribedRussianQueries()
+    {
+        var snapshots = new (int Id, string Name, string Title)[]
+        {
+            (101, "blender", "Blender 4.2"),
+            (102, "RobloxPlayerBeta", "Roblox"),
+            (103, "VALORANT", "VALORANT")
+        };
+
+        IReadOnlyList<ProcessCandidate> blender = ProcessKillerService.SearchFromSnapshots(snapshots, "блендер", 5);
+        Assert.Single(blender);
+        Assert.Equal("blender", blender[0].ProcessName);
+
+        IReadOnlyList<ProcessCandidate> roblox = ProcessKillerService.SearchFromSnapshots(snapshots, "роблокс", 5);
+        Assert.Single(roblox);
+        Assert.Equal("RobloxPlayerBeta", roblox[0].ProcessName);
+
+        IReadOnlyList<ProcessCandidate> valorant = ProcessKillerService.SearchFromSnapshots(snapshots, "валорант", 5);
+        Assert.Single(valorant);
+        Assert.Equal("VALORANT", valorant[0].ProcessName);
+    }
+
     [Fact]
     public void ProcessKillerService_SearchFromSnapshots_FiltersProtectedAndLimitsToFive()
     {

@@ -48,7 +48,25 @@ public sealed class ProgramLauncherService : IProgramLauncherService
         ["обс"] = ["obs", "obs64"],
         ["ворд"] = ["winword", "word"],
         ["эксель"] = ["excel"],
-        ["паверпоинт"] = ["powerpnt", "powerpoint"]
+        ["паверпоинт"] = ["powerpnt", "powerpoint"],
+        ["фаерфокс"] = ["firefox"],
+        ["файрфокс"] = ["firefox"],
+        ["опера"] = ["opera"],
+        ["яндекс"] = ["yandex", "browser"],
+        ["брейв"] = ["brave"],
+        ["майнкрафт"] = ["minecraft"],
+        ["дота"] = ["dota", "dota2"],
+        ["кс"] = ["cs2", "csgo"],
+        ["кс2"] = ["cs2"],
+        ["зум"] = ["zoom"],
+        ["тимс"] = ["teams", "ms-teams"],
+        ["влц"] = ["vlc"],
+        ["гитхаб"] = ["github", "github desktop"],
+        ["кубиторрент"] = ["qbittorrent"],
+        ["юторрент"] = ["utorrent"],
+        ["торрент"] = ["qbittorrent", "utorrent", "bittorrent"],
+        ["райдер"] = ["rider", "rider64"],
+        ["скайп"] = ["skype"]
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     private static readonly (string DisplayName, string TargetPath)[] BuiltInUtilities =
@@ -91,17 +109,54 @@ public sealed class ProgramLauncherService : IProgramLauncherService
     public static List<string> BuildSearchTerms(string rawQuery)
     {
         string normalized = rawQuery.Trim().ToLowerInvariant();
-        var terms = new List<string> { normalized };
+        var terms = new List<string>();
+
+        void AddTerm(string term)
+        {
+            if (!string.IsNullOrWhiteSpace(term) && !terms.Contains(term, StringComparer.OrdinalIgnoreCase))
+            {
+                terms.Add(term);
+            }
+        }
+
+        AddTerm(normalized);
 
         if (RussianAppSynonyms.TryGetValue(normalized, out string[]? mapped))
         {
             foreach (string term in mapped)
             {
-                if (!terms.Contains(term, StringComparer.OrdinalIgnoreCase))
+                AddTerm(term);
+            }
+        }
+
+        string[] words = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length > 1)
+        {
+            var mappedWords = new string[words.Length];
+            bool anyWordMapped = false;
+            for (int i = 0; i < words.Length; i++)
+            {
+                if (RussianAppSynonyms.TryGetValue(words[i], out string[]? wordMapped) && wordMapped.Length > 0)
                 {
-                    terms.Add(term);
+                    mappedWords[i] = wordMapped[0];
+                    anyWordMapped = true;
+                }
+                else
+                {
+                    IReadOnlyList<string> wordTrans = RussianPhoneticTranscriber.Transcribe(words[i]);
+                    mappedWords[i] = wordTrans.Count > 0 ? wordTrans[0] : words[i];
                 }
             }
+
+            if (anyWordMapped)
+            {
+                AddTerm(string.Join(" ", mappedWords));
+            }
+        }
+
+        foreach (string transcribed in RussianPhoneticTranscriber.Transcribe(normalized))
+        {
+            AddTerm(transcribed);
         }
 
         return terms;
