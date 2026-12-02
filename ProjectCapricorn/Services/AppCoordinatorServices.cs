@@ -16,4 +16,16 @@ public sealed record AppCoordinatorServices(
     IProgramLauncherService ProgramLauncher,
     IProcessKillerService ProcessKiller,
     IBrowserCleanupService BrowserCleanup,
-    IScreenGlitchService ScreenGlitchService);
+    IScreenGlitchService ScreenGlitchService,
+    IHudWindowHost WindowHost,
+    ISpeechRecognitionFactory SpeechFactory,
+    IAutoStartService AutoStart,
+    IUsbTriggerService UsbTrigger,
+    ITrayIconService TrayIcon,
+    IDiscordRichPresenceService DiscordRpc,
+    IDeviceBatteryService DeviceBattery,
+    ICapriPrankService PrankService,
+    IResourceLimiterService ResourceLimiter,
+    IUninstallService UninstallService,
+    IGlobalHotkeyService HotkeyService,
+    string AppVersion);

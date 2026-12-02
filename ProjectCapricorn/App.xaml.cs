@@ -48,6 +48,8 @@ public partial class App : Application
             }
             return bubbleWindow;
         });
+        var trayService = new TrayIconService();
+        var hotkeyService = new GlobalHotkeyService();
         var services = new AppCoordinatorServices(
             new SettingsService(),
             soundPlayer,
@@ -61,10 +63,27 @@ public partial class App : Application
             new ProgramLauncherService(),
             new ProcessKillerService(),
             new BrowserCleanupService(),
-            new ScreenGlitchService(dispatcher, () => new Views.ScreenGlitchOverlayWindow()));
+            new ScreenGlitchService(dispatcher, () => new Views.ScreenGlitchOverlayWindow()),
+            new Views.WpfHudWindowHost(),
+            new SpeechRecognitionFactory(),
+            new AutoStartService(),
+            new UsbTriggerService(),
+            trayService,
+            new DiscordRichPresenceService(),
+            new DeviceBatteryService(),
+            new CapriPrankService(),
+            new ResourceLimiterService(),
+            new UninstallService(),
+            hotkeyService,
+            AppVersion);
         var mainWindow = new MainWindow(
             view => new AppCoordinator(view, dispatcher, services, launchedViaUsb, usbTriggerSerial),
             launchedViaUsb);
+        mainWindow.SourceInitialized += (_, _) =>
+        {
+            trayService.Initialize(mainWindow);
+            hotkeyService.Attach(mainWindow);
+        };
         MainWindow = mainWindow;
         mainWindow.Show();
 

@@ -1,8 +1,5 @@
-using System.Windows;
-using System.Windows.Threading;
 using ProjectCapricorn.Constants;
 using ProjectCapricorn.Models;
-using ProjectCapricorn.Views;
 
 namespace ProjectCapricorn.Services;
 
@@ -11,8 +8,8 @@ public sealed class AppCoordinator : IHudCoordinator
     private readonly ICharacterView _window;
     private readonly IUiDispatcher _dispatcher;
     private readonly ISettingsService _settingsService;
-    private readonly AutoStartService _autoStartService = new();
-    private readonly UsbTriggerService _usbTriggerService = new();
+    private readonly IAutoStartService _autoStartService;
+    private readonly IUsbTriggerService _usbTriggerService;
     private readonly AppSettings _settings;
 
     private readonly ISoundPlayer _soundService;
@@ -20,34 +17,30 @@ public sealed class AppCoordinator : IHudCoordinator
     private readonly IMusicMediaService _musicService;
     private readonly WakeWordDetector _wakeWordDetector = new();
     private readonly CommandDispatcher _commandDispatcher;
+    private readonly ISpeechRecognitionFactory _speechFactory;
     private ISpeechRecognitionService? _speechService;
     private CancellationTokenSource? _speechCts;
 
-    private readonly TrayIconService _trayService = new();
+    private readonly ITrayIconService _trayService;
     private readonly IScreenGlitchService _screenGlitchService;
-    private readonly DiscordRichPresenceService _discordRpcService = new();
+    private readonly IDiscordRichPresenceService _discordRpcService;
     private readonly IUpdateService _updateService;
-    private readonly DeviceBatteryService _batteryService = new();
-    private readonly CapriPrankService _prankService = new();
-    private readonly ResourceLimiterService _resourceLimiter = new();
-    private readonly UninstallService _uninstallService = new();
-    private readonly GlobalHotkeyService _hotkeyService = new();
+    private readonly IDeviceBatteryService _batteryService;
+    private readonly ICapriPrankService _prankService;
+    private readonly IResourceLimiterService _resourceLimiter;
+    private readonly IUninstallService _uninstallService;
+    private readonly IGlobalHotkeyService _hotkeyService;
+    private readonly IHudWindowHost _windowHost;
+    private readonly string _appVersion;
 
-    private SettingsWindow? _activeSettingsWindow;
-    private CommandTerminalWindow? _activeTerminalWindow;
-    private UpdateDialogWindow? _activeUpdateDialog;
     private UpdateInfo? _pendingUpdateInfo;
-    private MusicIslandWindow? _musicIslandWindow;
-    private BatteryIslandWindow? _batteryIslandWindow;
-    private readonly List<WinlockerOverlayWindow> _activeWinlockerWindows = [];
-    private PowerTransitionOverlayWindow? _activePowerOverlayWindow;
 
-    private readonly DispatcherTimer _mediaPollTimer = new();
-    private readonly DispatcherTimer _batteryPollTimer = new();
-    private readonly DispatcherTimer _selfReminderTimer = new();
-    private readonly DispatcherTimer _fullscreenCheckTimer = new();
-    private readonly DispatcherTimer _usbWatchTimer = new();
-    private readonly DispatcherTimer _transcriptHideTimer = new();
+    private readonly IUiTimer _mediaPollTimer;
+    private readonly IUiTimer _batteryPollTimer;
+    private readonly IUiTimer _selfReminderTimer;
+    private readonly IUiTimer _fullscreenCheckTimer;
+    private readonly IUiTimer _usbWatchTimer;
+    private readonly IUiTimer _transcriptHideTimer;
     private readonly Random _rand = new();
     private DateTimeOffset? _nextSelfReminderUtc;
 
@@ -62,7 +55,6 @@ public sealed class AppCoordinator : IHudCoordinator
     private bool _isCharacterOnScreen;
     private bool _isSpeechListening;
     private bool _isWakeSessionActive;
-    private SpeechTranscriptWindow? _transcriptWindow;
     private (double Left, double Top, double Width, double Height)? _lastTranscriptAnchor;
 
     public AppSettings Settings => _settings;
@@ -94,6 +86,25 @@ public sealed class AppCoordinator : IHudCoordinator
         _musicService = services.MusicService;
         _updateService = services.UpdateService;
         _screenGlitchService = services.ScreenGlitchService;
+        _windowHost = services.WindowHost;
+        _speechFactory = services.SpeechFactory;
+        _autoStartService = services.AutoStart;
+        _usbTriggerService = services.UsbTrigger;
+        _trayService = services.TrayIcon;
+        _discordRpcService = services.DiscordRpc;
+        _batteryService = services.DeviceBattery;
+        _prankService = services.PrankService;
+        _resourceLimiter = services.ResourceLimiter;
+        _uninstallService = services.UninstallService;
+        _hotkeyService = services.HotkeyService;
+        _appVersion = services.AppVersion;
+
+        _mediaPollTimer = _dispatcher.CreateTimer();
+        _batteryPollTimer = _dispatcher.CreateTimer();
+        _selfReminderTimer = _dispatcher.CreateTimer();
+        _fullscreenCheckTimer = _dispatcher.CreateTimer();
+        _usbWatchTimer = _dispatcher.CreateTimer();
+        _transcriptHideTimer = _dispatcher.CreateTimer();
         _settings = _settingsService.Load();
         _launchedViaUsb = launchedViaUsb;
         _usbTriggerSerial = !string.IsNullOrWhiteSpace(usbTriggerSerial)
@@ -121,22 +132,21 @@ public sealed class AppCoordinator : IHudCoordinator
 
     public void Initialize()
     {
-        _window.AttachHostServices(_trayService, _hotkeyService);
         _trayService.LeftClicked += () => _dispatcher.Invoke(_window.ToggleOrBringCapri);
         _trayService.RightClicked += () => _dispatcher.Invoke(OpenSettingsWindow);
         _trayService.BalloonClicked += () => _dispatcher.Invoke(OpenPendingUpdateDialog);
 
-        _screenGlitchService.SetTargetMonitorBounds(ToScreenBounds(GetGlitchTargetBounds()));
+        _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
         _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
-        App.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
+        _windowHost.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
 
-        _musicIslandWindow = new MusicIslandWindow(_musicService, _soundService);
+        _windowHost.EnsureMusicIslandCreated(_musicService, _soundService);
         _mediaPollTimer.Interval = TimeSpan.FromSeconds(1);
         _mediaPollTimer.Tick += (_, _) => _ = RefreshMediaStateAsync();
         _discordRpcService.SetEnabled(_settings.DiscordRpcEnabled);
         UpdateMediaPollingState();
 
-        _batteryIslandWindow = new BatteryIslandWindow();
+        _windowHost.EnsureBatteryIslandCreated();
         _batteryPollTimer.Interval = TimeSpan.FromSeconds(30);
         _batteryPollTimer.Tick += (_, _) => _ = RefreshBatteryStateAsync();
         UpdateBatteryPollingState();
@@ -267,7 +277,7 @@ public sealed class AppCoordinator : IHudCoordinator
         if (_isShuttingDown || _disposed) return;
         _isWakeSessionActive = true;
         SyncTranscriptWindowState();
-        _transcriptWindow?.SetTranscript(rawText);
+        _windowHost.SetTranscriptText(rawText);
         _transcriptHideTimer.Stop();
         _transcriptHideTimer.Start();
     }
@@ -300,7 +310,7 @@ public sealed class AppCoordinator : IHudCoordinator
     public void UpdateTranscriptPosition(double petLeft, double petTop, double petWidth, double petHeight)
     {
         _lastTranscriptAnchor = (petLeft, petTop, petWidth, petHeight);
-        _transcriptWindow?.UpdatePosition(petLeft, petTop, petWidth, petHeight);
+        _windowHost.UpdateTranscriptPosition(petLeft, petTop, petWidth, petHeight);
     }
 
     private void SyncTranscriptWindowState()
@@ -310,12 +320,6 @@ public sealed class AppCoordinator : IHudCoordinator
         bool shouldShow = !_isShuttingDown && _isCharacterOnScreen && _isSpeechListening && _isWakeSessionActive;
         if (shouldShow)
         {
-            _transcriptWindow ??= new SpeechTranscriptWindow();
-            if (_lastTranscriptAnchor is { } anchor)
-            {
-                _transcriptWindow.UpdatePosition(anchor.Left, anchor.Top, anchor.Width, anchor.Height);
-            }
-
             string engineLabel = _settings.SpeechEngine switch
             {
                 SpeechRecognitionEngine.Whisper => "WHISPER",
@@ -323,11 +327,11 @@ public sealed class AppCoordinator : IHudCoordinator
                 SpeechRecognitionEngine.GigaAM => "GIGAAM-V4",
                 _ => "VOSK"
             };
-            _transcriptWindow.SetActive(true, engineLabel);
+            _windowHost.ShowTranscript(engineLabel, _lastTranscriptAnchor);
         }
         else
         {
-            _transcriptWindow?.SetActive(false);
+            _windowHost.HideTranscript();
         }
     }
 
@@ -357,13 +361,7 @@ public sealed class AppCoordinator : IHudCoordinator
         CancellationToken ct = _speechCts.Token;
 
         int deviceNumber = AudioInputDeviceHelper.ResolveDeviceIndex(_settings.MicrophoneDeviceName);
-        ISpeechRecognitionService service = engine switch
-        {
-            SpeechRecognitionEngine.Whisper => new WhisperSpeechRecognitionService(deviceNumber),
-            SpeechRecognitionEngine.Sherpa => new SherpaSpeechRecognitionService(deviceNumber),
-            SpeechRecognitionEngine.GigaAM => new GigaAmSpeechRecognitionService(deviceNumber),
-            _ => new VoskSpeechRecognitionService(deviceNumber)
-        };
+        ISpeechRecognitionService service = _speechFactory.Create(engine, deviceNumber);
 
         service.StatusReported += OnSpeechStatusReported;
         service.SpeechRecognized += OnSpeechRecognized;
@@ -379,17 +377,7 @@ public sealed class AppCoordinator : IHudCoordinator
 
     public void OpenSettingsWindow()
     {
-        if (_activeSettingsWindow != null && _activeSettingsWindow.IsLoaded)
-        {
-            if (_activeSettingsWindow.WindowState == WindowState.Minimized)
-            {
-                _activeSettingsWindow.WindowState = WindowState.Normal;
-            }
-            _activeSettingsWindow.Activate();
-            return;
-        }
-
-        _activeSettingsWindow = new SettingsWindow(
+        var request = new SettingsWindowRequest(
             _settings.ScalePercent,
             _settings.IdleTimeoutSeconds,
             _settings.ScreenGlitchLevel,
@@ -450,9 +438,7 @@ public sealed class AppCoordinator : IHudCoordinator
             PrankOptions.FromSettings(_settings),
             OnPrankOptionsChanged,
             ResetAllSettings);
-        _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
-        _activeSettingsWindow.Show();
-        _activeSettingsWindow.Activate();
+        _windowHost.ShowOrActivateSettingsWindow(request);
     }
 
     private bool OnAutoStartChanged(bool enabled)
@@ -488,23 +474,8 @@ public sealed class AppCoordinator : IHudCoordinator
         return false;
     }
 
-    private void OpenCommandTerminalWindow()
-    {
-        if (_activeTerminalWindow != null && _activeTerminalWindow.IsLoaded)
-        {
-            if (_activeTerminalWindow.WindowState == WindowState.Minimized)
-            {
-                _activeTerminalWindow.WindowState = WindowState.Normal;
-            }
-            _activeTerminalWindow.Activate();
-            return;
-        }
-
-        _activeTerminalWindow = new CommandTerminalWindow(ExecuteTerminalCommand, _soundService);
-        _activeTerminalWindow.Closed += (_, _) => _activeTerminalWindow = null;
-        _activeTerminalWindow.Show();
-        _activeTerminalWindow.Activate();
-    }
+    private void OpenCommandTerminalWindow() =>
+        _windowHost.ShowOrActivateTerminalWindow(ExecuteTerminalCommand, _soundService);
 
     private bool ExecuteTerminalCommand(string rawCommand)
     {
@@ -530,7 +501,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _dispatcher.Invoke(() =>
         {
             OpenCommandTerminalWindow();
-            _activeTerminalWindow?.AppendOutput(text);
+            _windowHost.AppendTerminalOutput(text);
         });
     }
 
@@ -547,7 +518,7 @@ public sealed class AppCoordinator : IHudCoordinator
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(4));
-            var update = await _updateService.CheckForUpdatesAsync(App.AppVersion, _settings.SkippedUpdateVersion);
+            var update = await _updateService.CheckForUpdatesAsync(_appVersion, _settings.SkippedUpdateVersion);
             _settings.LastUpdateCheckUtc = DateTime.UtcNow;
             _settingsService.Save(_settings);
             if (update != null && _dispatcher.IsAvailable)
@@ -568,7 +539,7 @@ public sealed class AppCoordinator : IHudCoordinator
     {
         try
         {
-            var update = await _updateService.CheckForUpdatesAsync(App.AppVersion, _settings.SkippedUpdateVersion, ignoreSkipped: true);
+            var update = await _updateService.CheckForUpdatesAsync(_appVersion, _settings.SkippedUpdateVersion, ignoreSkipped: true);
             _settings.LastUpdateCheckUtc = DateTime.UtcNow;
             _settingsService.Save(_settings);
             if (update == null) return CapriPhrases.UpdateLatestVersion;
@@ -603,31 +574,20 @@ public sealed class AppCoordinator : IHudCoordinator
 
     private void ShowUpdateDialog(UpdateInfo update)
     {
-        if (_activeUpdateDialog != null && _activeUpdateDialog.IsLoaded)
-        {
-            _activeUpdateDialog.Activate();
-            return;
-        }
-
-        _activeUpdateDialog = new UpdateDialogWindow(
+        _windowHost.ShowOrActivateUpdateDialog(
             update,
             _updateService,
+            _soundService,
             skipped =>
             {
                 _settings.SkippedUpdateVersion = skipped;
                 _settingsService.Save(_settings);
             },
-            beforeShutdown: () =>
+            () =>
             {
                 _window.AllowImmediateClose();
-                _activeSettingsWindow?.Close();
-                _activeTerminalWindow?.Close();
                 _trayService.Dispose();
-            },
-            _soundService);
-        _activeUpdateDialog.Closed += (_, _) => _activeUpdateDialog = null;
-        _activeUpdateDialog.Show();
-        _activeUpdateDialog.Activate();
+            });
     }
 
     public TimeSpan? GetRemainingSelfReminderTime()
@@ -729,94 +689,29 @@ public sealed class AppCoordinator : IHudCoordinator
         _dispatcher.BeginInvoke(() =>
         {
             if (_isShuttingDown) return;
-
-            CloseAllWinlockerWindows();
-
-            var monitors = DisplayMonitorHelper.GetMonitors();
-            var selectedMonitor = DisplayMonitorHelper.ResolveMonitor(
-                monitorDeviceName ?? _settings.SelectedMonitorDeviceName,
-                monitors);
-
-            IReadOnlyList<DisplayMonitorInfo> targets = _settings.EffectsOnSelectedMonitorOnly || monitors.Count == 0
-                ? [selectedMonitor]
-                : monitors;
-
-            WinlockerOverlayWindow? primaryWindow = null;
-            for (int i = 0; i < targets.Count; i++)
-            {
-                DisplayMonitorInfo m = targets[i];
-                bool isPrimaryCard = targets.Count == 1
-                    || string.Equals(m.DeviceName, selectedMonitor.DeviceName, StringComparison.OrdinalIgnoreCase);
-
-                var window = new WinlockerOverlayWindow(
-                    m.BoundsDip,
-                    secretPassword,
-                    _soundService,
-                    m.BoundsPx,
-                    isBlackoutOnly: !isPrimaryCard);
-
-                window.Closed += (_, _) =>
-                {
-                    if (_activeWinlockerWindows.Remove(window))
-                    {
-                        CloseAllWinlockerWindows();
-                        _prankService.RestoreWinlocker();
-                    }
-                };
-
-                _activeWinlockerWindows.Add(window);
-                if (isPrimaryCard && primaryWindow == null)
-                {
-                    primaryWindow = window;
-                }
-                else
-                {
-                    window.Show();
-                }
-            }
-
-            primaryWindow?.Show();
+            _windowHost.ShowWinlockerOverlays(
+                monitorDeviceName,
+                _settings.SelectedMonitorDeviceName,
+                _settings.EffectsOnSelectedMonitorOnly,
+                secretPassword,
+                _soundService,
+                _prankService.RestoreWinlocker);
         });
     }
 
-    private void OnWinlockerCloseRequested()
-    {
-        _dispatcher.BeginInvoke(CloseAllWinlockerWindows);
-    }
-
-    private void CloseAllWinlockerWindows()
-    {
-        if (_activeWinlockerWindows.Count == 0) return;
-        var copy = _activeWinlockerWindows.ToArray();
-        _activeWinlockerWindows.Clear();
-        foreach (var w in copy)
-        {
-            w.ForceClose();
-        }
-    }
+    private void OnWinlockerCloseRequested() =>
+        _dispatcher.BeginInvoke(_windowHost.CloseWinlockerOverlays);
 
     private void ExecutePowerWithAnimation(SystemPowerAction action, Action performPowerOperation)
     {
         _dispatcher.BeginInvoke(() =>
         {
-            if (_isShuttingDown || _activePowerOverlayWindow != null) return;
-
-            Rect bounds = GetGlitchTargetBounds() ?? new Rect(
-                SystemParameters.VirtualScreenLeft,
-                SystemParameters.VirtualScreenTop,
-                SystemParameters.VirtualScreenWidth,
-                SystemParameters.VirtualScreenHeight);
-
-            var overlay = new PowerTransitionOverlayWindow(bounds, action, _soundService, performPowerOperation);
-            overlay.Closed += (_, _) =>
-            {
-                if (ReferenceEquals(_activePowerOverlayWindow, overlay))
-                {
-                    _activePowerOverlayWindow = null;
-                }
-            };
-            _activePowerOverlayWindow = overlay;
-            overlay.Show();
+            if (_isShuttingDown) return;
+            _windowHost.ShowPowerTransitionOverlay(
+                GetGlitchTargetBounds(),
+                action,
+                _soundService,
+                performPowerOperation);
         });
     }
 
@@ -884,11 +779,11 @@ public sealed class AppCoordinator : IHudCoordinator
         if (string.Equals(_settings.SelectedMonitorDeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) return;
         _settings.SelectedMonitorDeviceName = deviceName;
         _settingsService.Save(_settings);
-        Rect? targetBounds = GetGlitchTargetBounds();
-        _screenGlitchService.SetTargetMonitorBounds(ToScreenBounds(targetBounds));
+        ScreenBounds? targetBounds = GetGlitchTargetBounds();
+        _screenGlitchService.SetTargetMonitorBounds(targetBounds);
         _window.SyncTrailOverlayBounds(targetBounds);
-        _musicIslandWindow?.UpdatePosition(_settings.SelectedMonitorDeviceName);
-        _batteryIslandWindow?.UpdatePosition(_settings.SelectedMonitorDeviceName);
+        _windowHost.UpdateMusicIslandPosition(_settings.SelectedMonitorDeviceName);
+        _windowHost.UpdateBatteryIslandPosition(_settings.SelectedMonitorDeviceName);
         _window.MoveToMonitorCenter(GetSelectedMonitor());
     }
 
@@ -896,19 +791,16 @@ public sealed class AppCoordinator : IHudCoordinator
     {
         _settings.EffectsOnSelectedMonitorOnly = onlySelected;
         _settingsService.Save(_settings);
-        Rect? targetBounds = GetGlitchTargetBounds();
-        _screenGlitchService.SetTargetMonitorBounds(ToScreenBounds(targetBounds));
+        ScreenBounds? targetBounds = GetGlitchTargetBounds();
+        _screenGlitchService.SetTargetMonitorBounds(targetBounds);
         _window.SyncTrailOverlayBounds(targetBounds);
     }
 
     public DisplayMonitorInfo GetSelectedMonitor() =>
         DisplayMonitorHelper.ResolveMonitor(_settings.SelectedMonitorDeviceName);
 
-    public Rect? GetGlitchTargetBounds() =>
-        _settings.EffectsOnSelectedMonitorOnly ? GetSelectedMonitor().BoundsDip : null;
-
-    private static ScreenBounds? ToScreenBounds(Rect? rect) =>
-        rect.HasValue ? ScreenBounds.FromWpfRect(rect.Value) : null;
+    public ScreenBounds? GetGlitchTargetBounds() =>
+        _settings.EffectsOnSelectedMonitorOnly ? ScreenBounds.FromWpfRect(GetSelectedMonitor().BoundsDip) : null;
 
     private void OnSoundSettingsChanged(bool enabled, double volume)
     {
@@ -933,7 +825,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _settingsService.Save(_settings);
         if (!enabled)
         {
-            _musicIslandWindow?.HideIsland();
+            _windowHost.HideMusicIsland();
         }
         UpdateMediaPollingState();
     }
@@ -956,7 +848,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _settingsService.Save(_settings);
         if (!enabled)
         {
-            _batteryIslandWindow?.HideIsland();
+            _windowHost.HideBatteryIsland();
         }
         UpdateBatteryPollingState();
     }
@@ -965,14 +857,14 @@ public sealed class AppCoordinator : IHudCoordinator
     {
         _settings.IslandsTransparent = transparent;
         _settingsService.Save(_settings);
-        App.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
+        _windowHost.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
     }
 
     private void OnWindowsTransparentChanged(bool transparent)
     {
         _settings.WindowsTransparent = transparent;
         _settingsService.Save(_settings);
-        App.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
+        _windowHost.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
     }
 
     private void UpdateBatteryPollingState()
@@ -997,11 +889,11 @@ public sealed class AppCoordinator : IHudCoordinator
             var devices = await _batteryService.GetConnectedDevicesAsync(_settings.BatteryLowThresholdPercent);
             if (_settings.BatteryIslandEnabled)
             {
-                _batteryIslandWindow?.UpdateDevices(devices, _settings.SelectedMonitorDeviceName);
+                _windowHost.UpdateBatteryIsland(devices, _settings.SelectedMonitorDeviceName);
             }
             else
             {
-                _batteryIslandWindow?.HideIsland();
+                _windowHost.HideBatteryIsland();
             }
         }
         finally
@@ -1051,17 +943,17 @@ public sealed class AppCoordinator : IHudCoordinator
                 _discordRpcService.UpdatePresence(
                     track,
                     _settings.SpeechEngine,
-                    App.AppVersion,
+                    _appVersion,
                     DiscordPresenceOptions.FromSettings(_settings));
             }
 
             if (_settings.MusicIslandEnabled)
             {
-                _musicIslandWindow?.UpdateTrack(track, _settings.SelectedMonitorDeviceName);
+                _windowHost.UpdateMusicIsland(track, _settings.SelectedMonitorDeviceName);
             }
             else
             {
-                _musicIslandWindow?.HideIsland();
+                _windowHost.HideMusicIsland();
             }
         }
         finally
@@ -1127,7 +1019,7 @@ public sealed class AppCoordinator : IHudCoordinator
     {
         if (_isShuttingDown) return;
         bool newValue = ToggleSettingByBind(bind.Setting);
-        _activeSettingsWindow?.SyncToggleStates(_settings);
+        _windowHost.SyncSettingsWindowToggles(_settings);
         _soundService.Play(SoundEffect.UiClick);
         string stateText = newValue ? "ВКЛ" : "ВЫКЛ";
         _bubbleService.Show($"{KeybindFormatter.GetSettingLabel(bind.Setting)}: {stateText}", "[SYS//BIND]", stateText, 2);
@@ -1238,7 +1130,7 @@ public sealed class AppCoordinator : IHudCoordinator
                 _usbTriggerService.TryConfigure(null, out _);
             });
 
-        Application.Current.Shutdown();
+        _windowHost.ShutdownApplication();
     }
 
     public void PrepareForShutdown()
@@ -1249,14 +1141,7 @@ public sealed class AppCoordinator : IHudCoordinator
         _usbWatchTimer.Stop();
         _transcriptHideTimer.Stop();
         _prankService.RestoreAll();
-        _activeSettingsWindow?.Close();
-        _activeTerminalWindow?.Close();
-        _activeUpdateDialog?.Close();
-        _activePowerOverlayWindow?.Close();
-        _musicIslandWindow?.Close();
-        _batteryIslandWindow?.Close();
-        _transcriptWindow?.Close();
-        _transcriptWindow = null;
+        _windowHost.CloseAllSecondaryWindows(includeSettingsAndTerminal: true);
         _bubbleService.Close();
     }
 
@@ -1266,16 +1151,19 @@ public sealed class AppCoordinator : IHudCoordinator
         _disposed = true;
 
         _isShuttingDown = true;
-        _activeUpdateDialog?.Close();
-        _activePowerOverlayWindow?.Close();
-        _musicIslandWindow?.Close();
-        _batteryIslandWindow?.Close();
+        _windowHost.CloseAllSecondaryWindows(includeSettingsAndTerminal: false);
         _selfReminderTimer.Stop();
         _fullscreenCheckTimer.Stop();
         _usbWatchTimer.Stop();
         _mediaPollTimer.Stop();
         _batteryPollTimer.Stop();
         _transcriptHideTimer.Stop();
+        _selfReminderTimer.Dispose();
+        _fullscreenCheckTimer.Dispose();
+        _usbWatchTimer.Dispose();
+        _mediaPollTimer.Dispose();
+        _batteryPollTimer.Dispose();
+        _transcriptHideTimer.Dispose();
         _prankService.Dispose();
 
         var speechService = _speechService;
@@ -1298,8 +1186,6 @@ public sealed class AppCoordinator : IHudCoordinator
         _speechCts?.Cancel();
         _speechCts?.Dispose();
         _speechCts = null;
-        _transcriptWindow?.Close();
-        _transcriptWindow = null;
         _bubbleService.Close();
         GC.SuppressFinalize(this);
     }

@@ -60,14 +60,9 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
 
     public bool IsDeparted => _isDeparted;
     public bool IsAnimating => _isAnimating;
-    public void AttachHostServices(TrayIconService trayService, GlobalHotkeyService hotkeyService)
-    {
-        trayService.Initialize(this);
-        hotkeyService.Attach(this);
-    }
 
     public void AllowImmediateClose() => _allowImmediateClose = true;
-    public void SyncTrailOverlayBounds(Rect? bounds) => _trailOverlay?.SyncBounds(bounds);
+    public void SyncTrailOverlayBounds(ScreenBounds? bounds) => _trailOverlay?.SyncBounds(bounds?.ToWpfRect());
 
     public static readonly SolidColorBrush[] PaletteBrushes =
     [
@@ -167,7 +162,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         SyncGlitchTimerState();
 
         _trailOverlay = new GlitchTrailOverlayWindow();
-        _trailOverlay.SyncBounds(_coordinator.GetGlitchTargetBounds());
+        _trailOverlay.SyncBounds(_coordinator.GetGlitchTargetBounds()?.ToWpfRect());
 
         _coordinator.Initialize();
         PlayMaterializeAnimation(forShutdown: false);
