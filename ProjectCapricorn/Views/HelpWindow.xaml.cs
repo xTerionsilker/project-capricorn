@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
@@ -37,6 +38,7 @@ public partial class HelpWindow : Window, IDisposable
         _sound = sound;
         _updateService = updateService ?? new UpdateService();
         CategoriesItemsControl.ItemsSource = GetCategories();
+        ModsPathTextBlock.Text = $"Путь: {ModAssetService.DefaultModsRootFolder}";
         WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
     }
@@ -87,6 +89,22 @@ public partial class HelpWindow : Window, IDisposable
     {
         _sound?.Play(SoundEffect.UiClick);
         Close();
+    }
+
+    private void OpenModsFolderButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        ModAssetService.EnsureModDirectoriesExist();
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", ModAssetService.DefaultModsRootFolder)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+        }
     }
 
     private void CategoryExpander_Toggled(object sender, RoutedEventArgs e)

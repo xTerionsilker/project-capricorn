@@ -279,6 +279,67 @@
                         </ScrollViewer>
                     </Grid>
                 </TabItem>
+                <TabItem Header="[03] МОДЫ" Style="{StaticResource HelpTabItemStyle}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                        <StackPanel>
+                            <Border BorderBrush="#660fff55" BorderThickness="1"
+                                    Background="{DynamicResource HudPanelBackgroundBrush}"
+                                    Padding="14,12" Margin="0,0,0,8">
+                                <DockPanel LastChildFill="True">
+                                    <Button x:Name="OpenModsFolderButton" Content="[ОТКРЫТЬ MODS]"
+                                            DockPanel.Dock="Right" Height="28" Padding="12,0"
+                                            Background="{DynamicResource HudWindowBackgroundBrush}"
+                                            Foreground="#0fff55" BorderBrush="#0fff55" BorderThickness="1"
+                                            FontWeight="Bold" FontSize="11" VerticalAlignment="Center"
+                                            Margin="12,0,0,0" Style="{StaticResource CyberHudButtonStyle}"
+                                            Click="OpenModsFolderButton_Click" />
+                                    <StackPanel>
+                                        <TextBlock Text="ПАПКА МОДИФИКАЦИИ АССЕТОВ" Foreground="#0fff55"
+                                                   FontSize="12.5" FontWeight="Bold" Margin="0,0,0,4" />
+                                        <TextBlock x:Name="ModsPathTextBlock" Foreground="#f0f1f5" FontSize="11"
+                                                   TextWrapping="Wrap" Margin="0,0,0,4" />
+                                        <TextBlock Text="Изменения подхватываются при запуске Капри. Некорректные или повреждённые файлы безопасно пропускаются."
+                                                   Foreground="#A6f0f1f5" FontSize="10.5" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <Border BorderBrush="#664280f1" BorderThickness="1"
+                                    Background="{DynamicResource HudPanelBackgroundBrush}"
+                                    Padding="14,12" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="[01] СПРАЙТЫ ПЕРСОНАЖА (mods/sprites/)" Foreground="#4280f1"
+                                               FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" />
+                                    <TextBlock Text="• Поддерживаемые форматы: .png, .jpg, .jpeg, .bmp, .gif (рекомендуется PNG 512×512 с прозрачным фоном)."
+                                               Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="• Замена встроенных: назовите файл 1.png – 6.png (или с другим поддерживаемым расширением, например 1.jpg)."
+                                               Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="• Добавление новых: любое другое имя файла (например 7.png, happy.png) добавит новый спрайт в общий случайный пул."
+                                               Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border BorderBrush="#664280f1" BorderThickness="1"
+                                    Background="{DynamicResource HudPanelBackgroundBrush}"
+                                    Padding="14,12" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="[02] ЗВУКОВЫЕ ЭФФЕКТЫ (mods/sounds/)" Foreground="#4280f1"
+                                               FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" />
+                                    <TextBlock Text="• Поддерживаемые форматы: .wav, .mp3, .flac, .m4a (автоматически приводятся к моно 44.1 кГц и нормализуются)."
+                                               Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="• Замена встроенных: используйте то же имя без расширения (например cmd_ok.wav, arrive_lightning_2.mp3)."
+                                               Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="• Добавление вариаций: используйте формат &lt;префикс&gt;_&lt;имя&gt;.&lt;ext&gt; (например cmd_ok_5.wav, wake_ping_custom.mp3)."
+                                               Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <TextBlock Text="ДОСТУПНЫЕ ПРЕФИКСЫ И ВСТРОЕННЫЕ ИМЕНА:" Foreground="#0fff55"
+                                               FontSize="10.5" FontWeight="Bold" Margin="0,0,0,4" />
+                                    <TextBlock Foreground="#B8f0f1f5" FontSize="10.5" TextWrapping="Wrap"
+                                               Text="• arrive_lightning (1, _2, _3) · depart_lightning (1, _2, _3)&#x0a;• wake_ping (1, _2, _3, _4) · cmd_ok (1, _2, _3, _4) · cmd_error (1, _2, _3)&#x0a;• glitch_burst (1, _2, _3, _4) · bubble_blip (1, _2, _3, _4)&#x0a;• ui_open (1, _2) · ui_close (1, _2) · ui_click (1, _2, _3, _4) · ui_tick (1, _2, _3)&#x0a;• startup_boot (1, _2) · shutdown_poweroff (1, _2) · tab_switch (1, _2, _3)" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
             </TabControl>
 
             <DockPanel Grid.Row="3" Margin="0,12,0,0" LastChildFill="False">

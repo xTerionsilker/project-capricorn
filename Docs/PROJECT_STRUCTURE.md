@@ -50,6 +50,7 @@ project-capricorn/
 │       ├── DragThrowPhysicsTests.cs
 │       ├── KeybindAndResourceTests.cs
 │       ├── MarkdownFlowDocumentRendererTests.cs
+│       ├── ModAssetServiceTests.cs
 │       ├── ProgramAndProcessServiceTests.cs
 │       ├── RegistryAuditServiceTests.cs
 │       ├── SettingsTests.cs
@@ -92,8 +93,9 @@ project-capricorn/
     │   ├── IUiDispatcher.cs                  # Абстракция диспетчера UI-потока (IUiDispatcher / WpfUiDispatcher)
     │   ├── AudioInputDeviceHelper.cs         # Список и выбор микрофонов (NAudio WaveIn)
     │   ├── AutoStartService.cs               # Автозагрузка Windows через Планировщик заданий (Task Scheduler)
-    │   ├── CapriPrankService.cs              # Временные пранки Капри (мышь, реестр Диспетчера задач, переворот экрана, блокировка ввода/сети/звука, краши, фейк-ошибки)
+    │   ├── CapriPrankService.cs              # Временные пранки Капри (мышь, реестр Диспетчера задач, переворот экрана, блокировка ввода/сети/звука, краши, фейк-ошибки, смена раскладки)
     │   ├── Win32PrankSystemAdapter.Extended.cs # Win32-реализация хуков клавиатуры/мыши, отключения сети, краша процессов и фейковых системных ошибок
+    │   ├── Win32PrankSystemAdapter.KeyboardLayout.cs # Win32-реализация временной смены раскладки клавиатуры на китайскую и арабскую с восстановлением
     │   ├── DisplayMonitorHelper.cs           # Перечисление мониторов и DPI-границ (Win32)
     │   ├── DragThrowPhysics.cs               # Расчёт инерции броска Drag&Drop и ухода от края экрана
     │   ├── FullscreenAppDetector.cs          # Детекция полноэкранных игр/приложений для авто-паузы эффектов
@@ -129,6 +131,7 @@ project-capricorn/
     │   ├── UpdateService.cs                  # Проверка релизов GitHub, загрузка и перезапуск
     │   ├── UsbTriggerService.cs              # Независимый скрипт и задача Планировщика для запуска/автозавершения Капри по USB-флешке
     │   ├── MarkdownFlowDocumentRenderer.cs   # Рендеринг Markdown-описаний релизов в WPF FlowDocument
+    │   ├── ModAssetService.cs                # Разрешение пользовательских модов спрайтов и звуков из %AppData%/ProjectCapricorn/mods/
     │   ├── WindowAnimationHelper.cs          # Единые глитч-анимации открытия/закрытия и периодические микро-глитчи окон WPF
     │   └── WindowClickThroughHelper.cs       # Включение click-through (WS_EX_TRANSPARENT), скрытие из Alt+Tab/Win+Tab и hover-трекинг курсора
     ├── Resources/           # Системные ресурсы (app.ico)
@@ -185,7 +188,7 @@ project-capricorn/
   HUD-окно текстового терминала для ввода команд без микрофона: поддерживает лог вывода, команды справки `help`/`?` и очистки `clear`/`cls`, а также маршрутизацию команд в `CommandDispatcher`.
 
 - **`Views/HelpWindow.xaml` / `Views/HelpWindow.xaml.cs`**  
-  HUD-окно справки с двумя вкладками (`[01] КОМАНДЫ` — 6 сворачиваемых категорий со счётчиком команд, тегами-псевдонимами, примерами вызова и описаниями, загружаемыми из встроенного ресурса `Assets/Data/help_commands.json`; `[02] ВЕРСИИ` — история релизов с описанием изменений, загружаемая парсингом GitHub Releases API через `UpdateService` и рендерингом Markdown через `MarkdownFlowDocumentRenderer`). Открывается кнопкой `[HELP] Справка` в `SettingsWindow`.
+  HUD-окно справки с тремя вкладками (`[01] КОМАНДЫ` — 6 сворачиваемых категорий со счётчиком команд, тегами-псевдонимами, примерами вызова и описаниями, загружаемыми из встроенного ресурса `Assets/Data/help_commands.json`; `[02] ВЕРСИИ` — история релизов с описанием изменений, загружаемая парсингом GitHub Releases API через `UpdateService` и рендерингом Markdown через `MarkdownFlowDocumentRenderer`; `[03] МОДЫ` — инструкция по замене и добавлению спрайтов и звуков через `%AppData%/ProjectCapricorn/mods/`). Открывается кнопкой `[HELP] Справка` в `SettingsWindow`.
 
 - **`Services/AppCoordinator.cs`**  
   Координатор жизненного цикла сервисов, таймеров опроса (`_mediaPollTimer`, `_batteryPollTimer`, `_selfReminderTimer`), STT-движков, автообновлений (с отправкой уведомления в Центр уведомлений Windows и открытием `UpdateDialogWindow` по клику), трея и дочерних окон (`SettingsWindow`, `CommandTerminalWindow`, `UpdateDialogWindow`, `MusicIslandWindow`, `BatteryIslandWindow`).
