@@ -3,23 +3,20 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using ProjectCapricorn.Constants;
 
 namespace ProjectCapricorn.Views;
 
 public partial class LightningOverlayWindow : Window
 {
-    private static readonly SolidColorBrush RedBrush = CreateFrozenBrush(0xfe, 0x09, 0x2b);
-    private static readonly SolidColorBrush WhiteBrush = CreateFrozenBrush(0xf0, 0xf1, 0xf5);
-    private static readonly SolidColorBrush BlueBrush = CreateFrozenBrush(0x42, 0x80, 0xf1);
-    private static readonly SolidColorBrush GreenBrush = CreateFrozenBrush(0x0f, 0xff, 0x55);
+    private static SolidColorBrush RedBrush => CapriPalette.HazardRed;
+    private static SolidColorBrush WhiteBrush => CapriPalette.GhostWhite;
+    private static SolidColorBrush BlueBrush => CapriPalette.ElectricBlue;
+    private static SolidColorBrush GreenBrush => CapriPalette.NeonGreen;
+    private static readonly DoubleCollection LeaderDashArray = new([6, 4]);
     private readonly Random _rand = new();
 
-    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
-    }
+    static LightningOverlayWindow() => LeaderDashArray.Freeze();
 
     public LightningOverlayWindow(Rect? targetBounds = null)
     {
@@ -309,7 +306,7 @@ public partial class LightningOverlayWindow : Window
             Y2 = curY,
             Stroke = BlueBrush,
             StrokeThickness = 1.5,
-            StrokeDashArray = new DoubleCollection { 6, 4 },
+            StrokeDashArray = LeaderDashArray,
             Opacity = 0.65
         });
     }

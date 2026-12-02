@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Media.Animation;
+using ProjectCapricorn.Constants;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 
@@ -409,13 +409,13 @@ public partial class SettingsWindow : Window
         if (string.IsNullOrWhiteSpace(_savedUsbSerial))
         {
             UsbTriggerStatusText.Text = "[НЕ НАСТРОЕНО]";
-            UsbTriggerStatusText.Foreground = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString("#8fa8d6")!;
+            UsbTriggerStatusText.Foreground = CapriPalette.MutedBlue;
             return;
         }
 
         string display = string.IsNullOrWhiteSpace(_savedUsbLabel) ? $"[{_savedUsbSerial}]" : _savedUsbLabel;
         UsbTriggerStatusText.Text = $"[АКТИВНО: {display}]";
-        UsbTriggerStatusText.Foreground = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString("#0fff55")!;
+        UsbTriggerStatusText.Foreground = CapriPalette.NeonGreen;
     }
 
     private const string TrelloBoardUrl = "https://trello.com/b/9HtHksWT/project-capricorn";
@@ -807,111 +807,6 @@ public partial class SettingsWindow : Window
         _onSoundSettingsChanged(enabled, percent / 100.0);
     }
 
-    private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ChangedButton == MouseButton.Left) DragMove();
-    }
-
-    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (_isCapturingKeybind)
-        {
-            HandleKeybindCapture(e);
-            return;
-        }
-
-        if (Keyboard.FocusedElement is System.Windows.Controls.ComboBox combo && combo.IsDropDownOpen)
-        {
-            return;
-        }
-
-        if (e.Key == Key.Escape)
-        {
-            e.Handled = true;
-            _sound?.Play(SoundEffect.UiClick);
-            Close();
-            return;
-        }
-
-        if (Keyboard.FocusedElement is System.Windows.Controls.TabItem)
-        {
-            HandleTabItemKeyDown(e);
-            return;
-        }
-
-        HandleContentKeyDown(e);
-    }
-
-    private void HandleTabItemKeyDown(KeyEventArgs e)
-    {
-        int count = SettingsTabControl.Items.Count;
-        if (count == 0) return;
-
-        if (e.Key is Key.Up or Key.Down)
-        {
-            int delta = e.Key == Key.Down ? 1 : -1;
-            int nextIndex = (SettingsTabControl.SelectedIndex + delta + count) % count;
-            SettingsTabControl.SelectedIndex = nextIndex;
-            Dispatcher.BeginInvoke(() => (SettingsTabControl.SelectedItem as UIElement)?.Focus());
-            e.Handled = true;
-        }
-        else if (e.Key is Key.Right or Key.Enter)
-        {
-            if (SettingsTabControl.SelectedContent is UIElement content)
-            {
-                content.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
-                _sound?.Play(SoundEffect.UiTick);
-            }
-            e.Handled = true;
-        }
-    }
-
-    private void HandleContentKeyDown(KeyEventArgs e)
-    {
-        var focused = Keyboard.FocusedElement as DependencyObject;
-        if (focused == null) return;
-
-        if (e.Key is Key.Up or Key.Down)
-        {
-            var direction = e.Key == Key.Down ? FocusNavigationDirection.Next : FocusNavigationDirection.Previous;
-            (focused as UIElement)?.MoveFocus(new TraversalRequest(direction));
-            _sound?.Play(SoundEffect.UiTick);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Right && focused is System.Windows.Controls.Button)
-        {
-            (focused as UIElement)?.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
-            _sound?.Play(SoundEffect.UiTick);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Left && focused is not System.Windows.Controls.Slider)
-        {
-            if (focused is System.Windows.Controls.Button btn && ReferenceEquals(btn.Name, "ExitButton"))
-            {
-                (focused as UIElement)?.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous));
-            }
-            else
-            {
-                (SettingsTabControl.SelectedItem as UIElement)?.Focus();
-            }
-            _sound?.Play(SoundEffect.UiTick);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter)
-        {
-            if (focused is System.Windows.Controls.CheckBox checkBox)
-            {
-                checkBox.IsChecked = !(checkBox.IsChecked == true);
-                e.Handled = true;
-            }
-            else if (focused is System.Windows.Controls.ComboBox comboBox)
-            {
-                comboBox.IsDropDownOpen = true;
-                e.Handled = true;
-            }
-        }
-    }
-
     private void CloseButton_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
@@ -952,139 +847,6 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void OnTaskManagerStateChanged(bool isDisabled)
-    {
-        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
-        Dispatcher.BeginInvoke(() => UpdateTaskManagerStatus(isDisabled));
-    }
-
-    private void UpdateTaskManagerStatus(bool isDisabled)
-    {
-        TaskMgrStatusText.Text = isDisabled ? "[ЗАБЛОКИРОВАН]" : "[ДОСТУПЕН]";
-        TaskMgrStatusText.Foreground = isDisabled
-            ? new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#fe092b"))
-            : new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#0fff55"));
-        EnableTaskMgrBtn.IsEnabled = isDisabled;
-        EnableTaskMgrBtn.Opacity = isDisabled ? 1.0 : 0.45;
-    }
-
-    private void EnableTaskMgrButton_Click(object sender, RoutedEventArgs e)
-    {
-        _sound?.Play(SoundEffect.CmdOk);
-        _prankService?.EnableTaskManager();
-        UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
-    }
-
-    private void TriggerPrankButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not System.Windows.Controls.Button { Tag: string tag } ||
-            !Enum.TryParse<CapriPrankType>(tag, out CapriPrankType prankType))
-        {
-            return;
-        }
-
-        bool started = _onTriggerPrank?.Invoke(prankType) == true;
-        if (started)
-        {
-            _sound?.Play(SoundEffect.GlitchBurst);
-            PrankTriggerStatusText.Text = $"[ACTIVE] Пранк запущен: {prankType}";
-            PrankTriggerStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
-                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#0fff55"));
-            UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
-        }
-        else
-        {
-            _sound?.Play(SoundEffect.CmdError);
-            PrankTriggerStatusText.Text = $"[BUSY] Пранк {prankType} уже активен или недоступен";
-            PrankTriggerStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
-                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#fe092b"));
-        }
-    }
-
-    private void RestoreAllPranksButton_Click(object sender, RoutedEventArgs e)
-    {
-        _sound?.Play(SoundEffect.CmdOk);
-        _prankService?.RestoreAll();
-        UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
-        PrankTriggerStatusText.Text = "[RESTORED] Все активные пранки сброшены";
-        PrankTriggerStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
-            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#0fff55"));
-    }
-
-    private void PrankOptionsCheckBox_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!_isInitialized) return;
-        _sound?.Play(SoundEffect.UiClick);
-        UpdatePranksAvailability();
-        _onPrankOptionsChanged?.Invoke(new PrankOptions(
-            PranksEnabledCheckBox.IsChecked == true,
-            PrankMouseInversionCheckBox.IsChecked == true,
-            PrankScreenFlipCheckBox.IsChecked == true,
-            PrankDisableTaskManagerCheckBox.IsChecked == true,
-            PrankWinlockerCheckBox.IsChecked == true,
-            PrankKeyboardLockCheckBox.IsChecked == true,
-            PrankCrashSpotifyCheckBox.IsChecked == true,
-            PrankCrashSteamCheckBox.IsChecked == true,
-            PrankDisconnectInternetCheckBox.IsChecked == true,
-            PrankMuteSoundCheckBox.IsChecked == true,
-            PrankCrashDiscordCheckBox.IsChecked == true,
-            PrankCrashBrowserCheckBox.IsChecked == true,
-            PrankFakeSystemErrorsCheckBox.IsChecked == true,
-            PrankMouseLockCheckBox.IsChecked == true,
-            PrankBrowserSearchCheckBox.IsChecked == true,
-            PrankKeyboardLayoutCheckBox.IsChecked == true));
-    }
-
-    private void ApplyPrankOptionsToUi(PrankOptions options)
-    {
-        PranksEnabledCheckBox.IsChecked = options.Enabled;
-        PrankMouseInversionCheckBox.IsChecked = options.MouseInversionEnabled;
-        PrankScreenFlipCheckBox.IsChecked = options.ScreenFlipEnabled;
-        PrankDisableTaskManagerCheckBox.IsChecked = options.DisableTaskManagerEnabled;
-        PrankWinlockerCheckBox.IsChecked = options.WinlockerEnabled;
-        PrankKeyboardLockCheckBox.IsChecked = options.KeyboardLockEnabled;
-        PrankCrashSpotifyCheckBox.IsChecked = options.CrashSpotifyEnabled;
-        PrankCrashSteamCheckBox.IsChecked = options.CrashSteamEnabled;
-        PrankDisconnectInternetCheckBox.IsChecked = options.DisconnectInternetEnabled;
-        PrankMuteSoundCheckBox.IsChecked = options.MuteSoundEnabled;
-        PrankCrashDiscordCheckBox.IsChecked = options.CrashDiscordEnabled;
-        PrankCrashBrowserCheckBox.IsChecked = options.CrashBrowserEnabled;
-        PrankFakeSystemErrorsCheckBox.IsChecked = options.FakeSystemErrorsEnabled;
-        PrankMouseLockCheckBox.IsChecked = options.MouseLockEnabled;
-        PrankBrowserSearchCheckBox.IsChecked = options.BrowserSearchEnabled;
-        PrankKeyboardLayoutCheckBox.IsChecked = options.KeyboardLayoutEnabled;
-        UpdatePranksAvailability();
-    }
-
-    private void UpdatePranksAvailability()
-    {
-        bool masterEnabled = PranksEnabledCheckBox.IsChecked == true;
-        (System.Windows.Controls.CheckBox CheckBox, System.Windows.Controls.Button TriggerBtn)[] pairs =
-        [
-            (PrankMouseInversionCheckBox, TriggerMousePrankBtn),
-            (PrankScreenFlipCheckBox, TriggerScreenFlipPrankBtn),
-            (PrankDisableTaskManagerCheckBox, TriggerTaskMgrPrankBtn),
-            (PrankWinlockerCheckBox, TriggerWinlockerPrankBtn),
-            (PrankKeyboardLockCheckBox, TriggerKeyboardLockPrankBtn),
-            (PrankCrashSpotifyCheckBox, TriggerCrashSpotifyPrankBtn),
-            (PrankCrashSteamCheckBox, TriggerCrashSteamPrankBtn),
-            (PrankDisconnectInternetCheckBox, TriggerDisconnectInternetPrankBtn),
-            (PrankMuteSoundCheckBox, TriggerMuteSoundPrankBtn),
-            (PrankCrashDiscordCheckBox, TriggerCrashDiscordPrankBtn),
-            (PrankCrashBrowserCheckBox, TriggerCrashBrowserPrankBtn),
-            (PrankFakeSystemErrorsCheckBox, TriggerFakeSystemErrorsPrankBtn),
-            (PrankMouseLockCheckBox, TriggerMouseLockPrankBtn),
-            (PrankBrowserSearchCheckBox, TriggerBrowserSearchPrankBtn),
-            (PrankKeyboardLayoutCheckBox, TriggerKeyboardLayoutPrankBtn)
-        ];
-
-        foreach (var (checkBox, triggerBtn) in pairs)
-        {
-            checkBox.IsEnabled = masterEnabled;
-            triggerBtn.IsEnabled = masterEnabled && checkBox.IsChecked == true;
-        }
-    }
-
     private void ResourceLimitCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         if (!_isInitialized) return;
@@ -1115,84 +877,4 @@ public partial class SettingsWindow : Window
         _isInitialized = true;
         SyncReminderCountdownTimer();
     }
-
-    private void BindCaptureButton_Click(object sender, RoutedEventArgs e)
-    {
-        _sound?.Play(SoundEffect.UiClick);
-        _isCapturingKeybind = !_isCapturingKeybind;
-        BindStatusText.Visibility = Visibility.Collapsed;
-        BindCaptureBtn.Content = _isCapturingKeybind
-            ? "[НАЖМИТЕ КЛАВИШИ... (ESC ОТМЕНА)]"
-            : (_capturedKey != Key.None ? $"[{KeybindFormatter.FormatHotkey(_capturedModifiers, _capturedKey)}]" : "[НАЖМИТЕ ДЛЯ ЗАХВАТА КЛАВИШ]");
-    }
-
-    private void HandleKeybindCapture(KeyEventArgs e)
-    {
-        e.Handled = true;
-        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (key == Key.Escape)
-        {
-            _isCapturingKeybind = false;
-            BindCaptureBtn.Content = _capturedKey != Key.None ? $"[{KeybindFormatter.FormatHotkey(_capturedModifiers, _capturedKey)}]" : "[НАЖМИТЕ ДЛЯ ЗАХВАТА КЛАВИШ]";
-            return;
-        }
-        if (GlobalHotkeyService.IsModifierOnlyKey(key)) return;
-
-        _capturedModifiers = Keyboard.Modifiers;
-        _capturedKey = key;
-        _isCapturingKeybind = false;
-        BindCaptureBtn.Content = $"[{KeybindFormatter.FormatHotkey(_capturedModifiers, _capturedKey)}]";
-        _sound?.Play(SoundEffect.UiTick);
-    }
-
-    private void AddBindButton_Click(object sender, RoutedEventArgs e)
-    {
-        _sound?.Play(SoundEffect.UiClick);
-        if (_capturedKey == Key.None)
-        {
-            BindStatusText.Text = "Сначала захватите клавишу или комбинацию клавиш.";
-            BindStatusText.Visibility = Visibility.Visible;
-            return;
-        }
-
-        int idx = BindSettingComboBox.SelectedIndex;
-        BindableSetting setting = idx >= 0 && idx < AllBindableSettings.Length ? AllBindableSettings[idx] : BindableSetting.ResourceLimit;
-        _keybinds.RemoveAll(b => b.Modifiers == _capturedModifiers && b.Key == _capturedKey);
-        _keybinds.Add(new SettingKeybind { Setting = setting, Modifiers = _capturedModifiers, Key = _capturedKey });
-
-        _capturedModifiers = ModifierKeys.None;
-        _capturedKey = Key.None;
-        BindCaptureBtn.Content = "[НАЖМИТЕ ДЛЯ ЗАХВАТА КЛАВИШ]";
-        BindStatusText.Visibility = Visibility.Collapsed;
-        SaveAndRefreshKeybinds();
-    }
-
-    private void DeleteBindButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not System.Windows.Controls.Button btn || btn.Tag is not Guid id) return;
-        _sound?.Play(SoundEffect.UiClick);
-        _keybinds.RemoveAll(b => b.Id == id);
-        SaveAndRefreshKeybinds();
-    }
-
-    private void SaveAndRefreshKeybinds()
-    {
-        _onKeybindsChanged?.Invoke(_keybinds.Select(b => new SettingKeybind { Id = b.Id, Setting = b.Setting, Modifiers = b.Modifiers, Key = b.Key }).ToList());
-        RefreshKeybindsList();
-    }
-
-    private void RefreshKeybindsList()
-    {
-        var failed = _getFailedBindIds?.Invoke();
-        var items = _keybinds.Select(b =>
-        {
-            bool isFailed = failed != null && failed.Contains(b.Id);
-            return new KeybindListItem(b.Id, KeybindFormatter.GetSettingLabel(b.Setting), KeybindFormatter.FormatHotkey(b.Modifiers, b.Key),
-                isFailed ? "Конфликт: комбинация уже занята в системе" : "", isFailed ? Visibility.Visible : Visibility.Collapsed);
-        }).ToList();
-        KeybindsList.ItemsSource = items;
-        EmptyBindsText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private sealed record KeybindListItem(Guid Id, string SettingLabel, string HotkeyText, string StatusNote, Visibility StatusVisibility);
 }

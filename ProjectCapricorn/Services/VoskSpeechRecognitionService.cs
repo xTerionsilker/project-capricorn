@@ -79,23 +79,11 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
             return;
         }
 
-        _audioChannel = Channel.CreateBounded<(byte[] Buffer, int Length)>(
-            new BoundedChannelOptions(16)
-            {
-                FullMode = BoundedChannelFullMode.DropOldest,
-                SingleReader = true,
-                SingleWriter = true
-            },
-            dropped => ArrayPool<byte>.Shared.Return(dropped.Buffer));
+        _audioChannel = SpeechAudioPipeline.CreatePooledChannel<byte>(16);
         _workerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _workerTask = Task.Run(() => ProcessAudioLoopAsync(_workerCts.Token), _workerCts.Token);
 
-        int deviceIndex = _deviceNumber >= 0 && _deviceNumber < WaveIn.DeviceCount ? _deviceNumber : 0;
-        _waveIn = new WaveIn
-        {
-            DeviceNumber = deviceIndex,
-            WaveFormat = new WaveFormat(16000, 16, 1)
-        };
+        _waveIn = SpeechAudioPipeline.CreateWaveIn(_deviceNumber);
         _waveIn.DataAvailable += OnAudioDataAvailable;
         _waveIn.StartRecording();
 
@@ -193,13 +181,7 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
         {
             try { workerDone = _workerTask!.Wait(1000); } catch { workerDone = true; }
         }
-        if (_audioChannel != null)
-        {
-            while (_audioChannel.Reader.TryRead(out var leftover))
-            {
-                ArrayPool<byte>.Shared.Return(leftover.Buffer);
-            }
-        }
+        SpeechAudioPipeline.DrainPooledChannel(_audioChannel);
         _workerCts?.Dispose();
         if (workerDone)
         {

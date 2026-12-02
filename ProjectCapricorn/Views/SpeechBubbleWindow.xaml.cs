@@ -84,25 +84,8 @@ public partial class SpeechBubbleWindow : Window, ISpeechBubbleView
 
     private void BubbleContainer_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        double w = e.NewSize.Width;
-        double h = e.NewSize.Height;
-        if (w <= 0 || h <= 0) return;
-
-        double c = Math.Min(ChamferSize, Math.Min(w, h) / 2.0);
-        var geometry = new StreamGeometry();
-        using (StreamGeometryContext ctx = geometry.Open())
-        {
-            ctx.BeginFigure(new Point(c, 0), isFilled: true, isClosed: true);
-            ctx.LineTo(new Point(w, 0), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w, h - c), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w - c, h), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(0, h), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(0, c), isStroked: true, isSmoothJoin: false);
-        }
-        geometry.Freeze();
-
-        BubbleFrame.Data = geometry;
-        BubbleContentClip.Clip = geometry;
+        if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0) return;
+        HudGeometryHelper.ApplyChamfer(BubbleFrame, BubbleContentClip, e.NewSize.Width, e.NewSize.Height, ChamferSize);
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

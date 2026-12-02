@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.RegularExpressions;
 
 namespace ProjectCapricorn.Services;
@@ -7,8 +8,11 @@ public partial class WakeWordDetector
     [GeneratedRegex(@"[^\w\s]")]
     private static partial Regex NonWordOrWhitespaceRegex();
 
-    private static readonly string[] WakeWords = ["капри", "каприкорн", "capri", "capricorn"];
-    private static readonly string[] IgnoredPrefixes = ["эй", "привет", "слушай", "ну", "ок", "hey", "hello", "hi"];
+    private static readonly FrozenSet<string> WakeWords =
+        new[] { "капри", "каприкорн", "capri", "capricorn" }.ToFrozenSet(StringComparer.Ordinal);
+
+    private static readonly FrozenSet<string> IgnoredPrefixes =
+        new[] { "эй", "привет", "слушай", "ну", "ок", "hey", "hello", "hi" }.ToFrozenSet(StringComparer.Ordinal);
     private readonly TimeSpan _activeDuration = TimeSpan.FromSeconds(5);
     private readonly Lock _syncLock = new();
     private DateTime _activeUntil = DateTime.MinValue;

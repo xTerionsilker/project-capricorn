@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using ProjectCapricorn.Constants;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 
@@ -17,14 +18,7 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
     private const int WsExToolWindow = 0x00000080;
     private const int WsExNoActivate = 0x08000000;
 
-    private static readonly SolidColorBrush[] GlitchBrushes =
-    [
-        CreateFrozenBrush(0xfe, 0x09, 0x2b), // Hazard Red
-        CreateFrozenBrush(0x42, 0x80, 0xf1), // Electric Blue
-        CreateFrozenBrush(0x0f, 0xff, 0x55), // Neon Green
-        CreateFrozenBrush(0xf0, 0xf1, 0xf5), // Ghost White
-        CreateFrozenBrush(0x04, 0x00, 0x14)  // Deep Void
-    ];
+    private static SolidColorBrush[] GlitchBrushes => CapriPalette.GlitchColors;
 
     private readonly Random _rand = new();
     private readonly List<Rectangle> _rectPool = [];
@@ -209,13 +203,6 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
         rect.Visibility = Visibility.Visible;
         Canvas.SetLeft(rect, x);
         Canvas.SetTop(rect, y);
-    }
-
-    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
     }
 
     [DllImport("user32.dll")]

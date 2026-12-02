@@ -265,14 +265,23 @@ public sealed class BrowserCleanupService : IBrowserCleanupService
         }
     }
 
+    private sealed record BrowserProfileLayout(
+        string[] CacheDirs,
+        string[] HistoryFiles,
+        string[] AutofillFiles,
+        string[] AutofillDirs);
+
+    private static readonly BrowserProfileLayout ChromiumLayout = new(
+        ChromiumCacheDirs, ChromiumHistoryFiles, ChromiumAutofillFiles, ChromiumAutofillDirs);
+
+    private static readonly BrowserProfileLayout GeckoLayout = new(
+        GeckoCacheDirs, GeckoHistoryFiles, GeckoAutofillFiles, []);
+
     public static BrowserCleanupResult Clean(
         BrowserCleanupTargets targets,
         IReadOnlyList<BrowserProfileTarget> profiles)
     {
-        int deletedFiles = 0;
-        int deletedDirs = 0;
-        int skipped = 0;
-        long freedBytes = 0;
+        var stats = new CleanupCounters();
         var foundBrowsers = new List<string>();
         var seenBrowsers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -288,151 +297,67 @@ public sealed class BrowserCleanupService : IBrowserCleanupService
                 foundBrowsers.Add(profile.BrowserName);
             }
 
-            if (profile.IsGecko)
-            {
-                CleanGeckoProfile(profile, targets, ref deletedFiles, ref deletedDirs, ref skipped, ref freedBytes);
-            }
-            else
-            {
-                CleanChromiumProfile(profile, targets, ref deletedFiles, ref deletedDirs, ref skipped, ref freedBytes);
-            }
+            CleanProfile(profile, targets, profile.IsGecko ? GeckoLayout : ChromiumLayout, ref stats);
         }
 
-        return new BrowserCleanupResult(targets, deletedFiles, deletedDirs, skipped, freedBytes, foundBrowsers);
+        return new BrowserCleanupResult(
+            targets,
+            stats.DeletedFiles,
+            stats.DeletedDirectories,
+            stats.SkippedEntries,
+            stats.FreedBytes,
+            foundBrowsers);
     }
 
-    private static void CleanChromiumProfile(
+    private static void CleanProfile(
         BrowserProfileTarget profile,
         BrowserCleanupTargets targets,
-        ref int deletedFiles,
-        ref int deletedDirs,
-        ref int skipped,
-        ref long freedBytes)
+        BrowserProfileLayout layout,
+        ref CleanupCounters stats)
     {
         if (targets.HasFlag(BrowserCleanupTargets.Cache) && profile.CacheProfilePath != null)
         {
-            foreach (string relDir in ChromiumCacheDirs)
+            foreach (string relDir in layout.CacheDirs)
             {
-                DeleteDirectoryIfPresent(Path.Combine(profile.CacheProfilePath, relDir), ref deletedFiles, ref deletedDirs, ref skipped, ref freedBytes);
+                DeleteDirectoryIfPresent(Path.Combine(profile.CacheProfilePath, relDir), ref stats);
             }
         }
 
         if (targets.HasFlag(BrowserCleanupTargets.History))
         {
-            foreach (string relFile in ChromiumHistoryFiles)
+            foreach (string relFile in layout.HistoryFiles)
             {
-                DeleteFileIfPresent(Path.Combine(profile.ProfilePath, relFile), ref deletedFiles, ref skipped, ref freedBytes);
+                DeleteFileIfPresent(Path.Combine(profile.ProfilePath, relFile), ref stats);
             }
         }
 
         if (targets.HasFlag(BrowserCleanupTargets.Autofill))
         {
-            foreach (string relFile in ChromiumAutofillFiles)
+            foreach (string relFile in layout.AutofillFiles)
             {
-                DeleteFileIfPresent(Path.Combine(profile.ProfilePath, relFile), ref deletedFiles, ref skipped, ref freedBytes);
+                DeleteFileIfPresent(Path.Combine(profile.ProfilePath, relFile), ref stats);
             }
 
-            foreach (string relDir in ChromiumAutofillDirs)
+            foreach (string relDir in layout.AutofillDirs)
             {
-                DeleteDirectoryIfPresent(Path.Combine(profile.ProfilePath, relDir), ref deletedFiles, ref deletedDirs, ref skipped, ref freedBytes);
-            }
-        }
-    }
-
-    private static void CleanGeckoProfile(
-        BrowserProfileTarget profile,
-        BrowserCleanupTargets targets,
-        ref int deletedFiles,
-        ref int deletedDirs,
-        ref int skipped,
-        ref long freedBytes)
-    {
-        if (targets.HasFlag(BrowserCleanupTargets.Cache) && profile.CacheProfilePath != null)
-        {
-            foreach (string relDir in GeckoCacheDirs)
-            {
-                DeleteDirectoryIfPresent(Path.Combine(profile.CacheProfilePath, relDir), ref deletedFiles, ref deletedDirs, ref skipped, ref freedBytes);
-            }
-        }
-
-        if (targets.HasFlag(BrowserCleanupTargets.History))
-        {
-            foreach (string relFile in GeckoHistoryFiles)
-            {
-                DeleteFileIfPresent(Path.Combine(profile.ProfilePath, relFile), ref deletedFiles, ref skipped, ref freedBytes);
-            }
-        }
-
-        if (targets.HasFlag(BrowserCleanupTargets.Autofill))
-        {
-            foreach (string relFile in GeckoAutofillFiles)
-            {
-                DeleteFileIfPresent(Path.Combine(profile.ProfilePath, relFile), ref deletedFiles, ref skipped, ref freedBytes);
+                DeleteDirectoryIfPresent(Path.Combine(profile.ProfilePath, relDir), ref stats);
             }
         }
     }
 
-    private static void DeleteFileIfPresent(
-        string filePath,
-        ref int deletedFiles,
-        ref int skipped,
-        ref long freedBytes)
+    private static void DeleteFileIfPresent(string filePath, ref CleanupCounters stats)
     {
-        if (!File.Exists(filePath)) return;
-
-        try
+        if (File.Exists(filePath))
         {
-            var info = new FileInfo(filePath);
-            long size = info.Length;
-            if (info.IsReadOnly) info.IsReadOnly = false;
-            File.Delete(filePath);
-            deletedFiles++;
-            freedBytes += size;
-        }
-        catch
-        {
-            skipped++;
+            FileCleanupHelper.TryDeleteFile(filePath, ref stats);
         }
     }
 
-    private static void DeleteDirectoryIfPresent(
-        string directoryPath,
-        ref int deletedFiles,
-        ref int deletedDirs,
-        ref int skipped,
-        ref long freedBytes)
+    private static void DeleteDirectoryIfPresent(string directoryPath, ref CleanupCounters stats)
     {
-        if (!Directory.Exists(directoryPath)) return;
-
-        IEnumerable<string> files;
-        try
+        if (Directory.Exists(directoryPath))
         {
-            files = Directory.EnumerateFiles(directoryPath);
-        }
-        catch
-        {
-            skipped++;
-            return;
-        }
-
-        foreach (string file in files)
-        {
-            DeleteFileIfPresent(file, ref deletedFiles, ref skipped, ref freedBytes);
-        }
-
-        foreach (string subDir in SafeEnumerateDirectories(directoryPath))
-        {
-            DeleteDirectoryIfPresent(subDir, ref deletedFiles, ref deletedDirs, ref skipped, ref freedBytes);
-        }
-
-        try
-        {
-            Directory.Delete(directoryPath, recursive: false);
-            deletedDirs++;
-        }
-        catch
-        {
-            skipped++;
+            FileCleanupHelper.DeleteDirectoryTree(directoryPath, deleteSelf: true, ref stats);
         }
     }
 

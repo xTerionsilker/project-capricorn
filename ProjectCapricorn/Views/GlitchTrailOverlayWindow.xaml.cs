@@ -6,19 +6,14 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using ProjectCapricorn.Constants;
 using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
 
 public partial class GlitchTrailOverlayWindow : Window
 {
-    private static readonly SolidColorBrush[] AccentBrushes =
-    [
-        CreateFrozenBrush(0xfe, 0x09, 0x2b), // Hazard Red
-        CreateFrozenBrush(0x42, 0x80, 0xf1), // Electric Blue
-        CreateFrozenBrush(0x0f, 0xff, 0x55), // Neon Green
-        CreateFrozenBrush(0xf0, 0xf1, 0xf5)  // Ghost White
-    ];
+    private static SolidColorBrush[] AccentBrushes => CapriPalette.AccentColors;
 
     private sealed class TrailItem
     {
@@ -40,13 +35,6 @@ public partial class GlitchTrailOverlayWindow : Window
     {
         InitializeComponent();
         _animTimer.Tick += AnimTimer_Tick;
-    }
-
-    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
     }
 
     protected override void OnSourceInitialized(EventArgs e)

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -27,8 +28,9 @@ public interface IMusicMediaService
 
 public class MusicMediaService : IMusicMediaService
 {
-    private static readonly string[] BrowserSessionTokens =
-        ["chrome", "msedge", "edge", "brave", "opera", "vivaldi", "firefox", "yandex", "browser.exe", "arc", "youtube", "ytmusic", "_crx_"];
+    private static readonly SearchValues<string> BrowserSessionTokens = SearchValues.Create(
+        ["chrome", "msedge", "edge", "brave", "opera", "vivaldi", "firefox", "yandex", "browser.exe", "arc", "youtube", "ytmusic", "_crx_"],
+        StringComparison.OrdinalIgnoreCase);
 
     private sealed record CachedThumbnail(string Key, byte[]? Bytes);
 
@@ -131,15 +133,7 @@ public class MusicMediaService : IMusicMediaService
             return false;
         }
 
-        foreach (string token in BrowserSessionTokens)
-        {
-            if (sourceAppUserModelId.Contains(token, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return sourceAppUserModelId.AsSpan().ContainsAny(BrowserSessionTokens);
     }
 
     public static string BuildSearchUri(MusicProvider provider, string query)

@@ -60,4 +60,43 @@ public class AudioAndDisplayTests
         Assert.False(FullscreenAppDetector.IsRectCoveringMonitor(0, 0, 1920, 1040, 0, 0, 1920, 1080));
         Assert.False(FullscreenAppDetector.IsRectCoveringMonitor(0, 0, 0, 0, 0, 0, 0, 0));
     }
+
+    [Fact]
+    public void VoiceActivitySegmentBuffer_SpeechFollowedBySilence_EmitsPooledSegment()
+    {
+        var vad = new VoiceActivitySegmentBuffer(
+            sampleRate: 16000,
+            rmsThreshold: 0.015f,
+            silenceFlushMs: 200,
+            minSpeechSamples: 800,
+            maxSpeechSamples: 16000);
+        var channel = SpeechAudioPipeline.CreatePooledChannel<float>(4);
+
+        // 100 ms loud PCM16 chunk (1600 samples * 2 bytes = 3200 bytes)
+        byte[] loudChunk = new byte[3200];
+        for (int i = 0; i < 1600; i++)
+        {
+            short sample = 4000;
+            loudChunk[i * 2] = (byte)(sample & 0xFF);
+            loudChunk[(i * 2) + 1] = (byte)((sample >> 8) & 0xFF);
+        }
+
+        // 250 ms silence chunk (4000 samples * 2 bytes = 8000 bytes)
+        byte[] silentChunk = new byte[8000];
+
+        vad.ProcessPcm16(loudChunk, loudChunk.Length, channel.Writer);
+        Assert.False(channel.Reader.TryRead(out _));
+
+        vad.ProcessPcm16(silentChunk, silentChunk.Length, channel.Writer);
+        Assert.True(channel.Reader.TryRead(out var segment));
+        try
+        {
+            Assert.Equal(5600, segment.Length);
+            Assert.True(segment.Buffer.Length >= segment.Length);
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<float>.Shared.Return(segment.Buffer);
+        }
+    }
 }

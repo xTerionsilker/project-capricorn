@@ -1,6 +1,5 @@
 using System.Buffers;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Threading.Channels;
 using NAudio.Wave;
 using ProjectCapricorn.Constants;
@@ -12,11 +11,6 @@ namespace ProjectCapricorn.Services;
 public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
 {
     private const string ModelFileName = "ggml-base-q5_1.bin";
-    private const int SampleRate = 16000;
-    private const float SpeechRmsThreshold = 0.015f;
-    private const int SilenceFlushMs = 550;
-    private const int MinSpeechSamples = SampleRate / 3; // ~330 ms
-    private const int MaxSpeechSamples = SampleRate * 6; // 6 sec
 
     private WhisperFactory? _factory;
     private WhisperProcessor? _processor;
@@ -25,12 +19,9 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
     private CancellationTokenSource? _workerCts;
     private Task? _workerTask;
 
-    private readonly List<float> _speechBuffer = new(SampleRate * 2);
-    private float[] _chunkBuffer = [];
+    private readonly VoiceActivitySegmentBuffer _vadBuffer = new();
     private readonly int _deviceNumber;
     private readonly Lock _nativeLock = new();
-    private bool _isSpeaking;
-    private int _silenceMs;
     private int _isDisposed;
 
     public WhisperSpeechRecognitionService(int deviceNumber = 0)
@@ -94,19 +85,11 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
             return;
         }
 
-        _segmentChannel = Channel.CreateBounded<(float[] Buffer, int Length)>(
-            new BoundedChannelOptions(4)
-            {
-                FullMode = BoundedChannelFullMode.DropOldest,
-                SingleReader = true,
-                SingleWriter = true
-            },
-            dropped => ArrayPool<float>.Shared.Return(dropped.Buffer));
+        _segmentChannel = SpeechAudioPipeline.CreatePooledChannel<float>(4);
         _workerCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _workerTask = Task.Run(() => ProcessSegmentsLoop(_workerCts.Token), _workerCts.Token);
 
-        int deviceIndex = _deviceNumber >= 0 && _deviceNumber < WaveIn.DeviceCount ? _deviceNumber : 0;
-        _waveIn = new WaveIn { DeviceNumber = deviceIndex, WaveFormat = new WaveFormat(SampleRate, 16, 1) };
+        _waveIn = SpeechAudioPipeline.CreateWaveIn(_deviceNumber);
         _waveIn.DataAvailable += OnAudioDataAvailable;
         _waveIn.StartRecording();
 
@@ -115,62 +98,8 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
 
     private void OnAudioDataAvailable(object? sender, WaveInEventArgs e)
     {
-        if (Volatile.Read(ref _isDisposed) == 1 || _segmentChannel == null || e.BytesRecorded < 2) return;
-
-        int sampleCount = e.BytesRecorded / 2;
-        if (_chunkBuffer.Length < sampleCount) _chunkBuffer = new float[sampleCount];
-        ReadOnlySpan<short> pcm = MemoryMarshal.Cast<byte, short>(e.Buffer.AsSpan(0, sampleCount * 2));
-        double sumSq = 0;
-        for (int i = 0; i < sampleCount; i++)
-        {
-            float normalized = pcm[i] / 32768f;
-            _chunkBuffer[i] = normalized;
-            sumSq += normalized * normalized;
-        }
-
-        float rms = (float)Math.Sqrt(sumSq / sampleCount);
-        int chunkMs = (sampleCount * 1000) / SampleRate;
-
-        if (rms >= SpeechRmsThreshold)
-        {
-            _isSpeaking = true;
-            _silenceMs = 0;
-            _speechBuffer.AddRange(_chunkBuffer.AsSpan(0, sampleCount));
-        }
-        else if (_isSpeaking)
-        {
-            _silenceMs += chunkMs;
-            _speechBuffer.AddRange(_chunkBuffer.AsSpan(0, sampleCount));
-            if (_silenceMs >= SilenceFlushMs)
-            {
-                FlushSpeechBuffer();
-                return;
-            }
-        }
-
-        if (_speechBuffer.Count >= MaxSpeechSamples)
-        {
-            FlushSpeechBuffer();
-        }
-    }
-
-    private void FlushSpeechBuffer()
-    {
-        _isSpeaking = false;
-        _silenceMs = 0;
-
-        if (_speechBuffer.Count >= MinSpeechSamples && _segmentChannel != null)
-        {
-            int length = _speechBuffer.Count;
-            float[] rented = ArrayPool<float>.Shared.Rent(length);
-            _speechBuffer.CopyTo(rented, 0);
-            if (!_segmentChannel.Writer.TryWrite((rented, length)))
-            {
-                ArrayPool<float>.Shared.Return(rented);
-            }
-        }
-
-        _speechBuffer.Clear();
+        if (Volatile.Read(ref _isDisposed) == 1 || _segmentChannel == null) return;
+        _vadBuffer.ProcessPcm16(e.Buffer, e.BytesRecorded, _segmentChannel.Writer);
     }
 
     private async Task ProcessSegmentsLoop(CancellationToken ct)
@@ -253,13 +182,7 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
         {
             try { workerDone = _workerTask!.Wait(1500); } catch { workerDone = true; }
         }
-        if (_segmentChannel != null)
-        {
-            while (_segmentChannel.Reader.TryRead(out var leftover))
-            {
-                ArrayPool<float>.Shared.Return(leftover.Buffer);
-            }
-        }
+        SpeechAudioPipeline.DrainPooledChannel(_segmentChannel);
         _workerCts?.Dispose();
         if (workerDone)
         {

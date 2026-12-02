@@ -8,10 +8,6 @@ using System.Xml.Linq;
 
 namespace ProjectCapricorn.Services;
 
-public sealed record TaskCommandResult(int ExitCode, string StandardOutput, string StandardError);
-
-public delegate TaskCommandResult TaskCommandRunner(string arguments);
-
 public interface IAutoStartService
 {
     bool IsEnabled();
@@ -39,7 +35,7 @@ public class AutoStartService : IAutoStartService
         _taskName = taskName;
         _executablePathProvider = executablePathProvider ?? (() => Environment.ProcessPath);
         _fileExists = fileExists ?? File.Exists;
-        _commandRunner = commandRunner ?? RunSchtasks;
+        _commandRunner = commandRunner ?? TaskSchedulerHelper.RunSchtasks;
         _currentUserProvider = currentUserProvider ?? (() => WindowsIdentity.GetCurrent().Name);
     }
 
@@ -62,7 +58,7 @@ public class AutoStartService : IAutoStartService
                 var deleteResult = _commandRunner($"/Delete /TN \"{_taskName}\" /F");
                 if (deleteResult.ExitCode != 0)
                 {
-                    errorMessage = FormatCommandError("Не удалось удалить задачу автозагрузки.", deleteResult);
+                    errorMessage = TaskSchedulerHelper.FormatCommandError("Не удалось удалить задачу автозагрузки.", deleteResult);
                     return false;
                 }
             }
@@ -91,7 +87,7 @@ public class AutoStartService : IAutoStartService
             var createResult = _commandRunner($"/Create /TN \"{_taskName}\" /XML \"{tempXmlPath}\" /F");
             if (createResult.ExitCode != 0)
             {
-                errorMessage = FormatCommandError("Не удалось создать задачу автозагрузки.", createResult);
+                errorMessage = TaskSchedulerHelper.FormatCommandError("Не удалось создать задачу автозагрузки.", createResult);
                 return false;
             }
 
@@ -206,29 +202,5 @@ public class AutoStartService : IAutoStartService
             if (closingQuote > 1) return trimmed[1..closingQuote];
         }
         return trimmed;
-    }
-
-    private static string FormatCommandError(string prefix, TaskCommandResult result)
-    {
-        string details = !string.IsNullOrWhiteSpace(result.StandardError) ? result.StandardError.Trim() : result.StandardOutput.Trim();
-        return string.IsNullOrWhiteSpace(details) ? prefix : $"{prefix} {details}";
-    }
-
-    private static TaskCommandResult RunSchtasks(string arguments)
-    {
-        var psi = new ProcessStartInfo("schtasks.exe", arguments)
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-        using var process = Process.Start(psi);
-        if (process == null) return new TaskCommandResult(-1, string.Empty, "Не удалось запустить schtasks.exe.");
-
-        string stdout = process.StandardOutput.ReadToEnd();
-        string stderr = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        return new TaskCommandResult(process.ExitCode, stdout, stderr);
     }
 }

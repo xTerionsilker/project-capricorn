@@ -9,7 +9,7 @@
 - **Платформа:** `.NET 11` (`net11.0-windows10.0.22000.0`, `win-x64`), C# 13+, `Nullable` и `ImplicitUsings` включены.
 - **UI:** WPF (Windows Presentation Foundation), тема тёмного ретро-футуризма (описана в `AGENTS.md`).
 - **Права доступа:** обязательный запуск от имени администратора (`requireAdministrator` в `ProjectCapricorn/app.manifest`).
-- **Решение и сборка:** `ProjectCapricorn.slnx`, `ProjectCapricorn/ProjectCapricorn.csproj` (версия `1.6.0-release`), скрипты релизной упаковки `build.ps1` / `build.bat`.
+- **Решение и сборка:** `ProjectCapricorn.slnx`, `ProjectCapricorn/ProjectCapricorn.csproj` (версия `1.6.1-release`), скрипты релизной упаковки `build.ps1` / `build.bat`.
 - **NuGet-зависимости приложения:**
   - `NAudio` (`3.3.0`) — захват микрофона, воспроизведение звуков, управление системной громкостью.
   - `Vosk` (`0.3.38`), `Whisper.net` + `Whisper.net.Runtime` (`1.9.1`), `org.k2fsa.sherpa.onnx` (`2.0.3`) — оффлайн-распознавание речи (Vosk, Whisper, Sherpa-ONNX, GigaAM-v4).
@@ -66,10 +66,11 @@ project-capricorn/
     ├── ProjectCapricorn.csproj        # Конфигурация сборки, версия и пакеты
     ├── app.manifest                   # UAC-манифест (requireAdministrator)
     ├── App.xaml(.cs)                  # Точка входа, ресурсы UI, Composition Root
-    ├── AssemblyInfo.cs                # Атрибуты темы WPF
-    ├── MainWindow.xaml(.cs)           # Оверлей персонажа (Drag&Drop, анимации, спрайты)
-    ├── SettingsWindow.xaml(.cs)       # Окно настроек (7 вкладок)
+    ├── AssemblyInfo.cs                # Атрибуты темы WPF и InternalsVisibleTo для тестов
+    ├── MainWindow.xaml(.cs)           # Оверлей персонажа (+ Animations.cs, Input.cs)
+    ├── SettingsWindow.xaml(.cs)       # Окно настроек (+ Navigation.cs, KeybindsAndPranks.cs)
     ├── Constants/
+    │   ├── CapriPalette.cs            # Замороженные кисти фирменной палитры HUD
     │   └── CapriPhrases.cs            # Шаблоны реплик и заголовков Капри
     ├── Models/
     │   ├── AppSettings.cs             # Модель настроек приложения и пранков
@@ -82,6 +83,7 @@ project-capricorn/
     │   ├── CommandTerminalWindow.xaml(.cs)       # Текстовый терминал команд
     │   ├── GlitchTrailOverlayWindow.xaml(.cs)    # Оверлей следов при перетаскивании
     │   ├── HelpWindow.xaml(.cs)                  # Окно справки (Команды, Версии, Моды)
+    │   ├── HudGeometryHelper.cs                  # Общая геометрия скошенных углов и HUD-скоб
     │   ├── LightningOverlayWindow.xaml(.cs)      # Оверлей разряда молнии при уходе/прилёте
     │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify / YT Music)
     │   ├── PowerTransitionOverlayWindow.xaml(.cs)# CRT-оверлей перед операциями питания
@@ -98,7 +100,7 @@ project-capricorn/
     │   ├── Sprites/Character/         # Спрайты персонажа (1.png – 6.png)
     │   └── Sounds/                    # 43 звуковых эффекта (.wav, 16-bit PCM)
     └── Services/                      # Сервисы, порты и Win32/WinRT-адаптеры
-        ├── AppCoordinator.cs          # Главный оркестратор жизненного цикла и таймеров
+        ├── AppCoordinator.cs          # Главный оркестратор (+ SettingsAndPolling.cs, SpeechAndUpdates.cs)
         ├── AppCoordinatorServices.cs  # Контейнер зависимостей для AppCoordinator
         ├── ICharacterView.cs          # Порт главного окна персонажа
         ├── IHudCoordinator.cs         # Порт координатора для MainWindow
@@ -115,12 +117,12 @@ project-capricorn/
 ### Точка входа, архитектура и оркестрация
 Приложение построено вокруг явного Composition Root и разделения логики от WPF через порты (интерфейсы):
 - **`App.xaml(.cs)`** — проверяет единственный экземпляр (`SingleInstanceGuard`), собирает все зависимости в `AppCoordinatorServices`, инициализирует `MainWindow` и общие XAML-ресурсы (цвета, CRT-полосы, стили скроллбара).
-- **`Services/AppCoordinator.cs`** — управляет запуском/завершением сервисов, таймерами опроса (медиа, батарея, напоминания), переключением STT-движков, OTA-проверками и открытием окон без прямой зависимости от WPF-типов.
+- **`Services/AppCoordinator.cs`** (+ `AppCoordinator.SettingsAndPolling.cs`, `AppCoordinator.SpeechAndUpdates.cs`) — управляет запуском/завершением сервисов, таймерами опроса (медиа, батарея, напоминания), переключением STT-движков, OTA-проверками и открытием окон без прямой зависимости от WPF-типов.
 - **Порты (`ICharacterView`, `IHudCoordinator`, `IHudWindowHost`, `IScreenGlitchService`, `IUiDispatcher`)** — изолируют `AppCoordinator` и сервисы от `System.Windows` для модульного тестирования; WPF-реализации сосредоточены в `Views/WpfHudWindowHost.cs` и `Services/WpfUiDispatcher.cs`.
 
 ### Главное окно и настройки
-- **`MainWindow.xaml(.cs)`** — прозрачный `Topmost`-оверлей Капри: анимации прилёта/улёта, аура, Drag&Drop с инерцией (`DragThrowPhysics`), реакция на команды.
-- **`SettingsWindow.xaml(.cs)`** — окно настроек (`880×560`) с 7 вкладками:
+- **`MainWindow.xaml(.cs)`** (+ `MainWindow.Animations.cs`, `MainWindow.Input.cs`) — прозрачный `Topmost`-оверлей Капри: анимации прилёта/улёта, аура, Drag&Drop с инерцией (`DragThrowPhysics`), реакция на команды.
+- **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Navigation.cs`, `SettingsWindow.KeybindsAndPranks.cs`) — окно настроек (`880×560`) с 7 вкладками:
   1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний.
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки и батареи, прозрачность.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, звуковые эффекты.
@@ -131,11 +133,11 @@ project-capricorn/
 
 ### Речь (STT) и обработка команд (`Services/`)
 - `ISpeechRecognitionService.cs`, `SpeechRecognitionFactory.cs` — единый контракт и фабрика движков.
-- `VoskSpeechRecognitionService.cs`, `WhisperSpeechRecognitionService.cs`, `SherpaSpeechRecognitionService.cs`, `GigaAmSpeechRecognitionService.cs` — реализации локального распознавания (потоковый захват `NAudio`, 16 кГц / 16 бит / Mono; для GigaAM-v4 используется нарезка фраз по RMS VAD).
+- `VoskSpeechRecognitionService.cs`, `WhisperSpeechRecognitionService.cs`, `SherpaSpeechRecognitionService.cs`, `GigaAmSpeechRecognitionService.cs` — реализации локального распознавания; общие потоковые каналы и RMS VAD с `ArrayPool<float>` вынесены в `SpeechAudioPipeline.cs`.
 - `AudioInputDeviceHelper.cs` — перечисление и выбор микрофонов.
 - `ModelDownloadHelper.cs` — скачивание и распаковка моделей в `%AppData%/ProjectCapricorn/models/`.
 - `WakeWordDetector.cs` — распознавание обращения («Капри» / «Каприкорн» / «Capri» / «Capricorn») и окно диалога.
-- `CommandDispatcher.cs` — разбор голосовых и текстовых команд, алиасы, маршрутизация в сервисы и ответы в облачко.
+- `CommandDispatcher.cs` (+ `CommandDispatcher.SystemHandlers.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко.
 ### Эффекты, звук, анимации и моды (`Services/`)
 - `SpeechBubbleService.cs` — управление очередью и приоритетами реплик в `SpeechBubbleWindow`.
 - `SoundService.cs` — воспроизведение 43 встроенных 16-битных `.wav`-эффектов без повтора подряд.
@@ -155,16 +157,16 @@ project-capricorn/
 
 ### Система, обслуживание и жизненный цикл (`Services/`)
 - `SettingsService.cs`, `SingleInstanceGuard.cs` — хранение JSON-настроек в `%AppData%/ProjectCapricorn` и защита от двойного запуска (`Mutex`).
-- `AutoStartService.cs`, `UsbTriggerService.cs` — автозапуск через Планировщик заданий и триггер запуска/выхода по USB-флешке.
+- `AutoStartService.cs`, `UsbTriggerService.cs` (+ `TaskSchedulerHelper.cs`) — автозапуск через Планировщик заданий и триггер запуска/выхода по USB-флешке.
 - `ResourceLimiterService.cs` — режим экономии ресурсов (EcoQoS, приоритет процесса, сжатие памяти).
 - `UpdateService.cs`, `UninstallService.cs` — проверка/загрузка релизов GitHub и полное автоудаление приложения.
 - `SystemVolumeService.cs`, `SystemPowerService.cs` — громкость ПК (CoreAudio) и выключение/перезагрузка/блокировка (с `PowerTransitionOverlayWindow`).
 - `ProgramLauncherService.cs`, `RussianPhoneticTranscriber.cs`, `ProcessKillerService.cs` — поиск/запуск программ (с RU→EN транскрипцией) и завершение процессов.
-- `RegistryAuditService.cs`, `TempCleanupService.cs`, `BrowserCleanupService.cs` — аудит реестра (только чтение), очистка `TEMP` и кэша/истории браузеров.
+- `RegistryAuditService.cs`, `TempCleanupService.cs`, `BrowserCleanupService.cs` (+ `FileCleanupHelper.cs`) — аудит реестра (только чтение), очистка `TEMP` и кэша/истории браузеров.
 
 ### Пранки и мини-игра (`Services/`)
 - `CapriPrankService.cs` — оркестрация временных пранков (с шансом срабатывания при напоминании и гарантированным откатом `RestoreAll`).
-- `Win32PrankSystemAdapter.Extended.cs`, `Win32PrankSystemAdapter.KeyboardLayout.cs` — Win32-адаптеры: инверсия мыши, переворот экрана, хуки ввода, сеть, звук, краш процессов, фейк-ошибки, временная смена раскладки.
+- `Win32PrankSystemAdapter.cs`, `Win32PrankSystemAdapter.InputAndProcess.cs`, `Win32PrankSystemAdapter.KeyboardLayout.cs` — Win32-адаптеры: инверсия мыши, переворот экрана, Диспетчер задач, хуки ввода, сеть, звук, краш процессов, фейк-ошибки, временная смена раскладки.
 - `WinlockerBreachGame.cs` — логика 4-раундовой мини-игры взлома для `WinlockerOverlayWindow`.
 
 ---

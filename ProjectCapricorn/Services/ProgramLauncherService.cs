@@ -81,6 +81,9 @@ public sealed class ProgramLauncherService : IProgramLauncherService
         ("Параметры Windows", "ms-settings:")
     ];
 
+    internal readonly record struct CompiledSearchTerm(string Term, string[]? Words);
+
+    private static readonly RegistryKey[] AppPathsHives = [Registry.LocalMachine, Registry.CurrentUser];
     private static readonly TimeSpan CatalogCacheTtl = TimeSpan.FromMinutes(5);
     private readonly Lock _catalogCacheLock = new();
     private List<ProgramCandidate>? _cachedCatalog;
@@ -93,7 +96,7 @@ public sealed class ProgramLauncherService : IProgramLauncherService
             return [];
         }
 
-        List<string> searchTerms = BuildSearchTerms(query);
+        List<CompiledSearchTerm> searchTerms = CompileSearchTerms(BuildSearchTerms(query));
         IReadOnlyList<ProgramCandidate> candidates = GetOrBuildCatalog();
         return RankCandidates(candidates, searchTerms, limit);
     }
@@ -188,34 +191,49 @@ public sealed class ProgramLauncherService : IProgramLauncherService
         return terms;
     }
 
-    internal static int ComputeMatchScore(string candidateName, string? secondaryText, IReadOnlyList<string> searchTerms)
+    internal static List<CompiledSearchTerm> CompileSearchTerms(IReadOnlyList<string> rawTerms)
     {
-        string name = candidateName.ToLowerInvariant();
-        string secondary = (secondaryText ?? string.Empty).ToLowerInvariant();
+        var compiled = new List<CompiledSearchTerm>(rawTerms.Count);
+        foreach (string term in rawTerms)
+        {
+            string[] words = term.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            compiled.Add(new CompiledSearchTerm(term, words.Length > 1 ? words : null));
+        }
+        return compiled;
+    }
+
+    internal static int ComputeMatchScore(string candidateName, string? secondaryText, IReadOnlyList<CompiledSearchTerm> searchTerms)
+    {
+        string secondary = secondaryText ?? string.Empty;
         int bestScore = 0;
 
-        foreach (string term in searchTerms)
+        foreach (CompiledSearchTerm entry in searchTerms)
         {
-            if (name == term || secondary == term)
+            string term = entry.Term;
+            if (candidateName.Equals(term, StringComparison.OrdinalIgnoreCase)
+                || secondary.Equals(term, StringComparison.OrdinalIgnoreCase))
             {
                 bestScore = Math.Max(bestScore, 100);
                 continue;
             }
 
-            if (name.StartsWith(term, StringComparison.Ordinal) || secondary.StartsWith(term, StringComparison.Ordinal))
+            if (candidateName.StartsWith(term, StringComparison.OrdinalIgnoreCase)
+                || secondary.StartsWith(term, StringComparison.OrdinalIgnoreCase))
             {
                 bestScore = Math.Max(bestScore, 80);
                 continue;
             }
 
-            if (name.Contains(term, StringComparison.Ordinal) || secondary.Contains(term, StringComparison.Ordinal))
+            if (candidateName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || secondary.Contains(term, StringComparison.OrdinalIgnoreCase))
             {
                 bestScore = Math.Max(bestScore, 60);
                 continue;
             }
 
-            string[] words = term.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length > 1 && words.All(w => name.Contains(w, StringComparison.Ordinal) || secondary.Contains(w, StringComparison.Ordinal)))
+            if (entry.Words is { } words
+                && words.All(w => candidateName.Contains(w, StringComparison.OrdinalIgnoreCase)
+                    || secondary.Contains(w, StringComparison.OrdinalIgnoreCase)))
             {
                 bestScore = Math.Max(bestScore, 45);
             }
@@ -226,7 +244,7 @@ public sealed class ProgramLauncherService : IProgramLauncherService
 
     private static List<ProgramCandidate> RankCandidates(
         IEnumerable<ProgramCandidate> candidates,
-        IReadOnlyList<string> searchTerms,
+        IReadOnlyList<CompiledSearchTerm> searchTerms,
         int limit)
     {
         return candidates
@@ -323,7 +341,7 @@ public sealed class ProgramLauncherService : IProgramLauncherService
     private static void CollectAppPathsFromRegistry(List<ProgramCandidate> candidates, HashSet<string> seenPaths)
     {
         const string subKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths";
-        foreach (RegistryKey hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
+        foreach (RegistryKey hive in AppPathsHives)
         {
             try
             {

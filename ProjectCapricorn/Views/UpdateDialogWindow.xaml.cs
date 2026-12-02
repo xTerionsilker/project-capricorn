@@ -100,7 +100,7 @@ public partial class UpdateDialogWindow : Window, IDisposable
         SkipBtn.IsEnabled = true;
         LaterBtn.Content = "[ПОЗЖЕ]";
         StatusText.Text = message;
-        StatusText.Foreground = MainWindow.PaletteBrushes[2];
+        StatusText.Foreground = ProjectCapricorn.Constants.CapriPalette.HazardRed;
     }
 
     private void LaterButton_Click(object sender, RoutedEventArgs e)

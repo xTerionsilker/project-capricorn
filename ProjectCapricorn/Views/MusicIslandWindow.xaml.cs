@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using ProjectCapricorn.Constants;
 using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
@@ -18,10 +19,7 @@ public partial class MusicIslandWindow : Window
     private const double ExpandedWidth = 410.0;
     private const double ExpandedHeight = 84.0;
 
-    private static readonly SolidColorBrush PlayingAccentBrush = CreateFrozenBrush(0x0f, 0xff, 0x55);
-    private static readonly SolidColorBrush PausedAccentBrush = CreateFrozenBrush(0xfe, 0x09, 0x2b);
-
-    private readonly IMusicMediaService _spotifyService;
+    private readonly IMusicMediaService _musicService;
     private readonly ISoundPlayer? _sound;
     private readonly DispatcherTimer _hoverCollapseTimer;
     private string? _lastCoverKey;
@@ -37,11 +35,11 @@ public partial class MusicIslandWindow : Window
     private bool _isModeAnimating;
     private bool _isHiding;
 
-    public MusicIslandWindow(IMusicMediaService spotifyService, ISoundPlayer? sound = null)
+    public MusicIslandWindow(IMusicMediaService musicService, ISoundPlayer? sound = null)
     {
         InitializeComponent();
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
-        _spotifyService = spotifyService;
+        _musicService = musicService;
         _sound = sound;
         _hoverCollapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
         _hoverCollapseTimer.Tick += (_, _) =>
@@ -62,13 +60,6 @@ public partial class MusicIslandWindow : Window
                 _hoverCollapseTimer.Start();
             },
             ControlsPanel);
-    }
-
-    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -92,7 +83,7 @@ public partial class MusicIslandWindow : Window
         _lastPosition = track.Position;
         _lastDuration = track.Duration;
 
-        string fallbackArtist = _spotifyService.Provider == Models.MusicProvider.YouTubeMusic
+        string fallbackArtist = _musicService.Provider == Models.MusicProvider.YouTubeMusic
             ? "YouTube Music"
             : "Spotify";
         string artist = string.IsNullOrWhiteSpace(track.Artist) ? fallbackArtist : track.Artist;
@@ -112,7 +103,7 @@ public partial class MusicIslandWindow : Window
         if (_lastAppliedPlayingState != track.IsPlaying)
         {
             _lastAppliedPlayingState = track.IsPlaying;
-            var accentBrush = track.IsPlaying ? PlayingAccentBrush : PausedAccentBrush;
+            var accentBrush = track.IsPlaying ? CapriPalette.NeonGreen : CapriPalette.HazardRed;
             StatusBadge.Text = track.IsPlaying ? "[▶ PLAYING]" : "[❚❚ PAUSED]";
             StatusBadge.Foreground = accentBrush;
             CompactStatusBadge.Text = track.IsPlaying ? "[▶]" : "[❚❚]";
@@ -310,20 +301,20 @@ public partial class MusicIslandWindow : Window
     private void PrevBtn_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
-        _spotifyService.PreviousTrack();
+        _musicService.PreviousTrack();
     }
 
     private void PlayPauseBtn_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
-        if (_isPlaying) _spotifyService.Pause();
-        else _spotifyService.Play();
+        if (_isPlaying) _musicService.Pause();
+        else _musicService.Play();
     }
 
     private void NextBtn_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
-        _spotifyService.NextTrack();
+        _musicService.NextTrack();
     }
 
     private void IslandContainer_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -332,45 +323,8 @@ public partial class MusicIslandWindow : Window
         double h = e.NewSize.Height;
         if (w <= 0 || h <= 0) return;
 
-        double c = Math.Min(ChamferSize, Math.Min(w, h) / 2.0);
-        var geometry = new StreamGeometry();
-        using (StreamGeometryContext ctx = geometry.Open())
-        {
-            ctx.BeginFigure(new Point(c, 0), isFilled: true, isClosed: true);
-            ctx.LineTo(new Point(w, 0), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w, h - c), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w - c, h), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(0, h), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(0, c), isStroked: true, isSmoothJoin: false);
-        }
-        geometry.Freeze();
-
-        IslandFrame.Data = geometry;
-        IslandContentClip.Clip = geometry;
-
-        double leg = 10.0;
-        var tl = new StreamGeometry();
-        using (var ctx = tl.Open())
-        {
-            ctx.BeginFigure(new Point(0, c + leg), isFilled: false, isClosed: false);
-            ctx.LineTo(new Point(0, c), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(c, 0), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(c + leg, 0), isStroked: true, isSmoothJoin: false);
-        }
-        tl.Freeze();
-        TopLeftBracket.Data = tl;
-
-        var br = new StreamGeometry();
-        using (var ctx = br.Open())
-        {
-            ctx.BeginFigure(new Point(w - c - leg, h), isFilled: false, isClosed: false);
-            ctx.LineTo(new Point(w - c, h), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w, h - c), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w, h - c - leg), isStroked: true, isSmoothJoin: false);
-        }
-        br.Freeze();
-        BottomRightBracket.Data = br;
-
+        HudGeometryHelper.ApplyChamfer(IslandFrame, IslandContentClip, w, h, ChamferSize);
+        HudGeometryHelper.ApplyCornerBrackets(TopLeftBracket, BottomRightBracket, w, h, ChamferSize);
         UpdatePosition(_lastMonitorDeviceName);
     }
 }

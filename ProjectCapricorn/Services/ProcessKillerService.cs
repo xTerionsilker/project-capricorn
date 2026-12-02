@@ -101,7 +101,8 @@ public sealed class ProcessKillerService : IProcessKillerService
             return [];
         }
 
-        List<string> searchTerms = ProgramLauncherService.BuildSearchTerms(query);
+        List<ProgramLauncherService.CompiledSearchTerm> searchTerms =
+            ProgramLauncherService.CompileSearchTerms(ProgramLauncherService.BuildSearchTerms(query));
 
         return snapshots
             .Where(s => !ProtectedProcesses.Contains(s.Name))

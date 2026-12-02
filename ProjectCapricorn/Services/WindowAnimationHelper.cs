@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using ProjectCapricorn.Constants;
 
 namespace ProjectCapricorn.Services;
 
@@ -14,21 +15,7 @@ public static class WindowAnimationHelper
     private static bool IsReducedMotion => !SystemParameters.ClientAreaAnimation;
     private static bool AreEffectsSuppressed => IsLowResourceMode || IsFullscreenSuppressed || IsReducedMotion;
 
-    private static readonly SolidColorBrush[] GlitchBrushes =
-    [
-        CreateFrozenBrush(0xfe, 0x09, 0x2b), // Hazard Red
-        CreateFrozenBrush(0x42, 0x80, 0xf1), // Electric Blue
-        CreateFrozenBrush(0x0f, 0xff, 0x55), // Neon Green
-        CreateFrozenBrush(0xf0, 0xf1, 0xf5), // Ghost White
-        CreateFrozenBrush(0x04, 0x00, 0x14)  // Deep Void
-    ];
-
-    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
-    }
+    private static SolidColorBrush[] GlitchBrushes => CapriPalette.GlitchColors;
 
     public static void AttachGlitchAnimations(
         Window window,

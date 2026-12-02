@@ -1,9 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Win32;
+using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
@@ -35,160 +30,9 @@ public sealed record KeyboardLayoutBackup(
 
 public readonly record struct PrankTriggerResult(CapriPrankType Type, TimeSpan Duration);
 
-public interface IPrankSystemAdapter
-{
-    bool IsMouseSwapped();
-    bool SetMouseSwapped(bool swap);
-    bool TryFlipScreen180(string? deviceName, out uint previousOrientation);
-    bool TryRestoreScreenOrientation(string? deviceName, uint orientation);
-    bool IsTaskManagerDisabled();
-    bool TrySetTaskManagerDisabled(bool disabled);
-    bool TrySetKeyboardLocked(bool locked);
-    bool TrySetMouseLocked(bool locked);
-    bool TryCrashProcesses(IReadOnlyList<string> processNames);
-    bool TryDisconnectInternet(out IReadOnlyList<string> disabledAdapters);
-    void RestoreInternet(IReadOnlyList<string> disabledAdapters);
-    bool IsAudioMuted();
-    bool TrySetAudioMuted(bool muted);
-    bool TryShowFakeSystemErrors(IReadOnlyList<(string Title, string Message)> errors);
-    void CloseFakeSystemErrors();
-    bool TryOpenBrowserUrl(string url);
-    bool TrySwapKeyboardLayouts(out KeyboardLayoutBackup? backup);
-    void RestoreKeyboardLayouts(KeyboardLayoutBackup backup);
-}
 
-public sealed partial class Win32PrankSystemAdapter : IPrankSystemAdapter
-{
-    private const int SmSwapButton = 23;
-    private const int EnumCurrentSettings = -1;
-    private const uint DmDisplayOrientation = 0x00000080;
-    private const int DispChangeSuccessful = 0;
 
-    private const string SystemPoliciesSubKey = @"Software\Microsoft\Windows\CurrentVersion\Policies\System";
-    private const string DisableTaskMgrValueName = "DisableTaskMgr";
 
-    public bool IsMouseSwapped() => GetSystemMetrics(SmSwapButton) != 0;
-
-    public bool SetMouseSwapped(bool swap)
-    {
-        SwapMouseButton(swap);
-        return IsMouseSwapped() == swap;
-    }
-
-    public bool TryFlipScreen180(string? deviceName, out uint previousOrientation)
-    {
-        previousOrientation = 0;
-        var devMode = CreateDevMode();
-        if (!EnumDisplaySettingsEx(deviceName, EnumCurrentSettings, ref devMode, 0))
-            return false;
-
-        previousOrientation = devMode.dmDisplayOrientation;
-        devMode.dmFields |= DmDisplayOrientation;
-        devMode.dmDisplayOrientation = (previousOrientation + 2) % 4;
-        return ChangeDisplaySettingsEx(deviceName, ref devMode, IntPtr.Zero, 0, IntPtr.Zero) == DispChangeSuccessful;
-    }
-
-    public bool TryRestoreScreenOrientation(string? deviceName, uint orientation)
-    {
-        var devMode = CreateDevMode();
-        if (!EnumDisplaySettingsEx(deviceName, EnumCurrentSettings, ref devMode, 0))
-            return false;
-
-        devMode.dmFields |= DmDisplayOrientation;
-        devMode.dmDisplayOrientation = orientation;
-        return ChangeDisplaySettingsEx(deviceName, ref devMode, IntPtr.Zero, 0, IntPtr.Zero) == DispChangeSuccessful;
-    }
-
-    public bool IsTaskManagerDisabled()
-    {
-        try
-        {
-            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(SystemPoliciesSubKey, writable: false);
-            object? value = key?.GetValue(DisableTaskMgrValueName);
-            return value is int intVal && intVal == 1;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    public bool TrySetTaskManagerDisabled(bool disabled)
-    {
-        try
-        {
-            if (disabled)
-            {
-                using RegistryKey key = Registry.CurrentUser.CreateSubKey(SystemPoliciesSubKey, writable: true);
-                key.SetValue(DisableTaskMgrValueName, 1, RegistryValueKind.DWord);
-                return true;
-            }
-
-            using RegistryKey? existing = Registry.CurrentUser.OpenSubKey(SystemPoliciesSubKey, writable: true);
-            existing?.DeleteValue(DisableTaskMgrValueName, throwOnMissingValue: false);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private static DEVMODE CreateDevMode() => new() { dmSize = (ushort)Marshal.SizeOf<DEVMODE>() };
-
-    [DllImport("user32.dll")]
-    private static extern int GetSystemMetrics(int nIndex);
-
-    [DllImport("user32.dll")]
-    private static extern bool SwapMouseButton(bool fSwap);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern bool EnumDisplaySettingsEx(
-        string? lpszDeviceName, int iModeNum, ref DEVMODE lpDevMode, uint dwFlags);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int ChangeDisplaySettingsEx(
-        string? lpszDeviceName, ref DEVMODE lpDevMode, IntPtr hwnd, uint dwflags, IntPtr lParam);
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct DEVMODE
-    {
-        private const int CchDeviceName = 32;
-        private const int CchFormName = 32;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = CchDeviceName)]
-        public string dmDeviceName;
-        public ushort dmSpecVersion;
-        public ushort dmDriverVersion;
-        public ushort dmSize;
-        public ushort dmDriverExtra;
-        public uint dmFields;
-        public int dmPositionX;
-        public int dmPositionY;
-        public uint dmDisplayOrientation;
-        public uint dmDisplayFixedOutput;
-        public short dmColor;
-        public short dmDuplex;
-        public short dmYResolution;
-        public short dmTTOption;
-        public short dmCollate;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = CchFormName)]
-        public string dmFormName;
-        public ushort dmLogPixels;
-        public uint dmBitsPerPel;
-        public uint dmPelsWidth;
-        public uint dmPelsHeight;
-        public uint dmDisplayFlags;
-        public uint dmDisplayFrequency;
-        public uint dmICMMethod;
-        public uint dmICMIntent;
-        public uint dmMediaType;
-        public uint dmDitherType;
-        public uint dmReserved1;
-        public uint dmReserved2;
-        public uint dmPanningWidth;
-        public uint dmPanningHeight;
-    }
-}
 
 public interface ICapriPrankService : IDisposable
 {
@@ -789,18 +633,11 @@ public sealed class CapriPrankService : ICapriPrankService
         result = default;
         lock (_sync) { if (_disposed) return false; }
 
-        int count = _random.Next(3, 5);
-        var selected = new List<(string Title, string Message)>(count);
-        var indices = new List<int>(FakeErrorTemplates.Length);
-        for (int i = 0; i < FakeErrorTemplates.Length; i++) indices.Add(i);
-        for (int i = 0; i < count && indices.Count > 0; i++)
-        {
-            int pick = _random.Next(indices.Count);
-            selected.Add(FakeErrorTemplates[indices[pick]]);
-            indices.RemoveAt(pick);
-        }
+        int count = Math.Min(_random.Next(3, 5), FakeErrorTemplates.Length);
+        var shuffled = FakeErrorTemplates.ToArray();
+        _random.Shuffle(shuffled);
 
-        if (!_adapter.TryShowFakeSystemErrors(selected)) return false;
+        if (!_adapter.TryShowFakeSystemErrors(shuffled[..count])) return false;
         result = new PrankTriggerResult(CapriPrankType.FakeSystemErrors, TimeSpan.Zero);
         return true;
     }
@@ -886,22 +723,22 @@ public sealed class CapriPrankService : ICapriPrankService
         return candidate;
     }
 
-    private static void ScheduleRestore(TimeSpan delay, Action restoreAction, CancellationToken token)
+    private static void ScheduleRestore(TimeSpan delay, Action restoreAction, CancellationToken token) =>
+        _ = ScheduleRestoreAsync(delay, restoreAction, token);
+
+    private static async Task ScheduleRestoreAsync(TimeSpan delay, Action restoreAction, CancellationToken token)
     {
-        _ = Task.Run(async () =>
+        try
         {
-            try
+            await Task.Delay(delay, token).ConfigureAwait(false);
+            if (!token.IsCancellationRequested)
             {
-                await Task.Delay(delay, token).ConfigureAwait(false);
-                if (!token.IsCancellationRequested)
-                {
-                    restoreAction();
-                }
+                restoreAction();
             }
-            catch (OperationCanceledException)
-            {
-            }
-        }, CancellationToken.None);
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private static void CancelAndDispose(CancellationTokenSource? cts)

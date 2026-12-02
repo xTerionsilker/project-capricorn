@@ -141,4 +141,16 @@ public class ProgramAndProcessServiceTests
             }
         }
     }
+
+    [Fact]
+    public void ProgramLauncherService_ComputeMatchScore_RanksExactPrefixContainsAndMultiWord()
+    {
+        var terms = ProgramLauncherService.CompileSearchTerms(["visual studio code", "telegram desktop"]);
+
+        Assert.Equal(100, ProgramLauncherService.ComputeMatchScore("Visual Studio Code", "code", terms));
+        Assert.Equal(80, ProgramLauncherService.ComputeMatchScore("Visual Studio Code Insiders", "code", terms));
+        Assert.Equal(60, ProgramLauncherService.ComputeMatchScore("Microsoft Visual Studio Code", "devenv", terms));
+        Assert.Equal(45, ProgramLauncherService.ComputeMatchScore("Desktop Client for Telegram", "app", terms));
+        Assert.Equal(0, ProgramLauncherService.ComputeMatchScore("Notepad", "notepad", terms));
+    }
 }

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -66,6 +67,18 @@ public partial class DeviceBatteryService : IDeviceBatteryService
     private static readonly DevPropKey KeyDeviceClass = new(new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), 9);
     private static readonly DevPropKey KeyFriendlyName = new(new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), 14);
     private static readonly DevPropKey KeyDeviceName = new(new Guid("B725F130-47EF-101A-A5F1-02608C9EEBAC"), 10);
+
+    private static readonly SearchValues<string> MouseNameTokens = SearchValues.Create(
+        ["mouse", "мышь", "мышка", "mx master", "mx anywhere", "pebble", "magic mouse", "superlight", "viper", "deathadder", "basilisk", "orochi", "aerox", "g pro"],
+        StringComparison.OrdinalIgnoreCase);
+
+    private static readonly SearchValues<string> KeyboardNameTokens = SearchValues.Create(
+        ["keyboard", "клавиатур", "клава", "keychron", "anne pro", "nuphy", "mx keys", "k380", "k780", "rk61", "royal kludge", "magic keyboard", "hhkb"],
+        StringComparison.OrdinalIgnoreCase);
+
+    private static readonly SearchValues<string> HeadphoneNameTokens = SearchValues.Create(
+        ["headphone", "headset", "hands-free", "earbud", "airpods", "freebuds", "buds", "wh-1000", "wf-1000", "qc35", "qc45", "arctis", "barracuda", "jbl", "marshall", "sennheiser", "soundcore", "sony", "bose", "beats", "edifier", "наушник", "гарнитур"],
+        StringComparison.OrdinalIgnoreCase);
 
     private static readonly string[] RequestedProperties =
     [
@@ -220,13 +233,9 @@ public partial class DeviceBatteryService : IDeviceBatteryService
             }
         }
 
-        string lower = name.ToLowerInvariant();
-        if (ContainsAny(lower, "mouse", "мышь", "мышка", "mx master", "mx anywhere", "pebble", "magic mouse", "superlight", "viper", "deathadder", "basilisk", "orochi", "aerox", "g pro"))
-            return DeviceCategory.Mouse;
-        if (ContainsAny(lower, "keyboard", "клавиатур", "клава", "keychron", "anne pro", "nuphy", "mx keys", "k380", "k780", "rk61", "royal kludge", "magic keyboard", "hhkb"))
-            return DeviceCategory.Keyboard;
-        if (ContainsAny(lower, "headphone", "headset", "hands-free", "earbud", "airpods", "freebuds", "buds", "wh-1000", "wf-1000", "qc35", "qc45", "arctis", "barracuda", "jbl", "marshall", "sennheiser", "soundcore", "sony", "bose", "beats", "edifier", "наушник", "гарнитур"))
-            return DeviceCategory.Headphones;
+        if (name.AsSpan().ContainsAny(MouseNameTokens)) return DeviceCategory.Mouse;
+        if (name.AsSpan().ContainsAny(KeyboardNameTokens)) return DeviceCategory.Keyboard;
+        if (name.AsSpan().ContainsAny(HeadphoneNameTokens)) return DeviceCategory.Headphones;
 
         return null;
     }
@@ -236,9 +245,6 @@ public partial class DeviceBatteryService : IDeviceBatteryService
         string cleaned = BluetoothAudioSuffixRegex().Replace(name.Trim(), string.Empty);
         return string.IsNullOrWhiteSpace(cleaned) ? name.Trim() : cleaned.Trim();
     }
-
-    private static bool ContainsAny(string text, params string[] needles) =>
-        needles.Any(n => text.Contains(n, StringComparison.Ordinal));
 
     private static string NormalizeDeviceKey(string name) =>
         WhitespaceRunRegex().Replace(name.Trim().ToLowerInvariant(), " ");

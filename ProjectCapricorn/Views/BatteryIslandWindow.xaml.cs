@@ -3,6 +3,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using ProjectCapricorn.Constants;
 using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
@@ -24,10 +25,6 @@ public partial class BatteryIslandWindow : Window
     private const double CompactHeight = 36.0;
     private const double ExpandedWidth = 310.0;
     private const double BatteryBarMaxWidth = 48.0;
-
-    private static readonly Brush GreenBrush = CreateFrozenBrush(0x0f, 0xff, 0x55);
-    private static readonly Brush BlueBrush = CreateFrozenBrush(0x42, 0x80, 0xf1);
-    private static readonly Brush RedBrush = CreateFrozenBrush(0xfe, 0x09, 0x2b);
 
     private readonly DispatcherTimer _hoverCollapseTimer;
     private string? _lastMonitorDeviceName;
@@ -68,13 +65,6 @@ public partial class BatteryIslandWindow : Window
         WindowClickThroughHelper.EnableClickThrough(this);
     }
 
-    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
-    }
-
     private string? _lastDevicesSignature;
 
     public void UpdateDevices(IReadOnlyList<DeviceBatteryInfo> devices, string? monitorDeviceName)
@@ -91,7 +81,7 @@ public partial class BatteryIslandWindow : Window
 
         var rows = devices.Select(d =>
         {
-            Brush statusBrush = d.IsLow ? RedBrush : (d.Percent >= 50 ? GreenBrush : BlueBrush);
+            Brush statusBrush = d.IsLow ? CapriPalette.HazardRed : (d.Percent >= 50 ? CapriPalette.NeonGreen : CapriPalette.ElectricBlue);
             return new BatteryDeviceRow(
                 d.ShortTag,
                 $"[{d.ShortTag}]",
@@ -146,12 +136,12 @@ public partial class BatteryIslandWindow : Window
     {
         if (anyLow)
         {
-            IslandFrame.Stroke = RedBrush;
-            TopLeftBracket.Stroke = RedBrush;
-            BottomRightBracket.Stroke = RedBrush;
+            IslandFrame.Stroke = CapriPalette.HazardRed;
+            TopLeftBracket.Stroke = CapriPalette.HazardRed;
+            BottomRightBracket.Stroke = CapriPalette.HazardRed;
             CompactAlertBadge.Visibility = Visibility.Visible;
             ExpandedStatusBadge.Text = "[! LOW_BATT]";
-            ExpandedStatusBadge.Foreground = RedBrush;
+            ExpandedStatusBadge.Foreground = CapriPalette.HazardRed;
 
             if (!_isLowAlertActive && SystemParameters.ClientAreaAnimation)
             {
@@ -167,12 +157,12 @@ public partial class BatteryIslandWindow : Window
         }
         else
         {
-            IslandFrame.Stroke = BlueBrush;
-            TopLeftBracket.Stroke = GreenBrush;
-            BottomRightBracket.Stroke = GreenBrush;
+            IslandFrame.Stroke = CapriPalette.ElectricBlue;
+            TopLeftBracket.Stroke = CapriPalette.NeonGreen;
+            BottomRightBracket.Stroke = CapriPalette.NeonGreen;
             CompactAlertBadge.Visibility = Visibility.Collapsed;
             ExpandedStatusBadge.Text = "[OK]";
-            ExpandedStatusBadge.Foreground = GreenBrush;
+            ExpandedStatusBadge.Foreground = CapriPalette.NeonGreen;
 
             if (_isLowAlertActive)
             {
@@ -282,45 +272,8 @@ public partial class BatteryIslandWindow : Window
         double h = e.NewSize.Height;
         if (w <= 0 || h <= 0) return;
 
-        double c = Math.Min(ChamferSize, Math.Min(w, h) / 2.0);
-        var geometry = new StreamGeometry();
-        using (StreamGeometryContext ctx = geometry.Open())
-        {
-            ctx.BeginFigure(new Point(c, 0), isFilled: true, isClosed: true);
-            ctx.LineTo(new Point(w, 0), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w, h - c), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w - c, h), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(0, h), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(0, c), isStroked: true, isSmoothJoin: false);
-        }
-        geometry.Freeze();
-
-        IslandFrame.Data = geometry;
-        IslandContentClip.Clip = geometry;
-
-        double leg = 10.0;
-        var tl = new StreamGeometry();
-        using (var ctx = tl.Open())
-        {
-            ctx.BeginFigure(new Point(0, c + leg), isFilled: false, isClosed: false);
-            ctx.LineTo(new Point(0, c), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(c, 0), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(c + leg, 0), isStroked: true, isSmoothJoin: false);
-        }
-        tl.Freeze();
-        TopLeftBracket.Data = tl;
-
-        var br = new StreamGeometry();
-        using (var ctx = br.Open())
-        {
-            ctx.BeginFigure(new Point(w - c - leg, h), isFilled: false, isClosed: false);
-            ctx.LineTo(new Point(w - c, h), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w, h - c), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w, h - c - leg), isStroked: true, isSmoothJoin: false);
-        }
-        br.Freeze();
-        BottomRightBracket.Data = br;
-
+        HudGeometryHelper.ApplyChamfer(IslandFrame, IslandContentClip, w, h, ChamferSize);
+        HudGeometryHelper.ApplyCornerBrackets(TopLeftBracket, BottomRightBracket, w, h, ChamferSize);
         UpdatePosition(_lastMonitorDeviceName);
     }
 }

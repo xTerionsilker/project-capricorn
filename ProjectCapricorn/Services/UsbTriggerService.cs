@@ -72,7 +72,7 @@ public class UsbTriggerService : IUsbTriggerService
         _appDataDirProvider = appDataDirProvider ?? UninstallService.GetAppDataDirectory;
         _executablePathProvider = executablePathProvider ?? (() => Environment.ProcessPath);
         _fileExists = fileExists ?? File.Exists;
-        _commandRunner = commandRunner ?? RunSchtasks;
+        _commandRunner = commandRunner ?? TaskSchedulerHelper.RunSchtasks;
         _currentUserProvider = currentUserProvider ?? (() => WindowsIdentity.GetCurrent().Name);
         _drivesProvider = drivesProvider ?? EnumerateRemovableDrives;
     }
@@ -181,7 +181,7 @@ public class UsbTriggerService : IUsbTriggerService
             var createResult = _commandRunner($"/Create /TN \"{_taskName}\" /XML \"{tempXmlPath}\" /F");
             if (createResult.ExitCode != 0)
             {
-                errorMessage = FormatCommandError("Не удалось создать задачу USB-триггера.", createResult);
+                errorMessage = TaskSchedulerHelper.FormatCommandError("Не удалось создать задачу USB-триггера.", createResult);
                 return false;
             }
 
@@ -210,7 +210,7 @@ public class UsbTriggerService : IUsbTriggerService
             var deleteResult = _commandRunner($"/Delete /TN \"{_taskName}\" /F");
             if (deleteResult.ExitCode != 0)
             {
-                errorMessage = FormatCommandError("Не удалось удалить задачу USB-триггера.", deleteResult);
+                errorMessage = TaskSchedulerHelper.FormatCommandError("Не удалось удалить задачу USB-триггера.", deleteResult);
                 return false;
             }
         }
@@ -332,33 +332,6 @@ public class UsbTriggerService : IUsbTriggerService
         }
 
         return drives;
-    }
-
-    private static TaskCommandResult RunSchtasks(string arguments)
-    {
-        using var process = Process.Start(new ProcessStartInfo
-        {
-            FileName = "schtasks.exe",
-            Arguments = arguments,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        });
-        if (process == null) return new TaskCommandResult(-1, string.Empty, "Не удалось запустить schtasks.exe");
-
-        string stdout = process.StandardOutput.ReadToEnd();
-        string stderr = process.StandardError.ReadToEnd();
-        process.WaitForExit(10000);
-        return new TaskCommandResult(process.ExitCode, stdout, stderr);
-    }
-
-    private static string FormatCommandError(string prefix, TaskCommandResult result)
-    {
-        string details = !string.IsNullOrWhiteSpace(result.StandardError)
-            ? result.StandardError.Trim()
-            : result.StandardOutput.Trim();
-        return string.IsNullOrWhiteSpace(details) ? prefix : $"{prefix} {details}";
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]

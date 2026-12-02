@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using ProjectCapricorn.Constants;
 using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
@@ -22,13 +23,13 @@ public partial class WinlockerOverlayWindow : Window
         "[LOCK_ACTIVE] НЕ УГАДАЛ~ ПОПРОБУЙ ЕЩЁ, ЭТО ЗАБАВНО!"
     ];
 
-    private static readonly SolidColorBrush NodeIdleBg = CreateFrozenBrush(0x08, 0x02, 0x20);
-    private static readonly SolidColorBrush NodeIdleBorder = CreateFrozenBrush(0x42, 0x80, 0xf1);
-    private static readonly SolidColorBrush NodeIdleFg = CreateFrozenBrush(0xf0, 0xf1, 0xf5);
-    private static readonly SolidColorBrush NodeSignalBg = CreateFrozenBrush(0x42, 0x80, 0xf1);
-    private static readonly SolidColorBrush NodeHitBg = CreateFrozenBrush(0x0f, 0xff, 0x55);
-    private static readonly SolidColorBrush NodeMissBg = CreateFrozenBrush(0xfe, 0x09, 0x2b);
-    private static readonly SolidColorBrush DarkTextFg = CreateFrozenBrush(0x04, 0x00, 0x14);
+    private static SolidColorBrush NodeIdleBg => CapriPalette.PanelDark;
+    private static SolidColorBrush NodeIdleBorder => CapriPalette.ElectricBlue;
+    private static SolidColorBrush NodeIdleFg => CapriPalette.GhostWhite;
+    private static SolidColorBrush NodeSignalBg => CapriPalette.ElectricBlue;
+    private static SolidColorBrush NodeHitBg => CapriPalette.NeonGreen;
+    private static SolidColorBrush NodeMissBg => CapriPalette.HazardRed;
+    private static SolidColorBrush DarkTextFg => CapriPalette.DeepVoid;
 
     private const int MaxReplays = 2;
 
@@ -83,13 +84,6 @@ public partial class WinlockerOverlayWindow : Window
         };
         Loaded += WinlockerOverlayWindow_Loaded;
         Closed += (_, _) => CancelPlayback();
-    }
-
-    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
     }
 
     private void InitializeNodeGrid()

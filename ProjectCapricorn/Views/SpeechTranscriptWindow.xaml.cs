@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Threading;
+using ProjectCapricorn.Constants;
 using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
@@ -9,16 +9,8 @@ public partial class SpeechTranscriptWindow : Window
 {
     private const double ChamferSize = 10.0;
     private const string IdlePlaceholder = "Слушаю команду...";
-    private static readonly Brush IdleBrush = new SolidColorBrush(Color.FromRgb(0x8c, 0x98, 0xb3));
-    private static readonly Brush ActiveBrush = new SolidColorBrush(Color.FromRgb(0xf0, 0xf1, 0xf5));
 
     private bool _isHiding;
-
-    static SpeechTranscriptWindow()
-    {
-        IdleBrush.Freeze();
-        ActiveBrush.Freeze();
-    }
 
     public SpeechTranscriptWindow()
     {
@@ -70,7 +62,7 @@ public partial class SpeechTranscriptWindow : Window
         if (string.IsNullOrWhiteSpace(text)) return;
 
         TranscriptText.Text = text.Trim();
-        TranscriptText.Foreground = ActiveBrush;
+        TranscriptText.Foreground = CapriPalette.GhostWhite;
     }
 
     public void UpdatePosition(double petLeft, double petTop, double petWidth, double petHeight)
@@ -99,29 +91,12 @@ public partial class SpeechTranscriptWindow : Window
     private void ResetToIdle()
     {
         TranscriptText.Text = IdlePlaceholder;
-        TranscriptText.Foreground = IdleBrush;
+        TranscriptText.Foreground = CapriPalette.IdleText;
     }
 
     private void TranscriptContainer_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        double w = e.NewSize.Width;
-        double h = e.NewSize.Height;
-        if (w <= 0 || h <= 0) return;
-
-        double c = Math.Min(ChamferSize, Math.Min(w, h) / 2.0);
-        var geometry = new StreamGeometry();
-        using (StreamGeometryContext ctx = geometry.Open())
-        {
-            ctx.BeginFigure(new Point(c, 0), isFilled: true, isClosed: true);
-            ctx.LineTo(new Point(w, 0), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w, h - c), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(w - c, h), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(0, h), isStroked: true, isSmoothJoin: false);
-            ctx.LineTo(new Point(0, c), isStroked: true, isSmoothJoin: false);
-        }
-        geometry.Freeze();
-
-        TranscriptFrame.Data = geometry;
-        TranscriptContentClip.Clip = geometry;
+        if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0) return;
+        HudGeometryHelper.ApplyChamfer(TranscriptFrame, TranscriptContentClip, e.NewSize.Width, e.NewSize.Height, ChamferSize);
     }
 }

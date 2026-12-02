@@ -59,94 +59,23 @@ public sealed class TempCleanupService : ITempCleanupService
 
     public static TempCleanupResult Clean(IReadOnlyList<string> targetDirectories)
     {
-        int deletedFiles = 0;
-        int deletedDirs = 0;
-        int skipped = 0;
-        long freedBytes = 0;
+        var stats = new CleanupCounters();
         var processed = new List<string>();
 
         foreach (string root in targetDirectories)
         {
             if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) continue;
             processed.Add(root);
-            CleanDirectory(root, deleteSelf: false, ref deletedFiles, ref deletedDirs, ref skipped, ref freedBytes);
+            FileCleanupHelper.DeleteDirectoryTree(root, deleteSelf: false, ref stats);
         }
 
-        return new TempCleanupResult(deletedFiles, deletedDirs, skipped, freedBytes, processed);
+        return new TempCleanupResult(
+            stats.DeletedFiles,
+            stats.DeletedDirectories,
+            stats.SkippedEntries,
+            stats.FreedBytes,
+            processed);
     }
 
-    private static void CleanDirectory(
-        string directoryPath,
-        bool deleteSelf,
-        ref int deletedFiles,
-        ref int deletedDirs,
-        ref int skipped,
-        ref long freedBytes)
-    {
-        IEnumerable<string> files;
-        try
-        {
-            files = Directory.EnumerateFiles(directoryPath);
-        }
-        catch
-        {
-            skipped++;
-            return;
-        }
-
-        foreach (string file in files)
-        {
-            try
-            {
-                var info = new FileInfo(file);
-                long size = info.Exists ? info.Length : 0;
-                if (info.IsReadOnly) info.IsReadOnly = false;
-                File.Delete(file);
-                deletedFiles++;
-                freedBytes += size;
-            }
-            catch
-            {
-                skipped++;
-            }
-        }
-
-        IEnumerable<string> subDirs;
-        try
-        {
-            subDirs = Directory.EnumerateDirectories(directoryPath);
-        }
-        catch
-        {
-            skipped++;
-            return;
-        }
-
-        foreach (string subDir in subDirs)
-        {
-            CleanDirectory(subDir, deleteSelf: true, ref deletedFiles, ref deletedDirs, ref skipped, ref freedBytes);
-        }
-
-        if (!deleteSelf) return;
-
-        try
-        {
-            Directory.Delete(directoryPath, recursive: false);
-            deletedDirs++;
-        }
-        catch
-        {
-            skipped++;
-        }
-    }
-
-    public static string FormatSize(long bytes)
-    {
-        if (bytes < 1024) return $"{bytes} Б";
-        double kb = bytes / 1024.0;
-        if (kb < 1024) return $"{kb:F1} КБ";
-        double mb = kb / 1024.0;
-        if (mb < 1024) return $"{mb:F1} МБ";
-        return $"{mb / 1024.0:F2} ГБ";
-    }
+    public static string FormatSize(long bytes) => FileCleanupHelper.FormatSize(bytes);
 }
