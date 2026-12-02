@@ -53,6 +53,7 @@ project-capricorn/
 │       ├── ModAssetServiceTests.cs
 │       ├── ProgramAndProcessServiceTests.cs
 │       ├── RegistryAuditServiceTests.cs
+│       ├── ScreenGlitchServiceTests.cs
 │       ├── SettingsTests.cs
 │       ├── SingleInstanceGuardTests.cs
 │       ├── SoundServiceTests.cs
@@ -82,15 +83,19 @@ project-capricorn/
     │   ├── MusicIslandWindow.xaml(.cs)        # Фиксированный музыкальный островок вверху экрана
     │   ├── UpdateDialogWindow.xaml(.cs)       # Окно подтверждения и загрузки OTA-обновления
     │   ├── WinlockerOverlayWindow.xaml(.cs)   # Полноэкранный оверлей пранк-винлокера с мини-игрой взлома матрицы узлов
-    │   └── PowerTransitionOverlayWindow.xaml(.cs) # Полноэкранный CRT-оверлей анимации перед операциями питания/сессии
-    ├── Models/              # Модели данных (AppSettings, KeybindModels, UpdateInfo, ReleaseHistoryItem)
+    │   ├── PowerTransitionOverlayWindow.xaml(.cs) # Полноэкранный CRT-оверлей анимации перед операциями питания/сессии
+    │   └── WpfHudWindowHost.cs               # WPF-адаптер порта IHudWindowHost для управления окнами и Application
+    ├── Models/              # Модели данных (AppSettings, KeybindModels, ScreenBounds, UpdateInfo, ReleaseHistoryItem)
     ├── Constants/           # Константы и шаблоны реплик (CapriPhrases)
     ├── Services/            # Сервисы бизнес-логики и интеграций
-    │   ├── AppCoordinator.cs                 # Оркестрация сервисов, таймеров, STT и дочерних окон (через ICharacterView / IUiDispatcher)
+    │   ├── AppCoordinator.cs                 # Оркестрация сервисов, таймеров, STT и дочерних окон (через порты без прямой привязки к WPF)
     │   ├── AppCoordinatorServices.cs         # Набор зависимостей координатора, собираемый в App.xaml.cs (Composition Root)
     │   ├── ICharacterView.cs                 # Порт главного окна персонажа для инверсии зависимостей
     │   ├── IHudCoordinator.cs                # Порт координатора для взаимодействия со стороны MainWindow
-    │   ├── IUiDispatcher.cs                  # Абстракция диспетчера UI-потока (IUiDispatcher / WpfUiDispatcher)
+    │   ├── IHudWindowHost.cs                 # Порт UI-оболочки (окна, островки, прозрачность, завершение приложения)
+    │   ├── IScreenGlitchService.cs           # Порт сервиса экранных глитчей и оверлея IScreenGlitchOverlay
+    │   ├── IUiDispatcher.cs                  # Абстракция диспетчера и таймеров UI-потока (IUiDispatcher / IUiTimer)
+    │   ├── WpfUiDispatcher.cs                # WPF-реализация IUiDispatcher и WpfUiTimer
     │   ├── AudioInputDeviceHelper.cs         # Список и выбор микрофонов (NAudio WaveIn)
     │   ├── AutoStartService.cs               # Автозагрузка Windows через Планировщик заданий (Task Scheduler)
     │   ├── CapriPrankService.cs              # Временные пранки Капри (мышь, реестр Диспетчера задач, переворот экрана, блокировка ввода/сети/звука, краши, фейк-ошибки, смена раскладки)
@@ -120,7 +125,8 @@ project-capricorn/
     │   ├── WinlockerBreachGame.cs            # Логика 4-раундовой мини-игры взлома для винлокера
     │   ├── CommandDispatcher.cs              # Парсинг и диспетчеризация команд с алиасами
     │   ├── DeviceBatteryService.cs           # Опрос заряда Bluetooth-устройств (SetupAPI + WinRT)
-    │   ├── ISpeechRecognitionService.cs      # Общий интерфейс движков распознавания речи
+    │   ├── ISpeechRecognitionService.cs      # Общий интерфейс движков распознавания речи и ISpeechRecognitionFactory
+    │   ├── SpeechRecognitionFactory.cs       # Фабрика движков распознавания речи (Vosk, Whisper, Sherpa, GigaAM)
     │   ├── ModelDownloadHelper.cs            # Загрузка и распаковка моделей STT
     │   ├── VoskSpeechRecognitionService.cs   # Распознавание речи через Vosk
     │   ├── WhisperSpeechRecognitionService.cs# Распознавание речи через Whisper.net
