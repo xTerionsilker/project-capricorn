@@ -13,7 +13,8 @@ public enum SpeechRecognitionEngine
 {
     Vosk = 0,
     Whisper = 1,
-    Sherpa = 2
+    Sherpa = 2,
+    GigaAM = 3
 }
 
 public enum MusicProvider

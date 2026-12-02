@@ -126,6 +126,7 @@ public sealed class DiscordRichPresenceService : IDisposable
         {
             SpeechRecognitionEngine.Whisper => "WHISPER",
             SpeechRecognitionEngine.Sherpa => "SHERPA",
+            SpeechRecognitionEngine.GigaAM => "GIGAAM-V4",
             _ => "VOSK"
         };
         return $"Модель STT: {engineName}";

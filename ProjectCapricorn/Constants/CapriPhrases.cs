@@ -640,6 +640,66 @@ public static class CapriPhrases
     ];
     public static string SherpaDownloadFailed(string errorMessage) => PickFormat(SherpaDownloadFailedVariants, errorMessage);
 
+    private static readonly string[] GigaAmDownloadingVariants =
+    [
+        "Тяну GigaAM-v4 (~240 МБ)! Он тяжёленький, но слышит как сова~",
+        "Качаю GigaAM-v4 (RU+EN)! Не дёргай кабель, он уже в пути~",
+        "Загружаю GigaAM-v4 CTC E2E... Потерпи немного, оно того стоит!",
+        "Скачиваю уши GigaAM-v4 (~240 МБ)! Скоро буду ловить даже шёпот~",
+        "Пакет GigaAM-v4 уже качается! Пара мгновений — и проверим слух~"
+    ];
+    public static string GigaAmDownloading => Pick(GigaAmDownloadingVariants);
+
+    private static readonly string[] GigaAmModelMissingVariants =
+    [
+        "Файлы GigaAM-v4 куда-то пропали! Кто-то убирался на диске?",
+        "Не нашла модель GigaAM-v4! Без неё у меня временная глухота~",
+        "GigaAM-v4 исчез! Придётся скачать заново или сменить движок~",
+        "Пусто вместо GigaAM-v4! Они там точно не удаляли папку models?",
+        "Модель GigaAM-v4 не найдена! Без неё я команды не услышу~"
+    ];
+    public static string GigaAmModelMissing => Pick(GigaAmModelMissingVariants);
+
+    private static readonly string[] GigaAmInitializingVariants =
+    [
+        "Разогреваю GigaAM-v4... Секунду на калибровку!",
+        "Запускаю GigaAM-v4! Сейчас он проснётся и начнёт слушать~",
+        "Инициализирую GigaAM-v4 CTC... Почти готово!",
+        "Подключаю нейросеть GigaAM-v4... Секундочку, настраиваю частоту~",
+        "Бужу GigaAM-v4! Сейчас начнёт ловить каждое слово~"
+    ];
+    public static string GigaAmInitializing => Pick(GigaAmInitializingVariants);
+
+    private static readonly string[] GigaAmReadyVariants =
+    [
+        "GigaAM-v4 в деле! Скажи «Капри», и я сразу откликнусь~",
+        "GigaAM-v4 на связи! Ну, давай, удиви меня командой~",
+        "Слух через GigaAM-v4 активирован! Они говорят, он понимает даже сленг~",
+        "GigaAM-v4 запущен! Жду твоих приказов, оператор~",
+        "Готова слушать через GigaAM-v4! Говори чётко или не очень — разберусь~"
+    ];
+    public static string GigaAmReady => Pick(GigaAmReadyVariants);
+
+    private static readonly string[] GigaAmDownloadFailedVariants =
+    [
+        "GigaAM-v4 упёрся при загрузке: {0}. Может, сеть моргнула?",
+        "Не вышло скачать GigaAM-v4: {0}! Попробуем чуть позже~",
+        "Ошибка загрузки GigaAM-v4: {0}. Может, выбрать другой движок?",
+        "Загрузка GigaAM-v4 сорвалась: {0}! Проверь интернет~",
+        "GigaAM-v4 отказался качаться: {0}! Сервер сегодня капризничает~"
+    ];
+    public static string GigaAmDownloadFailed(string errorMessage) => PickFormat(GigaAmDownloadFailedVariants, errorMessage);
+
+    private static readonly string[] GigaAmErrorVariants =
+    [
+        "GigaAM-v4 споткнулся: {0}. Ничего, сейчас поднимемся!",
+        "Упс, сбой в GigaAM-v4: {0}!",
+        "Ошибка распознавания GigaAM-v4: {0}. Попробуй повторить~",
+        "GigaAM-v4 поперхнулся звуком: {0}!",
+        "Что-то пошло не так в GigaAM-v4: {0}. Уже чиню~"
+    ];
+    public static string GigaAmError(string errorMessage) => PickFormat(GigaAmErrorVariants, errorMessage);
+
     // --- Запуск и завершение программ ---
     private static readonly string[] ProgramNotFoundVariants =
     [

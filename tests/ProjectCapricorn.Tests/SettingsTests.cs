@@ -53,16 +53,23 @@ public class SettingsTests
     }
 
     [Fact]
-    public void SettingsWindow_AllowedSpeechEngines_ContainsAllThreeInOrder()
+    public void SettingsWindow_AllowedSpeechEngines_ContainsAllFourInOrder()
     {
         SpeechRecognitionEngine[] expected =
         [
             SpeechRecognitionEngine.Vosk,
             SpeechRecognitionEngine.Whisper,
-            SpeechRecognitionEngine.Sherpa
+            SpeechRecognitionEngine.Sherpa,
+            SpeechRecognitionEngine.GigaAM
         ];
         Assert.Equal(expected, SettingsWindow.AllowedSpeechEngines);
-        Assert.Equal(["VOSK", "WHISPER", "SHERPA"], SettingsWindow.SpeechEngineLabels);
+        Assert.Equal(["VOSK", "WHISPER", "SHERPA", "GIGAAM-V4"], SettingsWindow.SpeechEngineLabels);
+    }
+
+    [Fact]
+    public void DiscordRichPresenceService_BuildState_FormatsGigaAmEngine()
+    {
+        Assert.Equal("Модель STT: GIGAAM-V4", DiscordRichPresenceService.BuildState(SpeechRecognitionEngine.GigaAM));
     }
 
     [Fact]

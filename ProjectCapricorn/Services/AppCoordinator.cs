@@ -264,6 +264,7 @@ public sealed class AppCoordinator : IHudCoordinator
         {
             SpeechRecognitionEngine.Whisper => new WhisperSpeechRecognitionService(deviceNumber),
             SpeechRecognitionEngine.Sherpa => new SherpaSpeechRecognitionService(deviceNumber),
+            SpeechRecognitionEngine.GigaAM => new GigaAmSpeechRecognitionService(deviceNumber),
             _ => new VoskSpeechRecognitionService(deviceNumber)
         };
 

@@ -121,6 +121,7 @@ project-capricorn/
     │   ├── VoskSpeechRecognitionService.cs   # Распознавание речи через Vosk
     │   ├── WhisperSpeechRecognitionService.cs# Распознавание речи через Whisper.net
     │   ├── SherpaSpeechRecognitionService.cs # Распознавание речи через Sherpa-ONNX
+    │   ├── GigaAmSpeechRecognitionService.cs # Распознавание речи через GigaAM-v4 CTC E2E (Sherpa-ONNX OfflineRecognizer)
     │   ├── TrayIconService.cs                # Интеграция с системным треем (Shell_NotifyIcon)
     │   ├── UninstallService.cs               # Полное автоудаление настроек, моделей STT, задачи планировщика и приложения
     │   ├── UpdateService.cs                  # Проверка релизов GitHub, загрузка и перезапуск
@@ -256,11 +257,12 @@ project-capricorn/
   - Получение текущего трека, статуса воспроизведения, таймлайна и кэшированной обложки (`ThumbnailBytes`) через WinRT SMTC в зависимости от выбранного `MusicProvider` (`Spotify` или `YouTubeMusic`, с fallback на заголовок окна для Spotify).
   - Поиск и запуск композиций через `spotify:search:` (Spotify) или `https://music.youtube.com/search?q=` (YouTube Music).
 
-- **`Services/ISpeechRecognitionService.cs` и движки STT (`Vosk`, `Whisper`, `Sherpa`)**  
+- **`Services/ISpeechRecognitionService.cs` и движки STT (`Vosk`, `Whisper`, `Sherpa`, `GigaAM-v4`)**  
   Локальное распознавание речи с потоковым захватом микрофона через `NAudio` (16 кГц / 16 бит / Моно):
   - `VoskSpeechRecognitionService.cs` — движок на базе `Vosk.VoskRecognizer` (модель `vosk-model-small-ru-0.22`).
   - `WhisperSpeechRecognitionService.cs` — движок на базе `Whisper.net`.
-  - `SherpaSpeechRecognitionService.cs` — движок на базе `org.k2fsa.sherpa.onnx`.
+  - `SherpaSpeechRecognitionService.cs` — движок на базе `org.k2fsa.sherpa.onnx` (`OnlineRecognizer`, Zipformer2).
+  - `GigaAmSpeechRecognitionService.cs` — движок на базе `org.k2fsa.sherpa.onnx` (`OfflineRecognizer`, `nemo_ctc`, модель `GigaAM-v4` RU+EN E2E CTC INT8 с нарезкой фраз по RMS VAD).
   - `ModelDownloadHelper.cs` — загрузка и распаковка моделей речи в `%AppData%/ProjectCapricorn/models/`.
 
 ---

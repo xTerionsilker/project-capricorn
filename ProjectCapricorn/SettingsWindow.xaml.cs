@@ -27,9 +27,10 @@ public partial class SettingsWindow : Window
     [
         SpeechRecognitionEngine.Vosk,
         SpeechRecognitionEngine.Whisper,
-        SpeechRecognitionEngine.Sherpa
+        SpeechRecognitionEngine.Sherpa,
+        SpeechRecognitionEngine.GigaAM
     ];
-    public static readonly string[] SpeechEngineLabels = ["VOSK", "WHISPER", "SHERPA"];
+    public static readonly string[] SpeechEngineLabels = ["VOSK", "WHISPER", "SHERPA", "GIGAAM-V4"];
     public static readonly MusicProvider[] AllowedMusicProviders =
     [
         MusicProvider.Spotify,
