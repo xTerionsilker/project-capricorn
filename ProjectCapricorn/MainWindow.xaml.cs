@@ -96,7 +96,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         "Assets/Sprites/Character/6.png"
     ];
 
-    private readonly BitmapImage[] _characterBitmaps = new BitmapImage[CharacterSpriteUris.Length];
+    private readonly List<BitmapImage> _characterBitmaps = [];
     private int _currentSpriteIndex;
 
     static MainWindow()
@@ -997,29 +997,61 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
 
     private void InitializeSprites()
     {
-        for (int i = 0; i < CharacterSpriteUris.Length; i++)
+        ModAssetService.EnsureModDirectoriesExist();
+        _characterBitmaps.Clear();
+
+        var resolved = ModAssetService.ResolveCharacterSprites(CharacterSpriteUris);
+        foreach (SpriteAssetSource source in resolved)
         {
-            var uri = new Uri($"pack://application:,,,/ProjectCapricorn;component/{CharacterSpriteUris[i]}", UriKind.Absolute);
+            BitmapImage? bmp = null;
+            if (source.IsModFile && source.FilePath != null)
+            {
+                bmp = TryLoadBitmap(new Uri(source.FilePath, UriKind.Absolute));
+            }
+
+            if (bmp == null && source.BuiltInRelativeUri != null)
+            {
+                bmp = TryLoadBitmap(new Uri($"pack://application:,,,/ProjectCapricorn;component/{source.BuiltInRelativeUri}", UriKind.Absolute));
+            }
+
+            if (bmp != null)
+            {
+                _characterBitmaps.Add(bmp);
+            }
+        }
+
+        if (_characterBitmaps.Count == 0) return;
+
+        _currentSpriteIndex = 0;
+        CharacterImage.Source = _characterBitmaps[0];
+        UpdateAuraBrushesSource();
+    }
+
+    private static BitmapImage? TryLoadBitmap(Uri uri)
+    {
+        try
+        {
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.UriSource = uri;
             bmp.CacheOption = BitmapCacheOption.OnLoad;
             bmp.EndInit();
             bmp.Freeze();
-            _characterBitmaps[i] = bmp;
+            return bmp;
         }
-        _currentSpriteIndex = 0;
-        CharacterImage.Source = _characterBitmaps[0];
-        UpdateAuraBrushesSource();
+        catch
+        {
+            return null;
+        }
     }
 
     public void ChangeToRandomSprite()
     {
-        if (_characterBitmaps.Length <= 1) return;
+        if (_characterBitmaps.Count <= 1) return;
         int nextIndex;
         do
         {
-            nextIndex = _rand.Next(_characterBitmaps.Length);
+            nextIndex = _rand.Next(_characterBitmaps.Count);
         } while (nextIndex == _currentSpriteIndex);
 
         _currentSpriteIndex = nextIndex;
