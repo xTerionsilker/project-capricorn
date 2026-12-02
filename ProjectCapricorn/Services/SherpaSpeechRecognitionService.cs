@@ -15,6 +15,7 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
     private OnlineStream? _stream;
     private WaveIn? _waveIn;
     private readonly object _sync = new();
+    private float[] _sampleBuffer = [];
     private readonly int _deviceNumber;
     private bool _isDisposed;
 
@@ -111,16 +112,16 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
         if (_isDisposed || _recognizer == null || _stream == null || e.BytesRecorded < 2) return;
 
         int sampleCount = e.BytesRecorded / 2;
-        var samples = new float[sampleCount];
+        if (_sampleBuffer.Length != sampleCount) _sampleBuffer = new float[sampleCount];
         for (int i = 0; i < sampleCount; i++)
         {
-            samples[i] = BitConverter.ToInt16(e.Buffer, i * 2) / 32768f;
+            _sampleBuffer[i] = BitConverter.ToInt16(e.Buffer, i * 2) / 32768f;
         }
 
         lock (_sync)
         {
             if (_isDisposed || _recognizer == null || _stream == null) return;
-            _stream.AcceptWaveform(16000, samples);
+            _stream.AcceptWaveform(16000, _sampleBuffer);
             while (_recognizer.IsReady(_stream))
             {
                 _recognizer.Decode(_stream);

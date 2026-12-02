@@ -29,6 +29,7 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
     private Task? _workerTask;
 
     private readonly List<float> _speechBuffer = [];
+    private float[] _chunkBuffer = [];
     private readonly int _deviceNumber;
     private bool _isSpeaking;
     private int _silenceMs;
@@ -114,13 +115,13 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
         if (_isDisposed || _segmentQueue == null || e.BytesRecorded < 2) return;
 
         int sampleCount = e.BytesRecorded / 2;
+        if (_chunkBuffer.Length < sampleCount) _chunkBuffer = new float[sampleCount];
         double sumSq = 0;
-        var chunk = new float[sampleCount];
         for (int i = 0; i < sampleCount; i++)
         {
             short sample = BitConverter.ToInt16(e.Buffer, i * 2);
             float normalized = sample / 32768f;
-            chunk[i] = normalized;
+            _chunkBuffer[i] = normalized;
             sumSq += normalized * normalized;
         }
 
@@ -131,12 +132,12 @@ public sealed class GigaAmSpeechRecognitionService : ISpeechRecognitionService
         {
             _isSpeaking = true;
             _silenceMs = 0;
-            _speechBuffer.AddRange(chunk);
+            _speechBuffer.AddRange(_chunkBuffer.AsSpan(0, sampleCount));
         }
         else if (_isSpeaking)
         {
             _silenceMs += chunkMs;
-            _speechBuffer.AddRange(chunk);
+            _speechBuffer.AddRange(_chunkBuffer.AsSpan(0, sampleCount));
             if (_silenceMs >= SilenceFlushMs)
             {
                 FlushSpeechBuffer();

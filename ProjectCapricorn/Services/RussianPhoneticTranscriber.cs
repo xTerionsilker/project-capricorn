@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text;
 
 namespace ProjectCapricorn.Services;
@@ -28,14 +29,14 @@ internal static class RussianPhoneticTranscriber
         ("ю", "yu")
     ];
 
-    private static readonly Dictionary<char, char> BaseCharMap = new()
+    private static readonly FrozenDictionary<char, char> BaseCharMap = new Dictionary<char, char>
     {
         ['а'] = 'a', ['б'] = 'b', ['в'] = 'v', ['г'] = 'g', ['д'] = 'd',
         ['е'] = 'e', ['з'] = 'z', ['и'] = 'i', ['й'] = 'y', ['к'] = 'k',
         ['л'] = 'l', ['м'] = 'm', ['н'] = 'n', ['о'] = 'o', ['п'] = 'p',
         ['р'] = 'r', ['с'] = 's', ['т'] = 't', ['у'] = 'u', ['ф'] = 'f',
         ['ы'] = 'y', ['э'] = 'e'
-    };
+    }.ToFrozenDictionary();
 
     public static bool ContainsCyrillic(string text)
     {
