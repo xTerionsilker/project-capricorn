@@ -334,6 +334,99 @@ public class CommandDispatcherTests
     }
 
     [Theory]
+    [InlineData("1.", "Google Chrome")]
+    [InlineData("Первый.", "Google Chrome")]
+    [InlineData("Первое!", "Google Chrome")]
+    [InlineData("Раз", "Google Chrome")]
+    [InlineData("2-й", "Chrome Canary")]
+    [InlineData("2-ой.", "Chrome Canary")]
+    [InlineData("Второе.", "Chrome Canary")]
+    [InlineData("№ 2", "Chrome Canary")]
+    [InlineData("Номер 2.", "Chrome Canary")]
+    [InlineData("Вариант номер два!", "Chrome Canary")]
+    [InlineData("Второй вариант", "Chrome Canary")]
+    [InlineData("Давай второй", "Chrome Canary")]
+    [InlineData("Запусти 2", "Chrome Canary")]
+    [InlineData("Открой первый", "Google Chrome")]
+    [InlineData("Выбираю 3.", "Chrome Remote Desktop")]
+    [InlineData("Под номером три", "Chrome Remote Desktop")]
+    [InlineData("3rd.", "Chrome Remote Desktop")]
+    [InlineData("Third", "Chrome Remote Desktop")]
+    public void TryHandlePendingSelectionInput_LaunchVoiceVariantsAndPunctuation_LaunchesExpectedProgram(
+        string voiceInput,
+        string expected)
+    {
+        var launcher = new FakeProgramLauncher();
+        var dispatcher = CreateDispatcher(programLauncher: launcher);
+
+        Assert.True(dispatcher.Execute("запусти chrome"));
+        Assert.True(dispatcher.TryHandlePendingSelectionInput(voiceInput));
+        Assert.False(dispatcher.HasPendingSelection);
+        Assert.Equal(expected, launcher.Launched?.DisplayName);
+    }
+
+    [Theory]
+    [InlineData("Отмена.")]
+    [InlineData("Не надо!")]
+    [InlineData("ноль")]
+    [InlineData("Ну, отмена.")]
+    public void TryHandlePendingSelectionInput_CancelVariantsWithPunctuation_CancelsSelection(string cancelInput)
+    {
+        var launcher = new FakeProgramLauncher();
+        var dispatcher = CreateDispatcher(programLauncher: launcher);
+
+        Assert.True(dispatcher.Execute("запусти chrome"));
+        Assert.True(dispatcher.TryHandlePendingSelectionInput(cancelInput));
+        Assert.False(dispatcher.HasPendingSelection);
+        Assert.Null(launcher.Launched);
+    }
+
+    [Theory]
+    [InlineData("2.", "notepad++")]
+    [InlineData("Второй вариант.", "notepad++")]
+    [InlineData("Убей 2", "notepad++")]
+    [InlineData("Закрой первый", "notepad")]
+    public void TryHandlePendingSelectionInput_KillVoiceVariants_KillsExpectedProcess(
+        string voiceInput,
+        string expectedProcess)
+    {
+        var killer = new FakeProcessKiller();
+        var dispatcher = CreateDispatcher(processKiller: killer);
+
+        Assert.True(dispatcher.Execute("убей notepad"));
+        Assert.True(dispatcher.TryHandlePendingSelectionInput(voiceInput));
+        Assert.False(dispatcher.HasPendingSelection);
+        Assert.Equal(expectedProcess, killer.Killed?.ProcessName);
+    }
+
+    [Theory]
+    [InlineData("у меня два монитора")]
+    [InlineData("запусти 7zip")]
+    [InlineData("в первом раунде")]
+    public void TryHandlePendingSelectionInput_UnrelatedSpeechWithNumbers_ReturnsFalseAndKeepsSelection(string noise)
+    {
+        var launcher = new FakeProgramLauncher();
+        var dispatcher = CreateDispatcher(programLauncher: launcher);
+
+        Assert.True(dispatcher.Execute("запусти chrome"));
+        Assert.False(dispatcher.TryHandlePendingSelectionInput(noise));
+        Assert.True(dispatcher.HasPendingSelection);
+        Assert.Null(launcher.Launched);
+    }
+
+    [Fact]
+    public void TryHandlePendingSelectionInput_OutOfRangeIndex_KeepsPendingSelection()
+    {
+        var launcher = new FakeProgramLauncher();
+        var dispatcher = CreateDispatcher(programLauncher: launcher);
+
+        Assert.True(dispatcher.Execute("запусти chrome"));
+        Assert.True(dispatcher.TryHandlePendingSelectionInput("5."));
+        Assert.True(dispatcher.HasPendingSelection);
+        Assert.Null(launcher.Launched);
+    }
+
+    [Theory]
     [InlineData("уйди")]
     [InlineData("Уходи")]
     [InlineData("выход")]
