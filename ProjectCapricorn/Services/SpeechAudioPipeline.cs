@@ -11,6 +11,43 @@ namespace ProjectCapricorn.Services;
 internal static class SpeechAudioPipeline
 {
     public const int DefaultSampleRate = 16000;
+    public const float MinMicrophoneGain = 0.1f;
+    public const float MaxMicrophoneGain = 3.0f;
+
+    public static float ClampMicrophoneGain(double gain) =>
+        double.IsNaN(gain) || double.IsInfinity(gain)
+            ? 1.0f
+            : (float)Math.Clamp(gain, MinMicrophoneGain, MaxMicrophoneGain);
+
+    public static void ApplyPcm16Gain(byte[] pcmBytes, int byteCount, float gain)
+    {
+        if (byteCount < 2 || MathF.Abs(gain - 1.0f) < 0.001f) return;
+
+        int sampleCount = Math.Min(byteCount / 2, pcmBytes.Length / 2);
+        Span<short> pcm = MemoryMarshal.Cast<byte, short>(pcmBytes.AsSpan(0, sampleCount * 2));
+        for (int i = 0; i < sampleCount; i++)
+        {
+            float scaled = pcm[i] * gain;
+            pcm[i] = (short)Math.Clamp((int)MathF.Round(scaled), short.MinValue, short.MaxValue);
+        }
+    }
+
+    public static float CalculatePcm16PeakLevel(byte[] pcmBytes, int byteCount)
+    {
+        if (byteCount < 2) return 0f;
+
+        int sampleCount = Math.Min(byteCount / 2, pcmBytes.Length / 2);
+        ReadOnlySpan<short> pcm = MemoryMarshal.Cast<byte, short>(pcmBytes.AsSpan(0, sampleCount * 2));
+        int maxAbs = 0;
+        for (int i = 0; i < sampleCount; i++)
+        {
+            int sample = pcm[i];
+            int abs = sample == short.MinValue ? 32768 : Math.Abs(sample);
+            if (abs > maxAbs) maxAbs = abs;
+        }
+
+        return Math.Clamp(maxAbs / 32768f, 0f, 1f);
+    }
 
     public static WaveIn CreateWaveIn(int deviceNumber, int sampleRate = DefaultSampleRate)
     {
@@ -57,7 +94,11 @@ internal sealed class VoiceActivitySegmentBuffer(
     private bool _isSpeaking;
     private int _silenceMs;
 
-    public void ProcessPcm16(byte[] pcmBytes, int byteCount, ChannelWriter<(float[] Buffer, int Length)> writer)
+    public void ProcessPcm16(
+        byte[] pcmBytes,
+        int byteCount,
+        ChannelWriter<(float[] Buffer, int Length)> writer,
+        float gain = 1.0f)
     {
         if (byteCount < 2) return;
 
@@ -68,7 +109,7 @@ internal sealed class VoiceActivitySegmentBuffer(
         double sumSq = 0;
         for (int i = 0; i < sampleCount; i++)
         {
-            float normalized = pcm[i] / 32768f;
+            float normalized = Math.Clamp((pcm[i] / 32768f) * gain, -1.0f, 1.0f);
             _chunkBuffer[i] = normalized;
             sumSq += normalized * normalized;
         }

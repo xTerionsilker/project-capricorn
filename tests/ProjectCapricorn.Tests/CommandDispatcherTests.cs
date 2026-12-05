@@ -19,7 +19,8 @@ public class CommandDispatcherTests
         IProcessKillerService? processKiller = null,
         IBrowserCleanupService? browserCleanup = null,
         Action? shutdownApp = null,
-        Action<SystemPowerAction, Action>? executePowerWithAnimation = null) =>
+        Action<SystemPowerAction, Action>? executePowerWithAnimation = null,
+        IYouTubeService? youTube = null) =>
         new(
             media ?? new MusicMediaService(),
             bubble ?? new SpeechBubbleService(),
@@ -34,7 +35,8 @@ public class CommandDispatcherTests
             openUrl: openUrl,
             checkUpdates: checkUpdates,
             shutdownApp: shutdownApp,
-            executePowerWithAnimation: executePowerWithAnimation);
+            executePowerWithAnimation: executePowerWithAnimation,
+            youTube: youTube);
     [Theory]
     [InlineData("гугл погода в москве", "https://www.google.com/search?q=%D0%BF%D0%BE%D0%B3%D0%BE%D0%B4%D0%B0%20%D0%B2%20%D0%BC%D0%BE%D1%81%D0%BA%D0%B2%D0%B5")]
     [InlineData("загугли C# 13", "https://www.google.com/search?q=C%23%2013")]
@@ -493,5 +495,111 @@ public class CommandDispatcherTests
             LastTargets = targets;
             return Task.FromResult(new BrowserCleanupResult(targets, 3, 1, 0, 1024, ["Google Chrome"]));
         }
+    }
+
+    private sealed class FakeYouTubeService : IYouTubeService
+    {
+        public string? LastQuery { get; private set; }
+        public List<YouTubeVideoCandidate> Results { get; } =
+        [
+            new("vid1", "Первый ролик", "Channel 1", "3:10", "https://www.youtube.com/watch?v=vid1"),
+            new("vid2", "Второй ролик", "Channel 2", "5:20", "https://www.youtube.com/watch?v=vid2"),
+            new("vid3", "Третий ролик", "Channel 3", "10:05", "https://www.youtube.com/watch?v=vid3"),
+            new("vid4", "Четвёртый ролик", "Channel 4", "1:45", "https://www.youtube.com/watch?v=vid4"),
+            new("vid5", "Пятый ролик", "Channel 5", "8:00", "https://www.youtube.com/watch?v=vid5")
+        ];
+
+        public Task<IReadOnlyList<YouTubeVideoCandidate>> SearchTopVideosAsync(
+            string query,
+            int limit = 5,
+            CancellationToken ct = default)
+        {
+            LastQuery = query;
+            return Task.FromResult<IReadOnlyList<YouTubeVideoCandidate>>(Results.Take(limit).ToList());
+        }
+    }
+
+    [Theory]
+    [InlineData("ютуб", YouTubeService.HomeUrl)]
+    [InlineData("YouTube", YouTubeService.HomeUrl)]
+    [InlineData("открой ютуб", YouTubeService.HomeUrl)]
+    [InlineData("ютуб история", YouTubeService.HistoryUrl)]
+    [InlineData("история ютуб", YouTubeService.HistoryUrl)]
+    [InlineData("открой историю ютуба", YouTubeService.HistoryUrl)]
+    [InlineData("youtube history", YouTubeService.HistoryUrl)]
+    public void Execute_YouTubeNavigationCommands_OpenExpectedUrl(string input, string expectedUrl)
+    {
+        string? openedUrl = null;
+        var dispatcher = CreateDispatcher(openUrl: url => openedUrl = url, youTube: new FakeYouTubeService());
+
+        bool result = dispatcher.Execute(input);
+
+        Assert.True(result);
+        Assert.Equal(expectedUrl, openedUrl);
+        Assert.False(dispatcher.HasPendingSelection);
+    }
+
+    [Theory]
+    [InlineData("ютуб котики", "котики", "2", "https://www.youtube.com/watch?v=vid2")]
+    [InlineData("найди на ютубе C# уроки", "C# уроки", "третий", "https://www.youtube.com/watch?v=vid3")]
+    [InlineData("youtube lofi", "lofi", "открой 5", "https://www.youtube.com/watch?v=vid5")]
+    public void Execute_YouTubeSearchCommand_ProposesFiveOptionsAndOpensSelectedVideo(
+        string command,
+        string expectedQuery,
+        string selectionInput,
+        string expectedVideoUrl)
+    {
+        string? openedUrl = null;
+        var fakeYouTube = new FakeYouTubeService();
+        var dispatcher = CreateDispatcher(openUrl: url => openedUrl = url, youTube: fakeYouTube);
+
+        Assert.True(dispatcher.Execute(command));
+        Assert.Equal(expectedQuery, fakeYouTube.LastQuery);
+        Assert.True(dispatcher.HasPendingSelection);
+        Assert.Null(openedUrl);
+
+        Assert.True(dispatcher.Execute(selectionInput));
+        Assert.False(dispatcher.HasPendingSelection);
+        Assert.Equal(expectedVideoUrl, openedUrl);
+    }
+
+    [Fact]
+    public void Execute_YouTubeSearchCancel_ClearsPendingSelectionWithoutOpening()
+    {
+        string? openedUrl = null;
+        var dispatcher = CreateDispatcher(openUrl: url => openedUrl = url, youTube: new FakeYouTubeService());
+
+        Assert.True(dispatcher.Execute("ютуб музыка"));
+        Assert.True(dispatcher.HasPendingSelection);
+
+        Assert.True(dispatcher.Execute("отмена"));
+        Assert.False(dispatcher.HasPendingSelection);
+        Assert.Null(openedUrl);
+    }
+
+    [Fact]
+    public void YouTubeService_ParseSearchResultsFromHtml_ExtractsDeduplicatedTopFiveCandidates()
+    {
+        const string html = """
+            <html><script>var ytInitialData = {"contents":{"items":[
+                {"videoRenderer":{"videoId":"id1","title":{"runs":[{"text":"Track {1} \"Live\""}]},"ownerText":{"runs":[{"text":"Ch1"}]},"lengthText":{"simpleText":"3:12"}}},
+                {"videoRenderer":{"videoId":"id1","title":{"runs":[{"text":"Duplicate"}]},"lengthText":{"simpleText":"3:12"}}},
+                {"videoRenderer":{"videoId":"id2","title":{"simpleText":"Video 2"},"lengthText":{"simpleText":"4:00"}}},
+                {"videoRenderer":{"videoId":"id3","title":{"runs":[{"text":"Video 3"}]},"lengthText":{"simpleText":"5:00"}}},
+                {"videoRenderer":{"videoId":"id4","title":{"runs":[{"text":"Video 4"}]},"lengthText":{"simpleText":"6:00"}}},
+                {"videoRenderer":{"videoId":"id5","title":{"runs":[{"text":"Video 5"}]},"lengthText":{"simpleText":"7:00"}}},
+                {"videoRenderer":{"videoId":"id6","title":{"runs":[{"text":"Video 6"}]},"lengthText":{"simpleText":"8:00"}}}
+            ]}};</script></html>
+            """;
+
+        IReadOnlyList<YouTubeVideoCandidate> results = YouTubeService.ParseSearchResultsFromHtml(html, 5);
+
+        Assert.Equal(5, results.Count);
+        Assert.Equal("id1", results[0].VideoId);
+        Assert.Equal("Track {1} \"Live\"", results[0].Title);
+        Assert.Equal("Ch1", results[0].ChannelName);
+        Assert.Equal("3:12", results[0].DurationText);
+        Assert.Equal("https://www.youtube.com/watch?v=id1", results[0].Url);
+        Assert.Equal("id5", results[4].VideoId);
     }
 }

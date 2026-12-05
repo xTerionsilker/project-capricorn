@@ -13,15 +13,24 @@ public static class WindowClickThroughHelper
     private const int WsExNoActivate = 0x08000000;
 
     /// <summary>
-    /// Скрывает окно из переключателей Alt+Tab и Win+Tab и предотвращает перехват фокуса.
+    /// Вычисляет обновлённый Win32-стиль окна для скрытия из Alt+Tab/Win+Tab.
     /// </summary>
-    public static void HideFromTaskSwitcher(Window window)
+    internal static int ComputeHideFromTaskSwitcherExStyle(int exStyle, bool preventActivation = true)
+    {
+        int updated = exStyle | WsExToolWindow;
+        return preventActivation ? (updated | WsExNoActivate) : (updated & ~WsExNoActivate);
+    }
+
+    /// <summary>
+    /// Скрывает окно из переключателей Alt+Tab и Win+Tab и при необходимости предотвращает перехват фокуса.
+    /// </summary>
+    public static void HideFromTaskSwitcher(Window window, bool preventActivation = true)
     {
         var hwnd = new WindowInteropHelper(window).Handle;
         if (hwnd == IntPtr.Zero) return;
 
         int exStyle = GetWindowLong(hwnd, GwlExStyle);
-        int updated = exStyle | WsExToolWindow | WsExNoActivate;
+        int updated = ComputeHideFromTaskSwitcherExStyle(exStyle, preventActivation);
         if (updated != exStyle)
         {
             _ = SetWindowLong(hwnd, GwlExStyle, updated);

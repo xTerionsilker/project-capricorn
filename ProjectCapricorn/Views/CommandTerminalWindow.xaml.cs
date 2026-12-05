@@ -74,6 +74,7 @@ public partial class CommandTerminalWindow : Window
         AppendLine("  пауза / играй / следующий / предыдущий — управление музыкой");
         AppendLine("  найди <трек> — поиск трека в Spotify / YouTube Music");
         AppendLine("  гугл <запрос> (загугли, погугли, google) — поиск в Google");
+        AppendLine("  ютуб / ютуб история / ютуб <запрос> — YouTube, история или поиск (выбор 1–5)");
         AppendLine("  обновление (обнови, update) — проверить обновления");
         AppendLine("  реестр — найти битые/аномальные/мусорные пути в реестре");
         AppendLine("  отчистить — удалить временные файлы из TEMP и %TEMP%");

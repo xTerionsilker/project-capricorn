@@ -75,6 +75,7 @@ public partial class App : Application
             new ProgramLauncherService(),
             new ProcessKillerService(),
             new BrowserCleanupService(),
+            new YouTubeService(),
             new ScreenGlitchService(dispatcher, () => new Views.ScreenGlitchOverlayWindow()),
             new Views.WpfHudWindowHost(),
             new SpeechRecognitionFactory(),

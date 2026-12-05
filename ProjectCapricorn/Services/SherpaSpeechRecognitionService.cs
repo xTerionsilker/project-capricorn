@@ -23,11 +23,19 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
     private float[] _sampleBuffer = [];
     private readonly int _deviceNumber;
     private readonly Lock _nativeLock = new();
+    private float _microphoneGain;
     private int _isDisposed;
 
-    public SherpaSpeechRecognitionService(int deviceNumber = 0)
+    public SherpaSpeechRecognitionService(int deviceNumber = 0, float microphoneGain = 1.0f)
     {
         _deviceNumber = deviceNumber;
+        _microphoneGain = SpeechAudioPipeline.ClampMicrophoneGain(microphoneGain);
+    }
+
+    public float MicrophoneGain
+    {
+        get => Volatile.Read(ref _microphoneGain);
+        set => Volatile.Write(ref _microphoneGain, SpeechAudioPipeline.ClampMicrophoneGain(value));
     }
 
     public event Action<string>? SpeechRecognized;
@@ -159,10 +167,11 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
                     int sampleCount = length / 2;
                     if (_sampleBuffer.Length != sampleCount) _sampleBuffer = new float[sampleCount];
 
+                    float gain = Volatile.Read(ref _microphoneGain);
                     ReadOnlySpan<short> pcm = MemoryMarshal.Cast<byte, short>(buffer.AsSpan(0, sampleCount * 2));
                     for (int i = 0; i < sampleCount; i++)
                     {
-                        _sampleBuffer[i] = pcm[i] / 32768f;
+                        _sampleBuffer[i] = Math.Clamp((pcm[i] / 32768f) * gain, -1.0f, 1.0f);
                     }
 
                     _stream.AcceptWaveform(16000, _sampleBuffer);

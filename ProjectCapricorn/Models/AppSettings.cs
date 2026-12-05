@@ -42,6 +42,7 @@ public class AppSettings
     public string? SkippedUpdateVersion { get; set; }
     public DateTime? LastUpdateCheckUtc { get; set; }
     public string? MicrophoneDeviceName { get; set; }
+    public double MicrophoneGain { get; set; } = 1.0;
     public string? SelectedMonitorDeviceName { get; set; }
     public bool EffectsOnSelectedMonitorOnly { get; set; }
     public bool MusicIslandEnabled { get; set; } = true;

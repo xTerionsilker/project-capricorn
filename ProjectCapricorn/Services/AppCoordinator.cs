@@ -121,7 +121,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
             checkUpdates: CheckForUpdatesManualAsync,
             onDetailedOutput: WriteToCommandTerminal,
             shutdownApp: () => _dispatcher.BeginInvoke(_window.ShutdownWithAnimation),
-            executePowerWithAnimation: ExecutePowerWithAnimation);
+            executePowerWithAnimation: ExecutePowerWithAnimation,
+            youTube: services.YouTubeService);
     }
 
     public void Initialize()
@@ -237,6 +238,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
         CheckForUpdatesManualAsync,
         _settings.MicrophoneDeviceName,
         OnMicrophoneChanged,
+        _settings.MicrophoneGain,
+        OnMicrophoneGainChanged,
         _settings.SelectedMonitorDeviceName,
         OnMonitorChanged,
         _settings.EffectsOnSelectedMonitorOnly,
@@ -327,6 +330,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
             OnResourceLimitChanged(defaults.ResourceLimitEnabled);
             OnSpeechEngineChanged(defaults.SpeechEngine);
             OnMicrophoneChanged(defaults.MicrophoneDeviceName);
+            OnMicrophoneGainChanged(defaults.MicrophoneGain);
             OnMonitorChanged(defaults.SelectedMonitorDeviceName);
             OnEffectsOnSelectedMonitorOnlyChanged(defaults.EffectsOnSelectedMonitorOnly);
             OnSoundSettingsChanged(defaults.SoundEnabled, defaults.SoundVolume);

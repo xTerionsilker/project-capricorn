@@ -49,6 +49,7 @@ public partial class SettingsWindow : Window
     private readonly Action<bool>? _onAutoCheckUpdatesChanged;
     private readonly Func<System.Threading.Tasks.Task<string>>? _onCheckUpdatesNow;
     private readonly Action<string?>? _onMicrophoneChanged;
+    private readonly Action<double>? _onMicrophoneGainChanged;
     private readonly Action<string?>? _onMonitorChanged;
     private readonly Action<bool>? _onEffectsOnSelectedMonitorOnlyChanged;
     private readonly Action<bool>? _onMusicIslandChanged;
@@ -88,6 +89,8 @@ public partial class SettingsWindow : Window
     private int _lastTimeoutIndex;
     private int _lastGlitchIndex;
     private int _lastSoundPercent;
+    private int _lastMicGainPercent;
+    private readonly MicrophoneMonitorService _micMonitor = new();
     private bool _isInitialized;
     private bool _isExiting;
     private Views.HelpWindow? _activeHelpWindow;
@@ -107,6 +110,7 @@ public partial class SettingsWindow : Window
         _onAutoCheckUpdatesChanged = r.OnAutoCheckUpdatesChanged;
         _onCheckUpdatesNow = r.OnCheckUpdatesManual;
         _onMicrophoneChanged = r.OnMicrophoneChanged;
+        _onMicrophoneGainChanged = r.OnMicrophoneGainChanged;
         _onMonitorChanged = r.OnMonitorChanged;
         _onEffectsOnSelectedMonitorOnlyChanged = r.OnEffectsOnSelectedMonitorOnlyChanged;
         _onMusicIslandChanged = r.OnMusicIslandChanged;
@@ -170,6 +174,9 @@ public partial class SettingsWindow : Window
         int volumePercent = (int)Math.Round(Math.Clamp(r.SoundVolume, 0.0, 1.0) * 100);
         SoundVolumeSlider.Value = volumePercent;
         SoundVolumeLabel.Text = r.SoundEnabled ? $"[{volumePercent}%]" : "[MUTE]";
+        int micGainPercent = (int)Math.Round(SpeechAudioPipeline.ClampMicrophoneGain(r.MicrophoneGain) * 100);
+        MicrophoneGainSlider.Value = micGainPercent;
+        MicrophoneGainLabel.Text = $"[{micGainPercent}%]";
         DiscordRpcCheckBox.IsChecked = r.DiscordRpcEnabled;
         var discordOptions = r.DiscordOptions;
         DiscordShowTrackCheckBox.IsChecked = discordOptions.ShowTrack;
@@ -214,7 +221,10 @@ public partial class SettingsWindow : Window
         _lastTimeoutIndex = timeoutIndex;
         _lastGlitchIndex = glitchIndex;
         _lastSoundPercent = volumePercent;
+        _lastMicGainPercent = micGainPercent;
         _isInitialized = true;
+
+        _micMonitor.LevelChanged += OnMicrophoneMonitorLevelChanged;
 
         WindowAnimationHelper.AttachGlitchAnimations(
             this,
@@ -224,7 +234,12 @@ public partial class SettingsWindow : Window
             canCloseImmediately: () => _isExiting);
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
         Loaded += (_, _) => (SettingsTabControl.SelectedItem as UIElement)?.Focus();
-        Closed += (_, _) => _reminderCountdownTimer.Stop();
+        Closed += (_, _) =>
+        {
+            _reminderCountdownTimer.Stop();
+            _micMonitor.LevelChanged -= OnMicrophoneMonitorLevelChanged;
+            _micMonitor.Dispose();
+        };
         SyncReminderCountdownTimer();
         ApplyPrankOptionsToUi(r.PrankOptions);
         UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
@@ -491,6 +506,12 @@ public partial class SettingsWindow : Window
         SoundVolumeSlider.Value = volumePercent;
         _lastSoundPercent = volumePercent;
 
+        int micGainPercent = (int)Math.Round(SpeechAudioPipeline.ClampMicrophoneGain(settings.MicrophoneGain) * 100);
+        MicrophoneGainSlider.Value = micGainPercent;
+        MicrophoneGainLabel.Text = $"[{micGainPercent}%]";
+        _lastMicGainPercent = micGainPercent;
+        StopMicrophoneTest();
+
         DiscordShowTrackCheckBox.IsChecked = settings.DiscordShowTrack;
         DiscordShowTimestampsCheckBox.IsChecked = settings.DiscordShowTimestamps;
         DiscordShowSpeechEngineCheckBox.IsChecked = settings.DiscordShowSpeechEngine;
@@ -606,7 +627,12 @@ public partial class SettingsWindow : Window
         if (idx >= 0 && idx < _microphoneNames.Count)
         {
             _sound?.Play(SoundEffect.UiClick);
-            _onMicrophoneChanged?.Invoke(_microphoneNames[idx]);
+            string? selectedMic = _microphoneNames[idx];
+            _onMicrophoneChanged?.Invoke(selectedMic);
+            if (_micMonitor.IsRunning)
+            {
+                StartMicrophoneTest(selectedMic);
+            }
         }
     }
 
@@ -805,6 +831,80 @@ public partial class SettingsWindow : Window
         int percent = (int)Math.Round(SoundVolumeSlider.Value);
         SoundVolumeLabel.Text = enabled ? $"[{percent}%]" : "[MUTE]";
         _onSoundSettingsChanged(enabled, percent / 100.0);
+    }
+
+    private void MicrophoneGainSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_isInitialized) return;
+        int percent = (int)Math.Round(e.NewValue);
+        MicrophoneGainLabel.Text = $"[{percent}%]";
+        float gain = SpeechAudioPipeline.ClampMicrophoneGain(percent / 100.0);
+        _micMonitor.Gain = gain;
+        _onMicrophoneGainChanged?.Invoke(gain);
+        if (percent != _lastMicGainPercent)
+        {
+            _lastMicGainPercent = percent;
+            _sound?.Play(SoundEffect.UiTick);
+        }
+    }
+
+    private void MicrophoneTestButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        if (_micMonitor.IsRunning)
+        {
+            StopMicrophoneTest();
+            return;
+        }
+
+        int idx = MicrophoneComboBox.SelectedIndex;
+        string? selectedMic = idx >= 0 && idx < _microphoneNames.Count ? _microphoneNames[idx] : null;
+        StartMicrophoneTest(selectedMic);
+    }
+
+    private void StartMicrophoneTest(string? selectedMic)
+    {
+        int deviceNumber = AudioInputDeviceHelper.ResolveDeviceIndex(selectedMic);
+        float gain = SpeechAudioPipeline.ClampMicrophoneGain(MicrophoneGainSlider.Value / 100.0);
+        if (_micMonitor.TryStart(deviceNumber, gain, out string? errorMessage))
+        {
+            MicrophoneTestButton.Content = "[ОСТАНОВИТЬ ТЕСТ]";
+            MicrophoneTestButton.Foreground = CapriPalette.NeonGreen;
+            MicrophoneTestButton.BorderBrush = CapriPalette.NeonGreen;
+            MicrophoneTestStatusText.Text = "Прослушивание активно — говори в микрофон";
+            MicrophoneTestStatusText.Foreground = CapriPalette.NeonGreen;
+        }
+        else
+        {
+            StopMicrophoneTest();
+            MicrophoneTestStatusText.Text = $"Ошибка проверки: {errorMessage ?? "устройство недоступно"}";
+            MicrophoneTestStatusText.Foreground = CapriPalette.HazardRed;
+        }
+    }
+
+    private void StopMicrophoneTest()
+    {
+        _micMonitor.Stop();
+        MicrophoneLevelBar.Value = 0;
+        MicrophoneTestButton.Content = "[ПРОВЕРИТЬ МИКРОФОН]";
+        MicrophoneTestButton.Foreground = CapriPalette.ElectricBlue;
+        MicrophoneTestButton.BorderBrush = CapriPalette.ElectricBlue;
+        MicrophoneTestStatusText.Text = "Нажми для проверки — услышишь свой голос с текущим усилением";
+        MicrophoneTestStatusText.Foreground = CapriPalette.MutedBlue;
+    }
+
+    private void OnMicrophoneMonitorLevelChanged(float peakLevel)
+    {
+        if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+        {
+            _ = Dispatcher.BeginInvoke(() =>
+            {
+                if (_micMonitor.IsRunning)
+                {
+                    MicrophoneLevelBar.Value = Math.Clamp(peakLevel * 100.0, 0.0, 100.0);
+                }
+            });
+        }
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)

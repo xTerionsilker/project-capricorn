@@ -146,7 +146,8 @@ public sealed partial class AppCoordinator
         CancellationToken ct = _speechCts.Token;
 
         int deviceNumber = AudioInputDeviceHelper.ResolveDeviceIndex(_settings.MicrophoneDeviceName);
-        ISpeechRecognitionService service = _speechFactory.Create(engine, deviceNumber);
+        float micGain = SpeechAudioPipeline.ClampMicrophoneGain(_settings.MicrophoneGain);
+        ISpeechRecognitionService service = _speechFactory.Create(engine, deviceNumber, micGain);
 
         service.StatusReported += OnSpeechStatusReported;
         service.SpeechRecognized += OnSpeechRecognized;

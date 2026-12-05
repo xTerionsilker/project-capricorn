@@ -603,6 +603,39 @@
                                                       SelectionChanged="MicrophoneComboBox_SelectionChanged" />
                                         </StackPanel>
                                     </Grid>
+
+                                    <DockPanel Margin="0,12,0,6">
+                                        <TextBlock Text="Громкость / чувствительность микрофона" Foreground="#4280f1" FontSize="11.5" FontWeight="Bold" />
+                                        <TextBlock x:Name="MicrophoneGainLabel" Text="[100%]" Style="{StaticResource ValueBadgeStyle}" Typography.NumeralAlignment="Tabular" />
+                                    </DockPanel>
+                                    <Slider x:Name="MicrophoneGainSlider" Minimum="10" Maximum="300" TickFrequency="10"
+                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
+                                            AutomationProperties.Name="Громкость и чувствительность микрофона"
+                                            ValueChanged="MicrophoneGainSlider_ValueChanged" Cursor="Hand" />
+                                    <TextBlock Text="Усиление сигнала для Капри (10%–300%; 100% — исходный уровень)" Style="{StaticResource MutedHintStyle}" Margin="0,6,0,10" />
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="MicrophoneTestButton" Grid.Column="0" Content="[ПРОВЕРИТЬ МИКРОФОН]"
+                                                Height="28" Padding="12,0"
+                                                Background="#1A4280f1" Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1"
+                                                FontSize="11" FontWeight="Bold" Style="{StaticResource CyberHudButtonStyle}"
+                                                AutomationProperties.Name="Проверить микрофон и послушать себя"
+                                                Click="MicrophoneTestButton_Click" />
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                            <ProgressBar x:Name="MicrophoneLevelBar" Minimum="0" Maximum="100" Value="0"
+                                                         Height="8" Background="{DynamicResource HudWindowBackgroundBrush}"
+                                                         Foreground="#0fff55" BorderBrush="#4280f1" BorderThickness="1"
+                                                         AutomationProperties.Name="Уровень сигнала микрофона" />
+                                            <TextBlock x:Name="MicrophoneTestStatusText"
+                                                       Text="Нажми для проверки — услышишь свой голос с текущим усилением"
+                                                       Style="{StaticResource MutedHintStyle}" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 

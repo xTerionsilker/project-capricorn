@@ -21,11 +21,19 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
     private Task? _workerTask;
     private readonly int _deviceNumber;
     private readonly Lock _nativeLock = new();
+    private float _microphoneGain;
     private int _isDisposed;
 
-    public VoskSpeechRecognitionService(int deviceNumber = 0)
+    public VoskSpeechRecognitionService(int deviceNumber = 0, float microphoneGain = 1.0f)
     {
         _deviceNumber = deviceNumber;
+        _microphoneGain = SpeechAudioPipeline.ClampMicrophoneGain(microphoneGain);
+    }
+
+    public float MicrophoneGain
+    {
+        get => Volatile.Read(ref _microphoneGain);
+        set => Volatile.Write(ref _microphoneGain, SpeechAudioPipeline.ClampMicrophoneGain(value));
     }
 
     public event Action<string>? SpeechRecognized;
@@ -96,6 +104,7 @@ public class VoskSpeechRecognitionService : ISpeechRecognitionService
 
         byte[] rented = ArrayPool<byte>.Shared.Rent(e.BytesRecorded);
         Buffer.BlockCopy(e.Buffer, 0, rented, 0, e.BytesRecorded);
+        SpeechAudioPipeline.ApplyPcm16Gain(rented, e.BytesRecorded, Volatile.Read(ref _microphoneGain));
         if (!_audioChannel.Writer.TryWrite((rented, e.BytesRecorded)))
         {
             ArrayPool<byte>.Shared.Return(rented);

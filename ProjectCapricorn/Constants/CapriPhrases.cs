@@ -199,6 +199,86 @@ public static class CapriPhrases
     ];
     public static string GoogleSearchFailed(string query) => PickFormat(GoogleSearchFailedVariants, query);
 
+    private static readonly string[] YouTubeHomeVariants =
+    [
+        "Открываю YouTube! Только не застревай в шортсах на три часа~",
+        "YouTube запущен! Посмотрим, чего он тебе там в рекомендациях подсунул~",
+        "Погнали на главную YouTube! Она уже ждёт, на что ты кликнешь~",
+        "Держи главную страницу YouTube! Опять будешь смотреть что-то вместо работы?",
+        "Готово, открыла YouTube! Они там наверняка уже загрузили что-то интересное~"
+    ];
+    public static string YouTubeHome => Pick(YouTubeHomeVariants);
+
+    private static readonly string[] YouTubeHistoryVariants =
+    [
+        "Открываю историю просмотров YouTube! Надеюсь, там не стыдно смотреть~",
+        "Держи твою историю YouTube! Посмотрим, чем он тут занимался без меня~",
+        "Вкладка истории YouTube уже открыта! Ничего не скроешь от меня~",
+        "Готово, открыла историю просмотров! Она помнит каждое твоё видео~",
+        "Заглядываем в историю YouTube! Интересно, что там у тебя за вкусы~"
+    ];
+    public static string YouTubeHistory => Pick(YouTubeHistoryVariants);
+
+    private static readonly string[] YouTubeSearchingVariants =
+    [
+        "Лезу на YouTube искать «{0}»... Секунду!",
+        "Ищу «{0}» на YouTube! Сейчас подберу пятёрку вариантов~",
+        "Копаюсь в YouTube по запросу «{0}»! Посмотрим, что они там сняли~",
+        "Ща найду «{0}» на YouTube! Подожди пару мгновений~",
+        "Отправляю запрос «{0}» на YouTube! Он уже листает ролики~"
+    ];
+    public static string YouTubeSearching(string query) => PickFormat(YouTubeSearchingVariants, query);
+
+    private static readonly string[] YouTubeSearchListVariants =
+    [
+        "Нашла на YouTube! Выбирай номер (1–5) или «отмена»:\n{0}",
+        "Вот 5 вариантов с YouTube — тыкай номер (1–5) или скажи «отмена»:\n{0}",
+        "Улов с YouTube готов! Назови номер (1–5) или «отмена»:\n{0}",
+        "Выбирай видео (1–5) или скажи «отмена»:\n{0}",
+        "Держи подборку с YouTube — называй номер (1–5) или «отмена»:\n{0}"
+    ];
+    public static string YouTubeSearchList(string listText) => PickFormat(YouTubeSearchListVariants, listText);
+
+    private static readonly string[] YouTubeNotFoundVariants =
+    [
+        "По запросу «{0}» на YouTube пусто! Попробуй сформулировать иначе~",
+        "Ничего не нашла на YouTube по «{0}». Они там всё удалили, что ли?",
+        "YouTube пожал плечами на «{0}»! Может, опечатался?",
+        "По «{0}» ноль видео! Похоже, она такого ещё не видела~",
+        "Пустой ответ с YouTube на «{0}». Попробуй другой запрос!"
+    ];
+    public static string YouTubeNotFound(string query) => PickFormat(YouTubeNotFoundVariants, query);
+
+    private static readonly string[] YouTubeSearchFailedVariants =
+    [
+        "Не вышло дотянуться до YouTube за «{0}». Сеть капризничает?",
+        "YouTube отказался отвечать по «{0}»! Проверь соединение~",
+        "Ошибка поиска на YouTube по «{0}». Похоже, он сегодня не в духе~",
+        "Запрос «{0}» на YouTube сорвался! Они там опять что-то чинят?",
+        "Не получилось загрузить поиск YouTube по «{0}». Попробуй чуть позже~"
+    ];
+    public static string YouTubeSearchFailed(string query) => PickFormat(YouTubeSearchFailedVariants, query);
+
+    private static readonly string[] YouTubeOpeningVideoVariants =
+    [
+        "Запускаю «{0}»! Приятного просмотра, не забывай про меня~",
+        "Открываю видео «{0}»! Посмотрим, что там такое интересное~",
+        "Поехали! Включаю «{0}» в браузере~",
+        "Готово, открыла «{0}»! Надеюсь, он не слишком длинный~",
+        "Выбор принят — запускаю «{0}»! Они уже грузят плеер~"
+    ];
+    public static string YouTubeOpeningVideo(string title) => PickFormat(YouTubeOpeningVideoVariants, title);
+
+    private static readonly string[] YouTubeOpenFailedVariants =
+    [
+        "Браузер упёрся и не хочет открывать YouTube! Попробуй сам~",
+        "Не получилось открыть страницу YouTube! Может, браузер обиделся?",
+        "Ссылка на YouTube не открылась! Она сегодня не в настроении~",
+        "Сбой запуска браузера для YouTube! Проверь, кто там у тебя по умолчанию~",
+        "Ой, не вышло открыть YouTube! Похоже, он решил отдохнуть~"
+    ];
+    public static string YouTubeOpenFailed => Pick(YouTubeOpenFailedVariants);
+
     private static readonly string[] UnknownCommandVariants =
     [
         "«{0}»? Это вообще на каком? Повтори-ка, только внятно!",

@@ -28,6 +28,8 @@ public sealed record SettingsWindowRequest(
     Func<Task<string>> OnCheckUpdatesManual,
     string? MicrophoneDeviceName,
     Action<string?> OnMicrophoneChanged,
+    double MicrophoneGain,
+    Action<double> OnMicrophoneGainChanged,
     string? SelectedMonitorDeviceName,
     Action<string?> OnMonitorChanged,
     bool EffectsOnSelectedMonitorOnly,

@@ -76,7 +76,7 @@ public partial class WinlockerOverlayWindow : Window
 
         SourceInitialized += (_, _) =>
         {
-            WindowClickThroughHelper.HideFromTaskSwitcher(this);
+            WindowClickThroughHelper.HideFromTaskSwitcher(this, preventActivation: _isBlackoutOnly);
             if (_boundsPx is { Width: > 0, Height: > 0 } px)
             {
                 DisplayMonitorHelper.SetWindowBoundsPhysical(this, px);
@@ -128,9 +128,24 @@ public partial class WinlockerOverlayWindow : Window
             CardRoot,
             maxShiftX: 4.5);
         _soundService?.Play(SoundEffect.GlitchBurst);
-        Activate();
-        PasswordInputBox.Focus();
+        FocusPasswordInput();
+        _ = Dispatcher.BeginInvoke(FocusPasswordInput, System.Windows.Threading.DispatcherPriority.Input);
         _ = PlaySequenceAsync(initialDelayMs: 500);
+    }
+
+    private void FocusPasswordInput()
+    {
+        if (_isBlackoutOnly || !IsLoaded) return;
+        if (!IsActive) Activate();
+        FocusManager.SetFocusedElement(this, PasswordInputBox);
+        PasswordInputBox.Focus();
+        Keyboard.Focus(PasswordInputBox);
+    }
+
+    private void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_isBlackoutOnly) return;
+        if (!IsActive) Activate();
     }
 
     private void CancelPlayback()

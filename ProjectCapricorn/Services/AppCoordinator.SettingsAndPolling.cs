@@ -174,6 +174,15 @@ public sealed partial class AppCoordinator
         if (!_settings.ResourceLimitEnabled) StartSpeechRecognition(_settings.SpeechEngine);
     }
 
+    private void OnMicrophoneGainChanged(double gain)
+    {
+        float clamped = SpeechAudioPipeline.ClampMicrophoneGain(gain);
+        if (Math.Abs(_settings.MicrophoneGain - clamped) < 0.001) return;
+        _settings.MicrophoneGain = clamped;
+        if (_speechService != null) _speechService.MicrophoneGain = clamped;
+        SaveSettings();
+    }
+
     private void OnMonitorChanged(string? deviceName)
     {
         if (string.Equals(_settings.SelectedMonitorDeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) return;

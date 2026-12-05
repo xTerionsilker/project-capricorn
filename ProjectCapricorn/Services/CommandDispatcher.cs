@@ -19,16 +19,25 @@ public partial class CommandDispatcher
     private readonly IProgramLauncherService _programLauncher;
     private readonly IProcessKillerService _processKiller;
     private readonly IBrowserCleanupService _browserCleanup;
+    private readonly IYouTubeService _youTube;
     private readonly Action<string>? _onDetailedOutput;
     private readonly Action? _shutdownApp;
     private readonly Action<SystemPowerAction, Action>? _executePowerWithAnimation;
     private readonly Lock _selectionLock = new();
     private PendingSelection? _pendingSelection;
 
+    private enum PendingSelectionKind
+    {
+        Launch,
+        Kill,
+        YouTube
+    }
+
     private sealed record PendingSelection(
-        bool IsKill,
+        PendingSelectionKind Kind,
         IReadOnlyList<ProgramCandidate>? LaunchItems,
         IReadOnlyList<ProcessCandidate>? KillItems,
+        IReadOnlyList<YouTubeVideoCandidate>? YouTubeItems,
         DateTime ExpiresAtUtc);
 
     private static readonly TimeSpan SelectionTimeout = TimeSpan.FromSeconds(30);
@@ -88,8 +97,31 @@ public partial class CommandDispatcher
     private static readonly FrozenSet<string> CancelAliases =
         FreezeSet("отмена", "отменить", "отбой", "стоп", "не надо", "нет", "0", "ноль", "нуль", "cancel", "abort", "zero");
 
+    private static readonly FrozenSet<string> YouTubeHomeAliases =
+        FreezeSet("ютуб", "youtube", "ютуб главная", "youtube главная", "открой ютуб", "открыть ютуб", "открой youtube", "открыть youtube");
+
+    private static readonly FrozenSet<string> YouTubeHistoryAliases =
+        FreezeSet(
+            "ютуб история",
+            "ютуб историю",
+            "история ютуб",
+            "история ютуба",
+            "ютуб история просмотров",
+            "история просмотров ютуб",
+            "история просмотров ютуба",
+            "открой историю ютуб",
+            "открой историю ютуба",
+            "открой ютуб история",
+            "открыть историю ютуб",
+            "открыть историю ютуба",
+            "youtube history",
+            "yt history");
+
     private static readonly string[] GoogleSearchPrefixes =
         ["гугл ", "загугли ", "погугли ", "найди в гугле ", "найди в google ", "поиск в гугле ", "google "];
+
+    private static readonly string[] YouTubeSearchPrefixes =
+        ["ютуб ", "youtube ", "найди на ютубе ", "найди в ютубе ", "найти на ютубе ", "найти в ютубе ", "найди на youtube ", "найди в youtube ", "поиск на ютубе ", "поиск в ютубе "];
 
     private static readonly string[] SearchPrefixes =
         ["найди трек ", "найди песню ", "включи трек ", "включи песню ", "найди ", "search "];
@@ -151,7 +183,8 @@ public partial class CommandDispatcher
         Func<Task<string>>? checkUpdates = null,
         Action<string>? onDetailedOutput = null,
         Action? shutdownApp = null,
-        Action<SystemPowerAction, Action>? executePowerWithAnimation = null)
+        Action<SystemPowerAction, Action>? executePowerWithAnimation = null,
+        IYouTubeService? youTube = null)
     {
         _musicMedia = musicMedia ?? throw new ArgumentNullException(nameof(musicMedia));
         _bubble = bubble ?? throw new ArgumentNullException(nameof(bubble));
@@ -162,6 +195,7 @@ public partial class CommandDispatcher
         _programLauncher = programLauncher ?? throw new ArgumentNullException(nameof(programLauncher));
         _processKiller = processKiller ?? throw new ArgumentNullException(nameof(processKiller));
         _browserCleanup = browserCleanup ?? throw new ArgumentNullException(nameof(browserCleanup));
+        _youTube = youTube ?? new YouTubeService();
         _sound = sound;
         _openUrl = openUrl ?? OpenUrlInBrowser;
         _checkUpdates = checkUpdates;
@@ -215,6 +249,7 @@ public partial class CommandDispatcher
         if (TryHandleBrowserCleanupCommand(cmd, out bool browserHandled)) return browserHandled;
         if (TryHandleVolumeCommand(cmd, out bool volumeHandled)) return volumeHandled;
         if (TryHandlePowerCommand(cmd, out bool powerHandled)) return powerHandled;
+        if (TryHandleYouTubeCommand(trimmed, cmd, out bool youTubeHandled)) return youTubeHandled;
         if (TryHandleLaunchCommand(trimmed, out bool launchHandled)) return launchHandled;
         if (TryHandleKillCommand(trimmed, out bool killHandled)) return killHandled;
         if (TryHandleGoogleSearch(trimmed)) return true;

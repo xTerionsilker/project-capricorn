@@ -22,6 +22,9 @@ public partial class CommandDispatcher
     private static readonly FrozenSet<string> KillSelectionVerbTokens =
         FreezeSet("убей", "убить", "закрой", "закрыть", "заверши", "завершить", "выруби", "прибей", "kill", "close", "terminate");
 
+    private static readonly FrozenSet<string> YouTubeSelectionVerbTokens =
+        FreezeSet("открой", "открыть", "включи", "включить", "запусти", "запустить", "посмотри", "посмотреть", "смотри", "смотреть", "open", "play", "watch");
+
     private static readonly FrozenSet<string> OrdinalSuffixTokens =
         FreezeSet("й", "ый", "ой", "ий", "я", "ая", "е", "ое", "ее", "st", "nd", "rd", "th");
 
@@ -341,9 +344,14 @@ public partial class CommandDispatcher
             return true;
         }
 
-        if (!TryParseSelectionNumber(tokens, pending.IsKill, out int choice)) return false;
+        if (!TryParseSelectionNumber(tokens, pending.Kind, out int choice)) return false;
 
-        int count = pending.IsKill ? pending.KillItems!.Count : pending.LaunchItems!.Count;
+        int count = pending.Kind switch
+        {
+            PendingSelectionKind.Kill => pending.KillItems!.Count,
+            PendingSelectionKind.YouTube => pending.YouTubeItems!.Count,
+            _ => pending.LaunchItems!.Count
+        };
         if (choice < 1 || choice > count)
         {
             _sound?.Play(SoundEffect.CmdError);
@@ -356,8 +364,18 @@ public partial class CommandDispatcher
             if (ReferenceEquals(_pendingSelection, pending)) _pendingSelection = null;
         }
 
-        if (pending.IsKill) ExecuteKillSelection(pending.KillItems![choice - 1]);
-        else ExecuteLaunchSelection(pending.LaunchItems![choice - 1]);
+        switch (pending.Kind)
+        {
+            case PendingSelectionKind.Kill:
+                ExecuteKillSelection(pending.KillItems![choice - 1]);
+                break;
+            case PendingSelectionKind.YouTube:
+                ExecuteYouTubeSelection(pending.YouTubeItems![choice - 1]);
+                break;
+            default:
+                ExecuteLaunchSelection(pending.LaunchItems![choice - 1]);
+                break;
+        }
         return true;
     }
 
@@ -384,13 +402,18 @@ public partial class CommandDispatcher
         return start < end && CancelAliases.Contains(string.Join(' ', tokens, start, end - start));
     }
 
-    private static bool TryParseSelectionNumber(string[] tokens, bool isKill, out int number)
+    private static bool TryParseSelectionNumber(string[] tokens, PendingSelectionKind kind, out int number)
     {
         number = 0;
         int start = 0;
         int end = tokens.Length;
         bool usedActionPrefix = false;
-        FrozenSet<string> actionVerbs = isKill ? KillSelectionVerbTokens : LaunchSelectionVerbTokens;
+        FrozenSet<string> actionVerbs = kind switch
+        {
+            PendingSelectionKind.Kill => KillSelectionVerbTokens,
+            PendingSelectionKind.YouTube => YouTubeSelectionVerbTokens,
+            _ => LaunchSelectionVerbTokens
+        };
 
         while (start < end)
         {
@@ -470,7 +493,7 @@ public partial class CommandDispatcher
 
         lock (_selectionLock)
         {
-            _pendingSelection = new PendingSelection(false, matches, null, DateTime.UtcNow + SelectionTimeout);
+            _pendingSelection = new PendingSelection(PendingSelectionKind.Launch, matches, null, null, DateTime.UtcNow + SelectionTimeout);
         }
         string listText = FormatNumberedList(matches.Select(m => $"{m.DisplayName} [{m.SourceTag}]"));
         _sound?.Play(SoundEffect.UiOpen);
@@ -496,7 +519,7 @@ public partial class CommandDispatcher
 
         lock (_selectionLock)
         {
-            _pendingSelection = new PendingSelection(true, null, matches, DateTime.UtcNow + SelectionTimeout);
+            _pendingSelection = new PendingSelection(PendingSelectionKind.Kill, null, matches, null, DateTime.UtcNow + SelectionTimeout);
         }
         string listText = FormatNumberedList(matches.Select(m => m.FormattedLabel));
         _sound?.Play(SoundEffect.UiOpen);
@@ -560,6 +583,108 @@ public partial class CommandDispatcher
         {
             _sound?.Play(SoundEffect.CmdError);
             _bubble.Show(CapriPhrases.ProcessKillFailed(candidate.DisplayTitle), "[CMD::KILL]", "FAILED", 4);
+        }
+    }
+
+    private bool TryHandleYouTubeCommand(string trimmed, string cmd, out bool result)
+    {
+        result = false;
+        if (YouTubeHomeAliases.Contains(cmd))
+        {
+            result = OpenYouTubePage(YouTubeService.HomeUrl, CapriPhrases.YouTubeHome, "HOME");
+            return true;
+        }
+
+        if (YouTubeHistoryAliases.Contains(cmd))
+        {
+            result = OpenYouTubePage(YouTubeService.HistoryUrl, CapriPhrases.YouTubeHistory, "HISTORY");
+            return true;
+        }
+
+        string? query = ExtractPrefixArgument(trimmed, YouTubeSearchPrefixes);
+        if (query == null) return false;
+
+        _sound?.Play(SoundEffect.UiTick);
+        _bubble.Show(CapriPhrases.YouTubeSearching(query), "[CMD::YOUTUBE]", "SEARCHING", 5);
+        _ = RunYouTubeSearchAsync(query);
+        result = true;
+        return true;
+    }
+
+    private bool OpenYouTubePage(string url, string phrase, string statusTag)
+    {
+        try
+        {
+            _openUrl(url);
+            _sound?.Play(SoundEffect.CmdOk);
+            _bubble.Show(phrase, "[CMD::YOUTUBE]", statusTag, 4);
+            return true;
+        }
+        catch
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.YouTubeOpenFailed, "[CMD::YOUTUBE]", "FAILED", 4);
+            return false;
+        }
+    }
+
+    private async Task RunYouTubeSearchAsync(string query)
+    {
+        try
+        {
+            IReadOnlyList<YouTubeVideoCandidate> matches = await _youTube.SearchTopVideosAsync(query, 5);
+            if (matches.Count == 0)
+            {
+                _sound?.Play(SoundEffect.CmdError);
+                _bubble.Show(CapriPhrases.YouTubeNotFound(query), "[CMD::YOUTUBE]", "NOT FOUND", 4);
+                return;
+            }
+
+            lock (_selectionLock)
+            {
+                _pendingSelection = new PendingSelection(
+                    PendingSelectionKind.YouTube,
+                    null,
+                    null,
+                    matches,
+                    DateTime.UtcNow + SelectionTimeout);
+            }
+
+            string listText = FormatNumberedList(matches.Select(FormatYouTubeCandidateLine));
+            _sound?.Play(SoundEffect.UiOpen);
+            _bubble.Show(CapriPhrases.YouTubeSearchList(listText), "[CMD::YOUTUBE]", "SELECT 1-5", 20);
+        }
+        catch
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.YouTubeSearchFailed(query), "[CMD::YOUTUBE]", "FAILED", 4);
+        }
+    }
+
+    internal static string FormatYouTubeCandidateLine(YouTubeVideoCandidate candidate)
+    {
+        const int maxTitleLength = 42;
+        string title = candidate.Title.Length > maxTitleLength
+            ? string.Concat(candidate.Title.AsSpan(0, maxTitleLength - 1), "…")
+            : candidate.Title;
+
+        return string.IsNullOrWhiteSpace(candidate.DurationText)
+            ? title
+            : $"{title} [{candidate.DurationText}]";
+    }
+
+    private void ExecuteYouTubeSelection(YouTubeVideoCandidate candidate)
+    {
+        try
+        {
+            _openUrl(candidate.Url);
+            _sound?.Play(SoundEffect.CmdOk);
+            _bubble.Show(CapriPhrases.YouTubeOpeningVideo(candidate.Title), "[CMD::YOUTUBE]", "PLAY", 4);
+        }
+        catch
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.YouTubeOpenFailed, "[CMD::YOUTUBE]", "FAILED", 4);
         }
     }
 }

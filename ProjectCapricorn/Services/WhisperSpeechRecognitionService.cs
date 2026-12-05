@@ -22,11 +22,19 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
     private readonly VoiceActivitySegmentBuffer _vadBuffer = new();
     private readonly int _deviceNumber;
     private readonly Lock _nativeLock = new();
+    private float _microphoneGain;
     private int _isDisposed;
 
-    public WhisperSpeechRecognitionService(int deviceNumber = 0)
+    public WhisperSpeechRecognitionService(int deviceNumber = 0, float microphoneGain = 1.0f)
     {
         _deviceNumber = deviceNumber;
+        _microphoneGain = SpeechAudioPipeline.ClampMicrophoneGain(microphoneGain);
+    }
+
+    public float MicrophoneGain
+    {
+        get => Volatile.Read(ref _microphoneGain);
+        set => Volatile.Write(ref _microphoneGain, SpeechAudioPipeline.ClampMicrophoneGain(value));
     }
 
     public event Action<string>? SpeechRecognized;
@@ -99,7 +107,7 @@ public sealed class WhisperSpeechRecognitionService : ISpeechRecognitionService
     private void OnAudioDataAvailable(object? sender, WaveInEventArgs e)
     {
         if (Volatile.Read(ref _isDisposed) == 1 || _segmentChannel == null) return;
-        _vadBuffer.ProcessPcm16(e.Buffer, e.BytesRecorded, _segmentChannel.Writer);
+        _vadBuffer.ProcessPcm16(e.Buffer, e.BytesRecorded, _segmentChannel.Writer, Volatile.Read(ref _microphoneGain));
     }
 
     private async Task ProcessSegmentsLoop(CancellationToken ct)

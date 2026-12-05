@@ -16,6 +16,7 @@ public sealed record AppCoordinatorServices(
     IProgramLauncherService ProgramLauncher,
     IProcessKillerService ProcessKiller,
     IBrowserCleanupService BrowserCleanup,
+    IYouTubeService YouTubeService,
     IScreenGlitchService ScreenGlitchService,
     IHudWindowHost WindowHost,
     ISpeechRecognitionFactory SpeechFactory,

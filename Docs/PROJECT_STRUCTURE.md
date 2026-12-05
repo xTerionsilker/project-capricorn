@@ -125,7 +125,7 @@ project-capricorn/
 - **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Navigation.cs`, `SettingsWindow.KeybindsAndPranks.cs`) — окно настроек (`880×560`) с 7 вкладками:
   1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний.
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки и батареи, прозрачность.
-  3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, звуковые эффекты.
+  3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, звуковые эффекты.
   4. `[04] МЕДИА` — провайдер (`Spotify` / `YouTube Music`), параметры Discord Rich Presence.
   5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления, лимитер ресурсов, панель инструментов, полное удаление.
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
@@ -134,7 +134,7 @@ project-capricorn/
 ### Речь (STT) и обработка команд (`Services/`)
 - `ISpeechRecognitionService.cs`, `SpeechRecognitionFactory.cs` — единый контракт и фабрика движков.
 - `VoskSpeechRecognitionService.cs`, `WhisperSpeechRecognitionService.cs`, `SherpaSpeechRecognitionService.cs`, `GigaAmSpeechRecognitionService.cs` — реализации локального распознавания; общие потоковые каналы и RMS VAD с `ArrayPool<float>` вынесены в `SpeechAudioPipeline.cs`.
-- `AudioInputDeviceHelper.cs` — перечисление и выбор микрофонов.
+- `AudioInputDeviceHelper.cs`, `MicrophoneMonitorService.cs` — перечисление, выбор и самопрослушивание микрофонов с живым усилением (`MicrophoneGain`).
 - `ModelDownloadHelper.cs` — скачивание и распаковка моделей в `%AppData%/ProjectCapricorn/models/`.
 - `WakeWordDetector.cs` — распознавание обращения («Капри» / «Каприкорн» / «Capri» / «Capricorn») и окно диалога.
 - `CommandDispatcher.cs` (+ `CommandDispatcher.SystemHandlers.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко.
@@ -150,6 +150,7 @@ project-capricorn/
 
 ### Медиа, устройства и интеграции (`Services/`)
 - `MusicMediaService.cs` — управление воспроизведением и метаданными Spotify / YouTube Music через WinRT SMTC (`WM_APPCOMMAND` / `keybd_event` как fallback).
+- `YouTubeService.cs` — открытие главной/истории YouTube и парсинг топ-5 видео по поисковому запросу.
 - `DeviceBatteryService.cs` — опрос заряда Bluetooth-устройств (SetupAPI + WinRT `DeviceInformation`).
 - `DiscordRichPresenceService.cs` — публикация статуса трека, модели STT и версии в Discord.
 - `TrayIconService.cs` — иконка в системном трее (`Shell_NotifyIcon`) и системные уведомления.
