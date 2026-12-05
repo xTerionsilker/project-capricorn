@@ -71,7 +71,7 @@ project-capricorn/
     ├── SettingsWindow.xaml(.cs)       # Окно настроек (+ Navigation.cs, KeybindsAndPranks.cs)
     ├── Constants/
     │   ├── CapriPalette.cs            # Замороженные кисти фирменной палитры HUD
-    │   └── CapriPhrases.cs            # Шаблоны реплик и заголовков Капри
+    │   └── CapriPhrases.cs            # Шаблоны реплик и заголовков Капри (строго по 5 вариантов)
     ├── Models/
     │   ├── AppSettings.cs             # Модель настроек приложения и пранков
     │   ├── KeybindModels.cs           # Модели глобальных горячих клавиш

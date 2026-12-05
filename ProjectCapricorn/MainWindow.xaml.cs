@@ -99,6 +99,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        WindowClickThroughHelper.HideFromTaskSwitcher(this, preventActivation: false);
         if (!_launchedViaUsb) return;
         _hwndSource = PresentationSource.FromVisual(this) as HwndSource;
         _hwndSource?.AddHook(WndProc);

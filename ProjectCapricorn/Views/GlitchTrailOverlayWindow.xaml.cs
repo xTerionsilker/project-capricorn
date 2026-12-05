@@ -40,6 +40,7 @@ public partial class GlitchTrailOverlayWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        WindowClickThroughHelper.HideFromTaskSwitcher(this);
         WindowClickThroughHelper.EnableClickThrough(this);
     }
 

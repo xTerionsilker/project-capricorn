@@ -11,6 +11,7 @@
         AllowsTransparency="True"
         Background="Transparent"
         Topmost="True"
+        ShowInTaskbar="False"
         SizeToContent="WidthAndHeight"
         WindowStartupLocation="CenterScreen"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"

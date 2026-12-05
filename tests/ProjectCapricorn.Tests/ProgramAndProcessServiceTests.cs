@@ -94,14 +94,14 @@ public class ProgramAndProcessServiceTests
     }
 
     [Fact]
-    public void CapriPhrases_SelfReminderPhrases_HasTenNonEmptyPhrases()
+    public void CapriPhrases_SelfReminderPhrases_HasFiveNonEmptyPhrases()
     {
-        Assert.Equal(10, CapriPhrases.SelfReminderPhrases.Length);
+        Assert.Equal(5, CapriPhrases.SelfReminderPhrases.Length);
         Assert.All(CapriPhrases.SelfReminderPhrases, p => Assert.False(string.IsNullOrWhiteSpace(p)));
     }
 
     [Fact]
-    public void CapriPhrases_AllPhrasePools_HaveAtLeastFiveUniqueNonEmptyVariants()
+    public void CapriPhrases_AllPhrasePools_HaveStrictlyFiveUniqueNonEmptyVariants()
     {
         var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
         var stringArrayFields = typeof(CapriPhrases).GetFields(flags);
@@ -112,7 +112,7 @@ public class ProgramAndProcessServiceTests
             if (field.FieldType == typeof(string[]))
             {
                 var pool = Assert.IsType<string[]>(field.GetValue(null));
-                Assert.True(pool.Length >= 5, $"Pool '{field.Name}' has {pool.Length} variants, expected >= 5.");
+                Assert.True(pool.Length == 5, $"Pool '{field.Name}' has {pool.Length} variants, expected strictly 5.");
                 Assert.All(pool, p => Assert.False(string.IsNullOrWhiteSpace(p)));
                 Assert.Equal(pool.Length, new System.Collections.Generic.HashSet<string>(pool).Count);
                 checkedPools++;
@@ -120,7 +120,7 @@ public class ProgramAndProcessServiceTests
             else if (field.FieldType == typeof((string Title, string Message)[]))
             {
                 var pool = Assert.IsType<(string Title, string Message)[]>(field.GetValue(null));
-                Assert.True(pool.Length >= 5, $"Pool '{field.Name}' has {pool.Length} variants, expected >= 5.");
+                Assert.True(pool.Length == 5, $"Pool '{field.Name}' has {pool.Length} variants, expected strictly 5.");
                 Assert.All(pool, item =>
                 {
                     Assert.False(string.IsNullOrWhiteSpace(item.Title));

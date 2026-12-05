@@ -28,6 +28,13 @@ public partial class LightningOverlayWindow : Window
         Height = work.Height;
     }
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ProjectCapricorn.Services.WindowClickThroughHelper.HideFromTaskSwitcher(this);
+        ProjectCapricorn.Services.WindowClickThroughHelper.EnableClickThrough(this);
+    }
+
     public static void Strike(Point from, Point to, int durationMs = 320, Action? onCompleted = null, Rect? targetBounds = null)
     {
         StrikeCinematic(from, to, showLockOnReticle: false, preStrikeMs: 0, strikeMs: durationMs, onCompleted: onCompleted, targetBounds: targetBounds);
