@@ -10,14 +10,12 @@ using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
 
-public partial class MusicIslandWindow : Window
+public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
 {
     private const double ChamferSize = 9.0;
-    private const double TopMarginDip = 8.0;
-    private const double CompactWidth = 280.0;
-    private const double CompactHeight = 40.0;
-    private const double ExpandedWidth = 410.0;
-    private const double ExpandedHeight = 84.0;
+    private const double RackWidth = 312.0;
+    private const double CompactHeight = 48.0;
+    private const double ExpandedHeight = 116.0;
 
     private readonly IMusicMediaService _musicService;
     private readonly ISoundPlayer? _sound;
@@ -32,12 +30,36 @@ public partial class MusicIslandWindow : Window
     private TimeSpan _lastDuration;
     private bool _isPlaying;
     private bool _isExpanded;
-    private bool _isModeAnimating;
     private bool _isHiding;
+
+    public string LayoutKey => "music";
+
+    public string? MonitorDeviceName
+    {
+        get => _lastMonitorDeviceName;
+        set => _lastMonitorDeviceName = value;
+    }
+
+    public bool IsIslandVisible => IsVisible && !_isHiding;
+    public double IslandWidth => ActualWidth > 0 ? ActualWidth : Width;
+    public double IslandHeight => ActualHeight > 0 ? ActualHeight : Height;
+
+    public double IslandLeft
+    {
+        set { BeginAnimation(LeftProperty, null); Left = value; }
+    }
+
+    public double IslandTop
+    {
+        set { BeginAnimation(TopProperty, null); Top = value; }
+    }
+
+    public event EventHandler? LayoutChanged;
 
     public MusicIslandWindow(IMusicMediaService musicService, ISoundPlayer? sound = null)
     {
         InitializeComponent();
+        IsVisibleChanged += (_, _) => LayoutChanged?.Invoke(this, EventArgs.Empty);
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
         _musicService = musicService;
         _sound = sound;
@@ -112,6 +134,7 @@ public partial class MusicIslandWindow : Window
             CompactProgressFill.Background = accentBrush;
             TopLeftBracket.Stroke = accentBrush;
             BottomRightBracket.Stroke = accentBrush;
+            SpineBar.Fill = accentBrush;
             PlayPauseBtn.Content = track.IsPlaying ? "⏸" : "▶";
         }
 
@@ -120,14 +143,14 @@ public partial class MusicIslandWindow : Window
         if (!_hasPositionedOnce || monitorChanged)
         {
             _hasPositionedOnce = true;
-            UpdatePosition(monitorDeviceName);
+            LayoutChanged?.Invoke(this, EventArgs.Empty);
         }
 
         if (!IsVisible || _isHiding)
         {
             _isHiding = false;
             if (!IsVisible) Show();
-            UpdatePosition(monitorDeviceName);
+            LayoutChanged?.Invoke(this, EventArgs.Empty);
             WindowAnimationHelper.PlayGlitchOpen(this, WindowTranslate, WindowScale, sound: null);
         }
     }
@@ -148,42 +171,21 @@ public partial class MusicIslandWindow : Window
         });
     }
 
-    public void UpdatePosition(string? monitorDeviceName)
-    {
-        _lastMonitorDeviceName = monitorDeviceName;
-        if (_isModeAnimating) return;
-
-        var work = DisplayMonitorHelper.ResolveMonitor(monitorDeviceName).WorkAreaDip;
-        double width = ActualWidth > 0 ? ActualWidth : Width;
-        BeginAnimation(LeftProperty, null);
-        Left = work.Left + Math.Max(0, (work.Width - width) / 2.0);
-        Top = work.Top + TopMarginDip;
-    }
-
     private void SetExpandedMode(bool expanded)
     {
         if (_isExpanded == expanded) return;
         _isExpanded = expanded;
 
-        double targetWidth = expanded ? ExpandedWidth : CompactWidth;
         double targetHeight = expanded ? ExpandedHeight : CompactHeight;
-        var work = DisplayMonitorHelper.ResolveMonitor(_lastMonitorDeviceName).WorkAreaDip;
-        double targetLeft = work.Left + Math.Max(0, (work.Width - targetWidth) / 2.0);
-        Top = work.Top + TopMarginDip;
-
         ExpandedPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         CompactPanel.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
 
-        var activePanel = expanded ? ExpandedPanel : CompactPanel;
+        FrameworkElement activePanel = expanded ? ExpandedPanel : CompactPanel;
         if (!SystemParameters.ClientAreaAnimation)
         {
-            BeginAnimation(WidthProperty, null);
             BeginAnimation(HeightProperty, null);
-            BeginAnimation(LeftProperty, null);
             activePanel.BeginAnimation(OpacityProperty, null);
-            Width = targetWidth;
             Height = targetHeight;
-            Left = targetLeft;
             activePanel.Opacity = 1.0;
             UpdateProgress(_lastPosition, _lastDuration);
             return;
@@ -191,22 +193,12 @@ public partial class MusicIslandWindow : Window
 
         var duration = TimeSpan.FromMilliseconds(180);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-
-        var wAnim = new DoubleAnimation(targetWidth, duration) { EasingFunction = ease };
         var hAnim = new DoubleAnimation(targetHeight, duration) { EasingFunction = ease };
-        var lAnim = new DoubleAnimation(targetLeft, duration) { EasingFunction = ease };
         var fadeAnim = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease };
 
-        _isModeAnimating = true;
-        wAnim.Completed += (_, _) =>
-        {
-            _isModeAnimating = false;
-            UpdateProgress(_lastPosition, _lastDuration);
-        };
+        hAnim.Completed += (_, _) => UpdateProgress(_lastPosition, _lastDuration);
 
-        BeginAnimation(WidthProperty, wAnim);
         BeginAnimation(HeightProperty, hAnim);
-        BeginAnimation(LeftProperty, lAnim);
         activePanel.BeginAnimation(OpacityProperty, fadeAnim);
         UpdateProgress(_lastPosition, _lastDuration);
     }
@@ -267,7 +259,7 @@ public partial class MusicIslandWindow : Window
     {
         double ratio = CalculateProgressRatio(position, duration);
         double expandedTrackWidth = ProgressTrack.ActualWidth > 0 ? ProgressTrack.ActualWidth : 204.0;
-        double compactTrackWidth = CompactProgressTrack.ActualWidth > 0 ? CompactProgressTrack.ActualWidth : CompactWidth;
+        double compactTrackWidth = CompactProgressTrack.ActualWidth > 0 ? CompactProgressTrack.ActualWidth : RackWidth;
         ProgressFill.Width = expandedTrackWidth * ratio;
         CompactProgressFill.Width = compactTrackWidth * ratio;
 
@@ -325,6 +317,6 @@ public partial class MusicIslandWindow : Window
 
         HudGeometryHelper.ApplyChamfer(IslandFrame, IslandContentClip, w, h, ChamferSize);
         HudGeometryHelper.ApplyCornerBrackets(TopLeftBracket, BottomRightBracket, w, h, ChamferSize);
-        UpdatePosition(_lastMonitorDeviceName);
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 }

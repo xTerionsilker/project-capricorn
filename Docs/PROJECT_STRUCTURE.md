@@ -47,6 +47,7 @@ project-capricorn/
 │   ├── DeviceBatteryServiceTests.cs
 │   ├── DragThrowPhysicsTests.cs
 │   ├── FocusModeServiceTests.cs
+│   ├── IslandLayoutCalculatorTests.cs # Раскладка островков: зазоры, выравнивание, отсутствие пересечений
 │   ├── KeybindAndResourceTests.cs
 │   ├── MarkdownFlowDocumentRendererTests.cs
 │   ├── ModAssetServiceTests.cs
@@ -86,14 +87,16 @@ project-capricorn/
     │   ├── ScreenBounds.cs            # Границы и DPI монитора
     │   └── UpdateInfo.cs              # Данные доступного OTA-обновления
     ├── Views/
-    │   ├── BatteryIslandWindow.xaml(.cs)         # Островок заряда Bluetooth-устройств
+    │   ├── BatteryIslandWindow.xaml(.cs)         # Островок заряда Bluetooth-устройств (модуль правой HUD-рейки)
     │   ├── CommandTerminalWindow.xaml(.cs)       # Текстовый терминал команд
     │   ├── GlitchTrailOverlayWindow.xaml(.cs)    # Оверлей следов при перетаскивании
     │   ├── HelpWindow.xaml(.cs)                  # Окно справки (Команды и Версии — сворачиваемые списки с общим HUD-шаблоном; инструкция по созданию мода)
     │   ├── HudGeometryHelper.cs                  # Общая геометрия скошенных углов и HUD-скоб
+    │   ├── IIslandLayoutParticipant.cs           # Порт островка для общей раскладки рейки
+    │   ├── IslandLayoutCoordinator.cs            # Подписка на размер/видимость и пересчёт позиций островков
     │   ├── LightningOverlayWindow.xaml(.cs)      # Оверлей разряда молнии при уходе/прилёте
-    │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify / YT Music)
-    │   ├── PerformanceIslandWindow.xaml(.cs)     # Островок телеметрии (CPU/GPU/RAM/диск/сеть/t°) с мини-графиком
+    │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify / YT Music), модуль рейки
+    │   ├── PerformanceIslandWindow.xaml(.cs)     # Островок телеметрии (CPU/GPU/RAM/диск/сеть/t°), модуль рейки
     │   ├── PowerTransitionOverlayWindow.xaml(.cs)# CRT-оверлей перед операциями питания
     │   ├── ScreenGlitchOverlayWindow.xaml(.cs)   # Полноэкранный click-through оверлей глитчей
     │   ├── SpeechBubbleWindow.xaml(.cs)          # HUD-облачко реплик и ответов
@@ -116,6 +119,7 @@ project-capricorn/
         ├── ICharacterView.cs          # Порт главного окна персонажа
         ├── IHudCoordinator.cs         # Порт координатора для MainWindow
         ├── IHudWindowHost.cs          # Порт управления дочерними окнами и островками
+        ├── IslandLayoutCalculator.cs  # Чистая бесконфликтная раскладка островков в одну колонку
         ├── IScreenGlitchService.cs    # Порт экранных глитчей и IScreenGlitchOverlay
         ├── IUiDispatcher.cs           # Абстракция UI-потока и таймеров
         ├── WpfUiDispatcher.cs         # WPF-реализация IUiDispatcher
@@ -142,6 +146,10 @@ project-capricorn/
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
   7. `[07] ПРАНКИ` — управление пранками, ручной запуск и разблокировка Диспетчера задач.
   8. `[08] МОДЫ` — список мод-паков со статусом совместимости и превью, импорт/экспорт ZIP, включение и отключение паков.
+
+### HUD-рейка островков
+- `BatteryIslandWindow`, `MusicIslandWindow`, `PerformanceIslandWindow` — три модуля единой колонки у правого края рабочей области монитора: общий индексный заголовок, кромочный «позвоночник», сегментированные шкалы, CRT-полосы за текстом. При наведении модуль раскрывается только в высоту.
+- `IslandLayoutCoordinator` подписывается на изменение размера и видимости островков и через чистый `IslandLayoutCalculator` пересчитывает позиции: вертикальная укладка с фиксированным зазором, выравнивание по правому краю и сжатие зазоров при нехватке места исключают пересечения. Тесты раскладки — `IslandLayoutCalculatorTests`.
 
 ### Речь (STT) и обработка команд (`Services/`)
 - `ISpeechRecognitionService.cs`, `SpeechRecognitionFactory.cs` — единый контракт и фабрика движков.

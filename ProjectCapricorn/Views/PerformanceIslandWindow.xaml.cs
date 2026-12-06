@@ -13,27 +13,48 @@ namespace ProjectCapricorn.Views;
 /// Компактный HUD-островок телеметрии. В обычном режиме показывает сводку,
 /// при наведении — разворачивает полосы нагрузки и мини-график CPU.
 /// </summary>
-public partial class PerformanceIslandWindow : Window
+public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
 {
     private const double ChamferSize = 9.0;
-    private const double TopMarginDip = 48.0;
-    private const double RightMarginDip = 12.0;
-    private const double CompactWidth = 330.0;
-    private const double CompactHeight = 36.0;
-    private const double ExpandedWidth = 400.0;
-    private const double ExpandedHeight = 104.0;
+    private const double CompactHeight = 48.0;
+    private const double ExpandedHeight = 128.0;
+    private const double MeterBarMaxWidth = 168.0;
     private const int HistoryLimit = 24;
 
     private readonly DispatcherTimer _hoverCollapseTimer;
     private readonly List<double> _cpuHistory = [];
     private string? _lastMonitorDeviceName;
     private bool _isExpanded;
-    private bool _isModeAnimating;
     private bool _isHiding;
+
+    public string LayoutKey => "performance";
+
+    public string? MonitorDeviceName
+    {
+        get => _lastMonitorDeviceName;
+        set => _lastMonitorDeviceName = value;
+    }
+
+    public bool IsIslandVisible => IsVisible && !_isHiding;
+    public double IslandWidth => ActualWidth > 0 ? ActualWidth : Width;
+    public double IslandHeight => ActualHeight > 0 ? ActualHeight : Height;
+
+    public double IslandLeft
+    {
+        set { BeginAnimation(LeftProperty, null); Left = value; }
+    }
+
+    public double IslandTop
+    {
+        set { BeginAnimation(TopProperty, null); Top = value; }
+    }
+
+    public event EventHandler? LayoutChanged;
 
     public PerformanceIslandWindow()
     {
         InitializeComponent();
+        IsVisibleChanged += (_, _) => LayoutChanged?.Invoke(this, EventArgs.Empty);
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
         _hoverCollapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
         _hoverCollapseTimer.Tick += (_, _) =>
@@ -71,24 +92,28 @@ public partial class PerformanceIslandWindow : Window
         ExpandedCpuText.Text = $"CPU {snapshot.CpuPercent:F0}%";
         ExpandedRamText.Text = $"RAM {snapshot.RamUsedGb:F1}/{snapshot.RamTotalGb:F1} ГБ";
         ExpandedDiskText.Text = $"DISK {snapshot.DiskUsedGb:F1}/{snapshot.DiskTotalGb:F1} ГБ";
-        CpuBar.Width = 146.0 * Math.Clamp(snapshot.CpuPercent / 100.0, 0.0, 1.0);
-        RamBar.Width = 146.0 * Math.Clamp(snapshot.RamPercent / 100.0, 0.0, 1.0);
-        DiskBar.Width = 146.0 * Math.Clamp(snapshot.DiskPercent / 100.0, 0.0, 1.0);
+        CpuBar.Width = MeterBarMaxWidth * Math.Clamp(snapshot.CpuPercent / 100.0, 0.0, 1.0);
+        RamBar.Width = MeterBarMaxWidth * Math.Clamp(snapshot.RamPercent / 100.0, 0.0, 1.0);
+        DiskBar.Width = MeterBarMaxWidth * Math.Clamp(snapshot.DiskPercent / 100.0, 0.0, 1.0);
 
+        Brush statusBrush = snapshot.IsOverheated ? CapriPalette.HazardRed : CapriPalette.NeonGreen;
         AlertBadge.Visibility = snapshot.IsOverheated ? Visibility.Visible : Visibility.Collapsed;
         ExpandedStatusBadge.Text = snapshot.IsOverheated ? "[HOT]" : "[OK]";
-        ExpandedStatusBadge.Foreground = snapshot.IsOverheated ? CapriPalette.HazardRed : CapriPalette.NeonGreen;
+        ExpandedStatusBadge.Foreground = statusBrush;
+        CompactStatusBadge.Text = snapshot.IsOverheated ? "[HOT]" : "[OK]";
+        CompactStatusBadge.Foreground = statusBrush;
+        SpineBar.Fill = statusBrush;
 
         _cpuHistory.Add(snapshot.CpuPercent);
         if (_cpuHistory.Count > HistoryLimit) _cpuHistory.RemoveAt(0);
         UpdateSparkline();
 
-        UpdatePosition(monitorDeviceName);
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
         if (!IsVisible || _isHiding)
         {
             _isHiding = false;
             if (!IsVisible) Show();
-            UpdatePosition(monitorDeviceName);
+            LayoutChanged?.Invoke(this, EventArgs.Empty);
             WindowAnimationHelper.PlayGlitchOpen(this, WindowTranslate, WindowScale, sound: null);
         }
     }
@@ -106,20 +131,6 @@ public partial class PerformanceIslandWindow : Window
             SetExpandedMode(false);
             Hide();
         });
-    }
-
-    /// <summary>Перемещает островок в правый верхний угол выбранного монитора.</summary>
-    /// <param name="monitorDeviceName">Имя монитора.</param>
-    public void UpdatePosition(string? monitorDeviceName)
-    {
-        _lastMonitorDeviceName = monitorDeviceName;
-        if (_isModeAnimating) return;
-
-        var work = DisplayMonitorHelper.ResolveMonitor(monitorDeviceName).WorkAreaDip;
-        double width = ActualWidth > 0 ? ActualWidth : Width;
-        BeginAnimation(LeftProperty, null);
-        Left = work.Right - width - RightMarginDip;
-        Top = work.Top + TopMarginDip;
     }
 
     private void UpdateSparkline()
@@ -147,11 +158,7 @@ public partial class PerformanceIslandWindow : Window
         if (_isExpanded == expanded) return;
         _isExpanded = expanded;
 
-        var work = DisplayMonitorHelper.ResolveMonitor(_lastMonitorDeviceName).WorkAreaDip;
-        double targetWidth = expanded ? ExpandedWidth : CompactWidth;
-        double targetLeft = work.Right - targetWidth - RightMarginDip;
-        Top = work.Top + TopMarginDip;
-
+        double targetHeight = expanded ? ExpandedHeight : CompactHeight;
         ExpandedPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         CompactPanel.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
         if (expanded) UpdateSparkline();
@@ -159,29 +166,19 @@ public partial class PerformanceIslandWindow : Window
         FrameworkElement panel = expanded ? ExpandedPanel : CompactPanel;
         if (!SystemParameters.ClientAreaAnimation)
         {
-            BeginAnimation(WidthProperty, null);
             BeginAnimation(HeightProperty, null);
-            BeginAnimation(LeftProperty, null);
             panel.BeginAnimation(OpacityProperty, null);
-            Width = targetWidth;
-            Height = expanded ? ExpandedHeight : CompactHeight;
-            Left = targetLeft;
+            Height = targetHeight;
             panel.Opacity = 1.0;
             return;
         }
 
         var duration = TimeSpan.FromMilliseconds(180);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var wAnim = new DoubleAnimation(targetWidth, duration) { EasingFunction = ease };
-        var hAnim = new DoubleAnimation(expanded ? ExpandedHeight : CompactHeight, duration) { EasingFunction = ease };
-        var lAnim = new DoubleAnimation(targetLeft, duration) { EasingFunction = ease };
+        var hAnim = new DoubleAnimation(targetHeight, duration) { EasingFunction = ease };
         var fade = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease };
 
-        _isModeAnimating = true;
-        wAnim.Completed += (_, _) => _isModeAnimating = false;
-        BeginAnimation(WidthProperty, wAnim);
         BeginAnimation(HeightProperty, hAnim);
-        BeginAnimation(LeftProperty, lAnim);
         panel.BeginAnimation(OpacityProperty, fade);
     }
 
@@ -202,7 +199,7 @@ public partial class PerformanceIslandWindow : Window
         if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0) return;
         HudGeometryHelper.ApplyChamfer(IslandFrame, IslandContentClip, e.NewSize.Width, e.NewSize.Height, ChamferSize);
         HudGeometryHelper.ApplyCornerBrackets(TopLeftBracket, BottomRightBracket, e.NewSize.Width, e.NewSize.Height, ChamferSize);
-        UpdatePosition(_lastMonitorDeviceName);
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
         UpdateSparkline();
     }
 }

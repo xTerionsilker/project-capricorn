@@ -20,6 +20,7 @@ public sealed class WpfHudWindowHost : IHudWindowHost
     private SpeechTranscriptWindow? _transcriptWindow;
     private PowerTransitionOverlayWindow? _activePowerOverlayWindow;
     private readonly List<WinlockerOverlayWindow> _activeWinlockerWindows = [];
+    private readonly IslandLayoutCoordinator _islandLayout = new();
 
     public void ApplyTransparency(bool islandsTransparent, bool windowsTransparent) =>
         App.ApplyTransparency(islandsTransparent, windowsTransparent);
@@ -28,40 +29,46 @@ public sealed class WpfHudWindowHost : IHudWindowHost
 
     public void EnsureMusicIslandCreated(IMusicMediaService musicService, ISoundPlayer soundService)
     {
-        _musicIslandWindow ??= new MusicIslandWindow(musicService, soundService);
+        if (_musicIslandWindow is not null) return;
+        _musicIslandWindow = new MusicIslandWindow(musicService, soundService);
+        _islandLayout.Register(_musicIslandWindow);
     }
 
     public void UpdateMusicIsland(MusicTrackInfo? track, string? monitorDeviceName) =>
         _musicIslandWindow?.UpdateTrack(track, monitorDeviceName);
 
     public void UpdateMusicIslandPosition(string? monitorDeviceName) =>
-        _musicIslandWindow?.UpdatePosition(monitorDeviceName);
+        _islandLayout.Arrange(monitorDeviceName);
 
     public void HideMusicIsland() => _musicIslandWindow?.HideIsland();
 
     public void EnsureBatteryIslandCreated()
     {
-        _batteryIslandWindow ??= new BatteryIslandWindow();
+        if (_batteryIslandWindow is not null) return;
+        _batteryIslandWindow = new BatteryIslandWindow();
+        _islandLayout.Register(_batteryIslandWindow);
     }
 
     public void UpdateBatteryIsland(IReadOnlyList<DeviceBatteryInfo> devices, string? monitorDeviceName) =>
         _batteryIslandWindow?.UpdateDevices(devices, monitorDeviceName);
 
     public void UpdateBatteryIslandPosition(string? monitorDeviceName) =>
-        _batteryIslandWindow?.UpdatePosition(monitorDeviceName);
+        _islandLayout.Arrange(monitorDeviceName);
 
     public void HideBatteryIsland() => _batteryIslandWindow?.HideIsland();
 
     public void EnsurePerformanceIslandCreated()
     {
-        _performanceIslandWindow ??= new PerformanceIslandWindow();
+        if (_performanceIslandWindow is not null) return;
+        _performanceIslandWindow = new PerformanceIslandWindow();
+        _islandLayout.Register(_performanceIslandWindow);
     }
 
     public void UpdatePerformanceIsland(PerformanceSnapshot snapshot, string? monitorDeviceName) =>
         _performanceIslandWindow?.UpdateSnapshot(snapshot, monitorDeviceName);
 
     public void UpdatePerformanceIslandPosition(string? monitorDeviceName) =>
-        _performanceIslandWindow?.UpdatePosition(monitorDeviceName);
+        _islandLayout.Arrange(monitorDeviceName);
 
     public void HidePerformanceIsland() => _performanceIslandWindow?.HideIsland();
 

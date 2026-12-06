@@ -27,6 +27,19 @@
             </DrawingBrush.Drawing>
         </DrawingBrush>
 
+        <!-- Маска сегментированных HUD-шкал: 6 px заливка / 2 px зазор -->
+        <DrawingBrush x:Key="HudSegmentMaskBrush" TileMode="Tile"
+                      Viewport="0,0,8,4" ViewportUnits="Absolute"
+                      Viewbox="0,0,8,4" ViewboxUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <GeometryDrawing Brush="White">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,6,4" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+
         <Style x:Key="CyberScrollBarThumbStyle" TargetType="Thumb">
             <Setter Property="OverridesDefaultStyle" Value="True" />
             <Setter Property="IsTabStop" Value="False" />

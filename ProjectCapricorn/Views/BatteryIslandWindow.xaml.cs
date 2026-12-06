@@ -16,15 +16,12 @@ public sealed record BatteryDeviceRow(
     double BarWidth,
     Brush StatusBrush);
 
-public partial class BatteryIslandWindow : Window
+public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
 {
     private const double ChamferSize = 9.0;
-    private const double TopMarginDip = 8.0;
-    private const double RightMarginDip = 12.0;
-    private const double CompactWidth = 236.0;
-    private const double CompactHeight = 36.0;
-    private const double ExpandedWidth = 310.0;
-    private const double BatteryBarMaxWidth = 48.0;
+    private const double RackWidth = 312.0;
+    private const double CompactHeight = 48.0;
+    private const double BatteryBarMaxWidth = 60.0;
 
     private readonly DispatcherTimer _hoverCollapseTimer;
     private string? _lastMonitorDeviceName;
@@ -34,9 +31,34 @@ public partial class BatteryIslandWindow : Window
     private bool _isLowAlertActive;
     private bool _isHiding;
 
+    public string LayoutKey => "battery";
+
+    public string? MonitorDeviceName
+    {
+        get => _lastMonitorDeviceName;
+        set => _lastMonitorDeviceName = value;
+    }
+
+    public bool IsIslandVisible => IsVisible && !_isHiding;
+    public double IslandWidth => ActualWidth > 0 ? ActualWidth : Width;
+    public double IslandHeight => ActualHeight > 0 ? ActualHeight : Height;
+
+    public double IslandLeft
+    {
+        set { BeginAnimation(LeftProperty, null); Left = value; }
+    }
+
+    public double IslandTop
+    {
+        set { BeginAnimation(TopProperty, null); Top = value; }
+    }
+
+    public event EventHandler? LayoutChanged;
+
     public BatteryIslandWindow()
     {
         InitializeComponent();
+        IsVisibleChanged += (_, _) => LayoutChanged?.Invoke(this, EventArgs.Empty);
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
         _hoverCollapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
         _hoverCollapseTimer.Tick += (_, _) =>
@@ -109,13 +131,13 @@ public partial class BatteryIslandWindow : Window
             Height = ComputeExpandedHeight();
         }
 
-        UpdatePosition(monitorDeviceName);
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
 
         if (!IsVisible || _isHiding)
         {
             _isHiding = false;
             if (!IsVisible) Show();
-            UpdatePosition(monitorDeviceName);
+            LayoutChanged?.Invoke(this, EventArgs.Empty);
             WindowAnimationHelper.PlayGlitchOpen(this, WindowTranslate, WindowScale, sound: null);
         }
     }
@@ -139,6 +161,7 @@ public partial class BatteryIslandWindow : Window
             IslandFrame.Stroke = CapriPalette.HazardRed;
             TopLeftBracket.Stroke = CapriPalette.HazardRed;
             BottomRightBracket.Stroke = CapriPalette.HazardRed;
+            SpineBar.Fill = CapriPalette.HazardRed;
             CompactAlertBadge.Visibility = Visibility.Visible;
             ExpandedStatusBadge.Text = "[! LOW_BATT]";
             ExpandedStatusBadge.Foreground = CapriPalette.HazardRed;
@@ -160,6 +183,7 @@ public partial class BatteryIslandWindow : Window
             IslandFrame.Stroke = CapriPalette.ElectricBlue;
             TopLeftBracket.Stroke = CapriPalette.NeonGreen;
             BottomRightBracket.Stroke = CapriPalette.NeonGreen;
+            SpineBar.Fill = CapriPalette.ElectricBlue;
             CompactAlertBadge.Visibility = Visibility.Collapsed;
             ExpandedStatusBadge.Text = "[OK]";
             ExpandedStatusBadge.Foreground = CapriPalette.NeonGreen;
@@ -195,62 +219,36 @@ public partial class BatteryIslandWindow : Window
         });
     }
 
-    public void UpdatePosition(string? monitorDeviceName)
-    {
-        _lastMonitorDeviceName = monitorDeviceName;
-        if (_isModeAnimating) return;
-
-        var work = DisplayMonitorHelper.ResolveMonitor(monitorDeviceName).WorkAreaDip;
-        double width = ActualWidth > 0 ? ActualWidth : Width;
-        BeginAnimation(LeftProperty, null);
-        Left = work.Right - width - RightMarginDip;
-        Top = work.Top + TopMarginDip;
-    }
-
-    private double ComputeExpandedHeight() => Math.Clamp(44.0 + (Math.Max(1, _deviceCount) * 24.0), 72.0, 176.0);
+    private double ComputeExpandedHeight() => Math.Clamp(56.0 + (Math.Max(1, _deviceCount) * 22.0), 78.0, 176.0);
 
     private void SetExpandedMode(bool expanded)
     {
         if (_isExpanded == expanded) return;
         _isExpanded = expanded;
 
-        double targetWidth = expanded ? ExpandedWidth : CompactWidth;
         double targetHeight = expanded ? ComputeExpandedHeight() : CompactHeight;
-        var work = DisplayMonitorHelper.ResolveMonitor(_lastMonitorDeviceName).WorkAreaDip;
-        double targetLeft = work.Right - targetWidth - RightMarginDip;
-        Top = work.Top + TopMarginDip;
-
         ExpandedPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         CompactPanel.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
 
-        var activePanel = expanded ? ExpandedPanel : CompactPanel;
+        FrameworkElement activePanel = expanded ? ExpandedPanel : CompactPanel;
         if (!SystemParameters.ClientAreaAnimation)
         {
-            BeginAnimation(WidthProperty, null);
             BeginAnimation(HeightProperty, null);
-            BeginAnimation(LeftProperty, null);
             activePanel.BeginAnimation(OpacityProperty, null);
-            Width = targetWidth;
             Height = targetHeight;
-            Left = targetLeft;
             activePanel.Opacity = 1.0;
             return;
         }
 
         var duration = TimeSpan.FromMilliseconds(180);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-
-        var wAnim = new DoubleAnimation(targetWidth, duration) { EasingFunction = ease };
         var hAnim = new DoubleAnimation(targetHeight, duration) { EasingFunction = ease };
-        var lAnim = new DoubleAnimation(targetLeft, duration) { EasingFunction = ease };
         var fadeAnim = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease };
 
         _isModeAnimating = true;
-        wAnim.Completed += (_, _) => _isModeAnimating = false;
+        hAnim.Completed += (_, _) => _isModeAnimating = false;
 
-        BeginAnimation(WidthProperty, wAnim);
         BeginAnimation(HeightProperty, hAnim);
-        BeginAnimation(LeftProperty, lAnim);
         activePanel.BeginAnimation(OpacityProperty, fadeAnim);
     }
 
@@ -274,6 +272,6 @@ public partial class BatteryIslandWindow : Window
 
         HudGeometryHelper.ApplyChamfer(IslandFrame, IslandContentClip, w, h, ChamferSize);
         HudGeometryHelper.ApplyCornerBrackets(TopLeftBracket, BottomRightBracket, w, h, ChamferSize);
-        UpdatePosition(_lastMonitorDeviceName);
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 }
