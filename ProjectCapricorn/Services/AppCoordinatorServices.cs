@@ -31,4 +31,5 @@ public sealed record AppCoordinatorServices(
     IGlobalHotkeyService HotkeyService,
     IFocusModeService FocusMode,
     IPerformanceService Performance,
+    ISpeechOutput SpeechOutput,
     string AppVersion);

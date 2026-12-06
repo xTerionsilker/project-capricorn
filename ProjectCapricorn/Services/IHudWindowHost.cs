@@ -74,6 +74,13 @@ public sealed record SettingsWindowRequest(
     Action<bool> OnFocusModeChanged,
     bool PerformanceIslandEnabled,
     Action<bool> OnPerformanceIslandChanged,
+    bool TtsEnabled,
+    Action<bool> OnTtsChanged,
+    IReadOnlyList<SpeechVoiceInfo> TtsVoices,
+    string? TtsVoiceId,
+    Action<string?> OnTtsVoiceChanged,
+    int TtsRatePercent,
+    Action<int> OnTtsRateChanged,
     Func<AppSettings> OnResetAllSettings);
 
 /// <summary>

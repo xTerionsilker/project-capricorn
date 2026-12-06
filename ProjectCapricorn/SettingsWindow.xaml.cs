@@ -59,6 +59,10 @@ public partial class SettingsWindow : Window
     private readonly Action<bool>? _onWindowsTransparentChanged;
     private readonly Action<bool>? _onFocusModeChanged;
     private readonly Action<bool>? _onPerformanceIslandChanged;
+    private readonly Action<bool>? _onTtsChanged;
+    private readonly Action<string?>? _onTtsVoiceChanged;
+    private readonly Action<int>? _onTtsRateChanged;
+    private readonly System.Collections.Generic.List<string?> _ttsVoiceIds = [];
     private readonly Action<bool, int, int>? _onSelfReminderChanged;
     private readonly Func<bool, bool>? _onAutoStartChanged;
     private readonly Func<System.Collections.Generic.IReadOnlyList<UsbDriveInfo>>? _getRemovableDrives;
@@ -122,6 +126,9 @@ public partial class SettingsWindow : Window
         _onWindowsTransparentChanged = r.OnWindowsTransparentChanged;
         _onFocusModeChanged = r.OnFocusModeChanged;
         _onPerformanceIslandChanged = r.OnPerformanceIslandChanged;
+        _onTtsChanged = r.OnTtsChanged;
+        _onTtsVoiceChanged = r.OnTtsVoiceChanged;
+        _onTtsRateChanged = r.OnTtsRateChanged;
         _onSelfReminderChanged = r.OnSelfReminderChanged;
         _onAutoStartChanged = r.OnAutoStartChanged;
         _onOpenCommandTerminal = r.OnOpenCommandTerminal;
@@ -209,6 +216,16 @@ public partial class SettingsWindow : Window
         BatteryThresholdComboBox.SelectedIndex = thresholdIndex >= 0 ? thresholdIndex : 2;
         BatteryThresholdComboBox.IsEnabled = r.BatteryIslandEnabled;
         PerformanceIslandEnabledCheckBox.IsChecked = r.PerformanceIslandEnabled;
+        TtsEnabledCheckBox.IsChecked = r.TtsEnabled;
+        _ttsVoiceIds.AddRange(r.TtsVoices.Select(voice => (string?)voice.Id));
+        TtsVoiceComboBox.ItemsSource = r.TtsVoices.Select(voice => voice.Name).ToArray();
+        int ttsIndex = _ttsVoiceIds.IndexOf(r.TtsVoiceId ?? _ttsVoiceIds.FirstOrDefault());
+        TtsVoiceComboBox.SelectedIndex = ttsIndex >= 0 ? ttsIndex : 0;
+        TtsVoiceComboBox.IsEnabled = r.TtsEnabled;
+        int ttsRate = Math.Clamp(r.TtsRatePercent, 80, 200);
+        TtsRateSlider.Value = ttsRate;
+        TtsRateLabel.Text = $"[{ttsRate}%]";
+        TtsRateSlider.IsEnabled = r.TtsEnabled;
         IslandsTransparentCheckBox.IsChecked = r.IslandsTransparent;
         WindowsTransparentCheckBox.IsChecked = r.WindowsTransparent;
         FocusModeEnabledCheckBox.IsChecked = r.FocusModeEnabled;
@@ -708,6 +725,33 @@ public partial class SettingsWindow : Window
         _onFocusModeChanged?.Invoke(FocusModeEnabledCheckBox.IsChecked == true);
     }
 
+    private void TtsEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        bool enabled = TtsEnabledCheckBox.IsChecked == true;
+        TtsVoiceComboBox.IsEnabled = enabled;
+        TtsRateSlider.IsEnabled = enabled;
+        _onTtsChanged?.Invoke(enabled);
+    }
+
+    private void TtsVoiceComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        int index = TtsVoiceComboBox.SelectedIndex;
+        if (index < 0 || index >= _ttsVoiceIds.Count) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onTtsVoiceChanged?.Invoke(_ttsVoiceIds[index]);
+    }
+
+    private void TtsRateSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_isInitialized) return;
+        int rate = (int)Math.Round(e.NewValue);
+        TtsRateLabel.Text = $"[{rate}%]";
+        _onTtsRateChanged?.Invoke(rate);
+    }
+
     private int GetSelectedBatteryThreshold()
     {
         int idx = BatteryThresholdComboBox.SelectedIndex;
@@ -987,6 +1031,14 @@ public partial class SettingsWindow : Window
         BatteryThresholdComboBox.IsEnabled = settings.BatteryIslandEnabled;
         PerformanceIslandEnabledCheckBox.IsChecked = settings.PerformanceIslandEnabled;
         FocusModeEnabledCheckBox.IsChecked = settings.FocusModeEnabled;
+        TtsEnabledCheckBox.IsChecked = settings.TtsEnabled;
+        TtsVoiceComboBox.IsEnabled = settings.TtsEnabled;
+        int ttsRate = Math.Clamp(settings.TtsRatePercent, 80, 200);
+        TtsRateSlider.Value = ttsRate;
+        TtsRateLabel.Text = $"[{ttsRate}%]";
+        TtsRateSlider.IsEnabled = settings.TtsEnabled;
+        int ttsIndex = _ttsVoiceIds.IndexOf(settings.TtsVoiceId);
+        if (ttsIndex >= 0) TtsVoiceComboBox.SelectedIndex = ttsIndex;
         SelfReminderEnabledCheckBox.IsChecked = settings.SelfReminderEnabled;
         SelfReminderMinSlider.IsEnabled = settings.SelfReminderEnabled;
         SelfReminderMaxSlider.IsEnabled = settings.SelfReminderEnabled;

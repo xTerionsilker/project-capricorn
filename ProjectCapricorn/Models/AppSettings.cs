@@ -43,6 +43,10 @@ public class AppSettings
     public DateTime? LastUpdateCheckUtc { get; set; }
     public string? MicrophoneDeviceName { get; set; }
     public double MicrophoneGain { get; set; } = 1.0;
+    public bool TtsEnabled { get; set; } = true;
+    public string? TtsVoiceId { get; set; }
+    /// <summary>Скорость речи Капри в процентах (100 — обычная).</summary>
+    public int TtsRatePercent { get; set; } = 125;
     public string? SelectedMonitorDeviceName { get; set; }
     public bool EffectsOnSelectedMonitorOnly { get; set; }
     public bool MusicIslandEnabled { get; set; } = true;

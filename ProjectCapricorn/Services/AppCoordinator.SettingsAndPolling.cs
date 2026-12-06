@@ -350,6 +350,28 @@ public sealed partial class AppCoordinator
         UpdatePerformancePollingState();
     }
 
+    private void OnTtsChanged(bool enabled)
+    {
+        _settings.TtsEnabled = enabled;
+        SaveSettings();
+        _speechOutput.IsEnabled = enabled;
+        if (!enabled) _speechOutput.Cancel();
+    }
+
+    private void OnTtsVoiceChanged(string? voiceId)
+    {
+        _settings.TtsVoiceId = voiceId;
+        SaveSettings();
+        _speechOutput.SelectedVoiceId = voiceId;
+    }
+
+    private void OnTtsRateChanged(int percent)
+    {
+        _settings.TtsRatePercent = Math.Clamp(percent, 80, 200);
+        SaveSettings();
+        _speechOutput.SpeedPercent = _settings.TtsRatePercent;
+    }
+
     private void UpdatePerformancePollingState()
     {
         if (_settings.PerformanceIslandEnabled && !_focusMode.IsEnabled)

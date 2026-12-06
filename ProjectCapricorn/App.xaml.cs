@@ -51,6 +51,7 @@ public partial class App : Application
             var uri = new Uri($"pack://application:,,,/{relativePath}", UriKind.Absolute);
             return GetResourceStream(uri)?.Stream;
         });
+        var speechOutput = new SpeechSynthesisService();
         var bubblePresenter = new SpeechBubbleService(soundPlayer, dispatcher, () =>
         {
             var bubbleWindow = new Views.SpeechBubbleWindow();
@@ -59,7 +60,7 @@ public partial class App : Application
                 bubbleWindow.Owner = Current.MainWindow;
             }
             return bubbleWindow;
-        });
+        }, speechOutput);
         var trayService = new TrayIconService();
         var hotkeyService = new GlobalHotkeyService();
         var settingsService = new SettingsService();
@@ -92,6 +93,7 @@ public partial class App : Application
             hotkeyService,
             focusModeService,
             new PerformanceService(),
+            speechOutput,
             AppVersion);
         var mainWindow = new MainWindow(
             view => new AppCoordinator(view, dispatcher, services, launchedViaUsb, usbTriggerSerial),

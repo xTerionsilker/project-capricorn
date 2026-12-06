@@ -191,6 +191,15 @@ public class SettingsTests
         Assert.True(settings.MusicIslandEnabled);
     }
 
+    [Fact]
+    public void AppSettings_DefaultTtsEnabled_IsTrue()
+    {
+        var settings = new AppSettings();
+        Assert.True(settings.TtsEnabled);
+        Assert.Null(settings.TtsVoiceId);
+        Assert.Equal(125, settings.TtsRatePercent);
+    }
+
     [Theory]
     [InlineData(0, 0, "00:00")]
     [InlineData(-5, 0, "00:00")]
