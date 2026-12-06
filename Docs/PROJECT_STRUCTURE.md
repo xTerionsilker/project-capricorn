@@ -50,6 +50,7 @@ project-capricorn/
 │   ├── KeybindAndResourceTests.cs
 │   ├── MarkdownFlowDocumentRendererTests.cs
 │   ├── ModAssetServiceTests.cs
+│   ├── ModPackServiceTests.cs      # Манифесты, совместимость, зависимости, импорт/экспорт ZIP
 │   ├── PerformanceServiceTests.cs
 │   ├── ProgramAndProcessServiceTests.cs
 │   ├── RegistryAuditServiceTests.cs
@@ -78,6 +79,9 @@ project-capricorn/
     ├── Models/
     │   ├── AppSettings.cs             # Модель настроек приложения и пранков
     │   ├── KeybindModels.cs           # Модели глобальных горячих клавиш
+    │   ├── ModManifest.cs             # Манифест мод-пака (schema, id, версия, автор, зависимости, превью)
+    │   ├── ModPackInfo.cs             # Установленный пак, его статус и порядок загрузки
+    │   ├── ModPackageResult.cs        # Результат импорта/экспорта ZIP с паками
     │   ├── ReleaseHistoryItem.cs      # Элемент истории релизов GitHub
     │   ├── ScreenBounds.cs            # Границы и DPI монитора
     │   └── UpdateInfo.cs              # Данные доступного OTA-обновления
@@ -85,7 +89,7 @@ project-capricorn/
     │   ├── BatteryIslandWindow.xaml(.cs)         # Островок заряда Bluetooth-устройств
     │   ├── CommandTerminalWindow.xaml(.cs)       # Текстовый терминал команд
     │   ├── GlitchTrailOverlayWindow.xaml(.cs)    # Оверлей следов при перетаскивании
-    │   ├── HelpWindow.xaml(.cs)                  # Окно справки (Команды, Версии, Моды)
+    │   ├── HelpWindow.xaml(.cs)                  # Окно справки (Команды, Версии, инструкция по созданию мода)
     │   ├── HudGeometryHelper.cs                  # Общая геометрия скошенных углов и HUD-скоб
     │   ├── LightningOverlayWindow.xaml(.cs)      # Оверлей разряда молнии при уходе/прилёте
     │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify / YT Music)
@@ -129,7 +133,7 @@ project-capricorn/
 
 ### Главное окно и настройки
 - **`MainWindow.xaml(.cs)`** (+ `MainWindow.Animations.cs`, `MainWindow.Input.cs`) — прозрачный `Topmost`-оверлей Капри: анимации прилёта/улёта, аура, Drag&Drop с инерцией (`DragThrowPhysics`), реакция на команды и дискретный индикатор `[FOCUS//DND]` фокус-режима.
-- **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Navigation.cs`, `SettingsWindow.KeybindsAndPranks.cs`) — окно настроек (`880×560`) с 7 вкладками:
+- **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Navigation.cs`, `SettingsWindow.KeybindsAndPranks.cs`) — окно настроек (`880×560`) с 8 вкладками:
   1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний, режим «Фокус / Не беспокоить».
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, прозрачность.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, локальный TTS (вкл/выкл, выбор женского голоса и скорость речи 80–200 %, по умолчанию 125 %), звуковые эффекты.
@@ -137,6 +141,7 @@ project-capricorn/
   5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление.
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
   7. `[07] ПРАНКИ` — управление пранками, ручной запуск и разблокировка Диспетчера задач.
+  8. `[08] МОДЫ` — список мод-паков со статусом совместимости и превью, импорт/экспорт ZIP, включение и отключение паков.
 
 ### Речь (STT) и обработка команд (`Services/`)
 - `ISpeechRecognitionService.cs`, `SpeechRecognitionFactory.cs` — единый контракт и фабрика движков.
@@ -149,7 +154,8 @@ project-capricorn/
 ### Эффекты, звук, анимации и моды (`Services/`)
 - `SpeechBubbleService.cs` — управление очередью и приоритетами реплик в `SpeechBubbleWindow`.
 - `SoundService.cs` — воспроизведение 43 встроенных 16-битных `.wav`-эффектов без повтора подряд.
-- `ModAssetService.cs` — загрузка пользовательских спрайтов и звуков из `%AppData%/ProjectCapricorn/mods/`.
+- `ModAssetService.cs` (+ `ModAssetService.Catalog.cs`, `ModAssetService.Packages.cs`) — загрузка пользовательских спрайтов и звуков **только** из мод-паков `%AppData%/ProjectCapricorn/mods/packs/`, discovery и проверка паков, импорт/экспорт ZIP. Разрозненные файлы в `mods/sprites/` и `mods/sounds/` не поддерживаются.
+- `ModManifestValidator.cs`, `ModVersion.cs` — валидация `manifest.json` (schema, id, версия, автор, зависимости, превью), диапазона совместимости и сравнение версий; применение порядка загрузки «сначала зависимости» и отключенных/несовместимых паков.
 - `ScreenGlitchService.cs` — интенсивность и расписание экранных глитчей, отдельный запрет на время фокус-режима.
 - `SpeechSynthesisService.cs` (+ `SpeechSynthesisService.Backends.cs`, `ISpeechOutput.cs`) — локальный TTS для реплик Капри: WinRT natural-голос (приоритет женского русского) с fallback на SAPI, SSML-окраски «обычный/шёпот/злой», скорость речи 80–200 % (по умолчанию 125 %) и отмена предыдущей речи; вызывается из `SpeechBubbleService`.
 - `PerformanceService.cs` (+ `PerformanceService.Native.cs`, `PerformanceService.Format.cs`) — телеметрия: счётчики CPU/GPU/температуры, Win32 `GlobalMemoryStatusEx`/`GetDiskFreeSpaceEx`, дельта сетевых счётчиков `NetworkInterface`, форматирование сводки.
@@ -188,7 +194,7 @@ project-capricorn/
 # Сборка решения
 dotnet build ProjectCapricorn.slnx -c Release
 
-# Запуск всех модульных тестов (27 тестовых наборов xUnit)
+# Запуск всех модульных тестов (28 тестовых наборов xUnit)
 dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release
 
 # Запуск приложения (потребует подтверждения UAC)

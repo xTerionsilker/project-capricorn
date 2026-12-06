@@ -1,13 +1,20 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
 using ProjectCapricorn.Constants;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn;
+
+internal sealed record ModPackViewModel(
+    ModPackInfo Pack, string DisplayLine, string DetailsLine, Brush StatusColor, ImageSource? Preview);
 
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "_activeHelpWindow manages its own lifecycle via Closed.")]
 public partial class SettingsWindow : Window
@@ -101,6 +108,7 @@ public partial class SettingsWindow : Window
     private bool _isInitialized;
     private bool _isExiting;
     private Views.HelpWindow? _activeHelpWindow;
+    private ModCatalog _modCatalog = ModCatalog.Empty;
 
     public SettingsWindow(SettingsWindowRequest r)
     {
@@ -243,6 +251,8 @@ public partial class SettingsWindow : Window
         SelfReminderMinSlider.IsEnabled = r.SelfReminderEnabled;
         SelfReminderMaxSlider.IsEnabled = r.SelfReminderEnabled;
         InitializeMicrophoneAndMonitorSelectors(r.MicrophoneDeviceName, r.SelectedMonitorDeviceName);
+        ModsPathTextBlock.Text = $"Путь: {ModAssetService.DefaultPacksFolder}";
+        RefreshModPacks();
 
         _lastScaleIndex = scaleIndex;
         _lastTimeoutIndex = timeoutIndex;
@@ -879,6 +889,149 @@ public partial class SettingsWindow : Window
         if (!_isInitialized || !ReferenceEquals(e.OriginalSource, SettingsTabControl)) return;
         _sound?.Play(SoundEffect.TabSwitch);
         SyncReminderCountdownTimer();
+    }
+
+    private static string ModStatusLabel(ModPackStatus status) => status switch
+    {
+        ModPackStatus.Compatible => "OK",
+        ModPackStatus.Disabled => "OFF",
+        ModPackStatus.IncompatibleVersion => "VER",
+        ModPackStatus.MissingDependency => "DEP",
+        ModPackStatus.CircularDependency => "CYC",
+        _ => "ERR"
+    };
+
+    private static Brush ModStatusBrush(ModPackStatus status)
+    {
+        string color = status switch
+        {
+            ModPackStatus.Compatible => "#0fff55",
+            ModPackStatus.Disabled => "#f0f1f5",
+            _ => "#fe092b"
+        };
+        return new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+    }
+
+    private void RefreshModPacks()
+    {
+        _modCatalog = ModAssetService.LoadCatalog();
+        var items = _modCatalog.Packs
+            .OrderBy(p => p.LoadOrder)
+            .Select(pack =>
+            {
+                string details = string.IsNullOrWhiteSpace(pack.Manifest.Description)
+                    ? string.Join(" · ", pack.Issues)
+                    : pack.Manifest.Description + (pack.Issues.Count > 0
+                        ? " · " + string.Join(" · ", pack.Issues) : string.Empty);
+
+                ImageSource? preview = null;
+                string? previewPath = pack.Manifest.Preview;
+                if (!string.IsNullOrWhiteSpace(previewPath)
+                    && ModManifestValidator.IsSafeRelativePath(previewPath))
+                {
+                    string fullPath = Path.Combine(pack.FolderPath,
+                        previewPath.Replace('/', Path.DirectorySeparatorChar));
+                    if (File.Exists(fullPath))
+                    {
+                        try
+                        {
+                            var image = new BitmapImage();
+                            image.BeginInit();
+                            image.CacheOption = BitmapCacheOption.OnLoad;
+                            image.UriSource = new Uri(fullPath);
+                            image.EndInit();
+                            preview = image;
+                        }
+                        catch { }
+                    }
+                }
+
+                return new ModPackViewModel(pack,
+                    $"[{ModStatusLabel(pack.Status)}] {pack.DisplayName} v{pack.Manifest.Version} — {pack.Manifest.Author}",
+                    details, ModStatusBrush(pack.Status), preview);
+            })
+            .ToList();
+
+        ModPacksList.ItemsSource = items;
+        ModPackStatusTextBlock.Text =
+            $"ПАКОВ: {items.Count} · АКТИВНЫХ: {_modCatalog.Packs.Count(p => p.IsActive)}"
+            + (_modCatalog.Errors.Count > 0 ? $" · ОШИБОК ЧТЕНИЯ: {_modCatalog.Errors.Count}" : string.Empty);
+    }
+
+    private void ImportModPackButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        var dialog = new OpenFileDialog
+        {
+            Title = "ИМПОРТ ПАКА МОДОВ",
+            Filter = "ZIP-архивы (*.zip)|*.zip|Все файлы (*.*)|*.*"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        ModPackageResult result = ModAssetService.ImportPackages(dialog.FileName);
+        RefreshModPacks();
+        ModPackStatusTextBlock.Text = result.Success
+            ? $"ИМПОРТИРОВАНО: {string.Join(", ", result.PackIds)}"
+            : "ОШИБКА ИМПОРТА: " + string.Join(" · ", result.Errors);
+        _sound?.Play(result.Success ? SoundEffect.CmdOk : SoundEffect.CmdError);
+    }
+
+    private void ExportModPacksButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        if (_modCatalog.Packs.Count == 0)
+        {
+            ModPackStatusTextBlock.Text = "НЕТ УСТАНОВЛЕННЫХ ПАКОВ ДЛЯ ЭКСПОРТА.";
+            return;
+        }
+
+        var selected = ModPacksList.SelectedItem as ModPackViewModel;
+        string[] ids = selected is null
+            ? _modCatalog.Packs.Select(p => p.Id).ToArray()
+            : [selected.Pack.Id];
+        var dialog = new SaveFileDialog
+        {
+            Title = "ЭКСПОРТ ПАКОВ МОДОВ",
+            Filter = "ZIP-архивы (*.zip)|*.zip",
+            FileName = selected is null ? "capricorn-mods.zip" : selected.Pack.Id + ".zip"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        ModPackageResult result = ModAssetService.ExportPackages(ids, dialog.FileName);
+        ModPackStatusTextBlock.Text = result.Success
+            ? $"ЭКСПОРТИРОВАНО: {string.Join(", ", result.PackIds)}"
+            : "ОШИБКА ЭКСПОРТА: " + string.Join(" · ", result.Errors);
+        _sound?.Play(result.Success ? SoundEffect.CmdOk : SoundEffect.CmdError);
+    }
+
+    private void ToggleModPackButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        if (ModPacksList.SelectedItem is not ModPackViewModel item)
+        {
+            ModPackStatusTextBlock.Text = "ВЫБЕРИТЕ ПАК В СПИСКЕ.";
+            return;
+        }
+
+        bool enable = !item.Pack.Manifest.Enabled;
+        bool ok = ModAssetService.SetModEnabled(item.Pack.Id, enable);
+        RefreshModPacks();
+        ModPackStatusTextBlock.Text = ok
+            ? $"ПАК '{item.Pack.Id}': {(enable ? "ВКЛЮЧЁН" : "ОТКЛЮЧЁН")}."
+            : "НЕ УДАЛОСЬ ИЗМЕНИТЬ СОСТОЯНИЕ ПАКА.";
+        _sound?.Play(ok ? SoundEffect.CmdOk : SoundEffect.CmdError);
+    }
+
+    private void RefreshModPacksButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        RefreshModPacks();
+    }
+
+    private void ModPacksList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (ModPacksList.SelectedItem is ModPackViewModel item)
+            ModPackStatusTextBlock.Text = $"{item.DisplayLine} · {item.DetailsLine}";
     }
 
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)

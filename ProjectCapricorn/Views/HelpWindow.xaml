@@ -294,21 +294,43 @@
                                             Margin="12,0,0,0" Style="{StaticResource CyberHudButtonStyle}"
                                             Click="OpenModsFolderButton_Click" />
                                     <StackPanel>
-                                        <TextBlock Text="ПАПКА МОДИФИКАЦИИ АССЕТОВ" Foreground="#0fff55"
+                                        <TextBlock Text="ПАПКА МОД-ПАКОВ" Foreground="#0fff55"
                                                    FontSize="12.5" FontWeight="Bold" Margin="0,0,0,4" />
                                         <TextBlock x:Name="ModsPathTextBlock" Foreground="#f0f1f5" FontSize="11"
                                                    TextWrapping="Wrap" Margin="0,0,0,4" />
-                                        <TextBlock Text="Изменения подхватываются при запуске Капри. Некорректные или повреждённые файлы безопасно пропускаются."
+                                        <TextBlock Text="Мод — это папка с manifest.json внутри mods/packs. Изменения подхватываются при запуске. Установка, включение и экспорт паков — в настройках, вкладка [08] МОДЫ."
                                                    Foreground="#A6f0f1f5" FontSize="10.5" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </DockPanel>
+                            </Border>
+
+                            <Border BorderBrush="#660fff55" BorderThickness="1"
+                                    Background="{DynamicResource HudPanelBackgroundBrush}"
+                                    Padding="14,12" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="[01] КАК СОЗДАТЬ СВОЙ МОД" Foreground="#0fff55"
+                                               FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" />
+                                    <TextBlock Text="1. Создай папку mods\packs\&lt;id&gt;\ — id латиницей, строчными буквами, цифрами, '.', '_' или '-'."
+                                               Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="2. Положи в неё manifest.json со следующим содержимым (поля appMin/appMax, description, preview и dependencies необязательны):"
+                                               Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock FontFamily="Consolas" FontSize="10" Foreground="#4280f1"
+                                               TextWrapping="Wrap" Margin="10,0,0,6"
+                                               Text="{}{&#x0a;  &quot;schema&quot;: 1,&#x0a;  &quot;id&quot;: &quot;my-pack&quot;,&#x0a;  &quot;name&quot;: &quot;Мой пак&quot;,&#x0a;  &quot;version&quot;: &quot;1.0.0&quot;,&#x0a;  &quot;author&quot;: &quot;Ты&quot;,&#x0a;  &quot;enabled&quot;: true,&#x0a;  &quot;appMin&quot;: &quot;1.8.0&quot;,&#x0a;  &quot;preview&quot;: &quot;preview.png&quot;,&#x0a;  &quot;dependencies&quot;: [{&quot;id&quot;: &quot;base-pack&quot;, &quot;minVersion&quot;: &quot;1.0.0&quot;}]&#x0a;}" />
+                                    <TextBlock Text="3. Добавь папки sprites\ и/или sounds\ с файлами. Имена должны совпадать со встроенными (1.png, cmd_ok.wav) для замены или быть новыми (7.png, cmd_ok_custom.wav) для добавления."
+                                               Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="4. При желании положи preview.png — он появится в списке паков. Поле enabled: false временно отключает пак без удаления файлов."
+                                               Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                    <TextBlock Text="5. Чтобы поделиться паком, выдели его в Настройки → [08] МОДЫ и нажми [ЭКСПОРТ ZIP]; импорт работает там же."
+                                               Foreground="#0fff55" FontSize="11" TextWrapping="Wrap" />
+                                </StackPanel>
                             </Border>
 
                             <Border BorderBrush="#664280f1" BorderThickness="1"
                                     Background="{DynamicResource HudPanelBackgroundBrush}"
                                     Padding="14,12" Margin="0,0,0,8">
                                 <StackPanel>
-                                    <TextBlock Text="[01] СПРАЙТЫ ПЕРСОНАЖА (mods/sprites/)" Foreground="#4280f1"
+                                    <TextBlock Text="[02] СПРАЙТЫ ПЕРСОНАЖА (mods/packs/&lt;id&gt;/sprites/)" Foreground="#4280f1"
                                                FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" />
                                     <TextBlock Text="• Поддерживаемые форматы: .png, .jpg, .jpeg, .bmp, .gif (рекомендуется PNG 512×512 с прозрачным фоном)."
                                                Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
@@ -323,7 +345,7 @@
                                     Background="{DynamicResource HudPanelBackgroundBrush}"
                                     Padding="14,12" Margin="0,0,0,8">
                                 <StackPanel>
-                                    <TextBlock Text="[02] ЗВУКОВЫЕ ЭФФЕКТЫ (mods/sounds/)" Foreground="#4280f1"
+                                    <TextBlock Text="[03] ЗВУКОВЫЕ ЭФФЕКТЫ (mods/packs/&lt;id&gt;/sounds/)" Foreground="#4280f1"
                                                FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" />
                                     <TextBlock Text="• Поддерживаемые форматы: .wav, .mp3, .flac, .m4a (автоматически приводятся к моно 44.1 кГц и нормализуются)."
                                                Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />

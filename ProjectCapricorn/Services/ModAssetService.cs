@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
@@ -14,7 +16,7 @@ public readonly record struct SoundAssetSource(string? FilePath, string? BuiltIn
     public bool IsModFile => !string.IsNullOrEmpty(FilePath);
 }
 
-public static class ModAssetService
+public static partial class ModAssetService
 {
     private static readonly HashSet<string> SupportedSpriteExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -31,16 +33,14 @@ public static class ModAssetService
         "ProjectCapricorn",
         "mods");
 
-    public static string DefaultSpritesFolder => Path.Combine(DefaultModsRootFolder, "sprites");
-    public static string DefaultSoundsFolder => Path.Combine(DefaultModsRootFolder, "sounds");
+    public static string DefaultPacksFolder => Path.Combine(DefaultModsRootFolder, "packs");
 
     public static void EnsureModDirectoriesExist(string? modsRootFolder = null)
     {
         string root = string.IsNullOrWhiteSpace(modsRootFolder) ? DefaultModsRootFolder : modsRootFolder;
         try
         {
-            Directory.CreateDirectory(Path.Combine(root, "sprites"));
-            Directory.CreateDirectory(Path.Combine(root, "sounds"));
+            Directory.CreateDirectory(Path.Combine(root, "packs"));
         }
         catch
         {
@@ -50,10 +50,10 @@ public static class ModAssetService
 
     public static IReadOnlyList<SpriteAssetSource> ResolveCharacterSprites(
         IReadOnlyList<string> builtInRelativeUris,
-        string? spritesFolder = null)
+        string? modsRootFolder = null)
     {
-        string folder = string.IsNullOrWhiteSpace(spritesFolder) ? DefaultSpritesFolder : spritesFolder;
-        var modFilesByKey = CollectFilesByStem(folder, SupportedSpriteExtensions);
+        var folders = GetPackFolders("sprites", modsRootFolder);
+        var modFilesByKey = CollectFilesByStem(folders, SupportedSpriteExtensions);
 
         var result = new List<SpriteAssetSource>(builtInRelativeUris.Count + modFilesByKey.Count);
         var consumedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -92,10 +92,10 @@ public static class ModAssetService
 
     public static Dictionary<SoundEffect, IReadOnlyList<SoundAssetSource>> ResolveSoundEffects(
         IReadOnlyDictionary<SoundEffect, string[]> builtInPaths,
-        string? soundsFolder = null)
+        string? modsRootFolder = null)
     {
-        string folder = string.IsNullOrWhiteSpace(soundsFolder) ? DefaultSoundsFolder : soundsFolder;
-        var modFilesByStem = CollectFilesByStem(folder, SupportedSoundExtensions);
+        var folders = GetPackFolders("sounds", modsRootFolder);
+        var modFilesByStem = CollectFilesByStem(folders, SupportedSoundExtensions);
         var result = new Dictionary<SoundEffect, IReadOnlyList<SoundAssetSource>>(builtInPaths.Count);
 
         foreach (var (effect, relativePaths) in builtInPaths)
@@ -143,31 +143,44 @@ public static class ModAssetService
         return result;
     }
 
-    private static Dictionary<string, string> CollectFilesByStem(string folder, HashSet<string> allowedExtensions)
+    /// <summary>Каталоги ассетов активных паков в порядке загрузки (зависимости первыми).</summary>
+    private static IReadOnlyList<string> GetPackFolders(string subfolder, string? modsRootFolder)
+    {
+        ModCatalog catalog = LoadCatalog(modsRootFolder);
+        return catalog.Packs
+            .Where(p => p.Status == ModPackStatus.Compatible)
+            .OrderBy(p => p.LoadOrder)
+            .Select(p => Path.Combine(p.FolderPath, subfolder))
+            .ToList();
+    }
+
+    private static string ResolveRoot(string? modsRootFolder) =>
+        string.IsNullOrWhiteSpace(modsRootFolder) ? DefaultModsRootFolder : modsRootFolder!;
+
+    private static Dictionary<string, string> CollectFilesByStem(
+        IEnumerable<string> folders, HashSet<string> allowedExtensions)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (!Directory.Exists(folder)) return map;
-
-        try
+        foreach (string folder in folders)
         {
-            string[] files = Directory.GetFiles(folder);
-            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
-            foreach (string file in files)
+            if (!Directory.Exists(folder)) continue;
+            try
             {
-                string ext = Path.GetExtension(file);
-                if (!allowedExtensions.Contains(ext)) continue;
-
-                string stem = Path.GetFileNameWithoutExtension(file);
-                if (string.IsNullOrWhiteSpace(stem)) continue;
-
-                map.TryAdd(stem, file);
+                string[] files = Directory.GetFiles(folder);
+                Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+                foreach (string file in files)
+                {
+                    if (!allowedExtensions.Contains(Path.GetExtension(file))) continue;
+                    string stem = Path.GetFileNameWithoutExtension(file);
+                    if (string.IsNullOrWhiteSpace(stem)) continue;
+                    map[stem] = file; // последний пак в списке имеет наивысший приоритет
+                }
+            }
+            catch
+            {
+                // При ошибке чтения каталога модов возвращаем то, что успели собрать.
             }
         }
-        catch
-        {
-            // При ошибке чтения каталога модов возвращаем то, что успели собрать.
-        }
-
         return map;
     }
 }
