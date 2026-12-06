@@ -177,7 +177,22 @@ public partial class HelpWindow : Window, IDisposable
         }
     }
 
+    private void ReleaseExpander_Toggled(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+    }
+
     private void ReleaseNotesBox_Loaded(object sender, RoutedEventArgs e)
+    {
+        RenderReleaseNotes(sender);
+    }
+
+    private void ReleaseNotesBox_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        RenderReleaseNotes(sender);
+    }
+
+    private static void RenderReleaseNotes(object sender)
     {
         if (sender is RichTextBox box && box.DataContext is ReleaseHistoryItem item)
         {

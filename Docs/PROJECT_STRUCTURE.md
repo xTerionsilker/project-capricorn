@@ -89,7 +89,7 @@ project-capricorn/
     │   ├── BatteryIslandWindow.xaml(.cs)         # Островок заряда Bluetooth-устройств
     │   ├── CommandTerminalWindow.xaml(.cs)       # Текстовый терминал команд
     │   ├── GlitchTrailOverlayWindow.xaml(.cs)    # Оверлей следов при перетаскивании
-    │   ├── HelpWindow.xaml(.cs)                  # Окно справки (Команды, Версии, инструкция по созданию мода)
+    │   ├── HelpWindow.xaml(.cs)                  # Окно справки (Команды и Версии — сворачиваемые списки с общим HUD-шаблоном; инструкция по созданию мода)
     │   ├── HudGeometryHelper.cs                  # Общая геометрия скошенных углов и HUD-скоб
     │   ├── LightningOverlayWindow.xaml(.cs)      # Оверлей разряда молнии при уходе/прилёте
     │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify / YT Music)

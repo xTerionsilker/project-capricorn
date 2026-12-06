@@ -11,6 +11,49 @@
         RenderTransformOrigin="0.5, 0.5">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!-- Единый HUD-вид сворачиваемых списков: используется вкладками [01] КОМАНДЫ и [02] ВЕРСИИ -->
+        <ControlTemplate x:Key="HudExpanderTemplate" TargetType="Expander">
+            <StackPanel>
+                <ToggleButton Content="{TemplateBinding Header}"
+                              IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                              Cursor="Hand" FocusVisualStyle="{x:Null}">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border x:Name="HeaderBorder" Background="Transparent" Padding="12,10">
+                                <DockPanel>
+                                    <TextBlock x:Name="ToggleMarker" Text="[+]" Foreground="#4280f1"
+                                               FontSize="13" FontWeight="Bold" Margin="0,0,8,0"
+                                               VerticalAlignment="Center" />
+                                    <ContentPresenter ContentSource="Content" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="ToggleMarker" Property="Text" Value="[-]" />
+                                    <Setter TargetName="ToggleMarker" Property="Foreground" Value="#0fff55" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="HeaderBorder" Property="Background" Value="#144280f1" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="HeaderBorder" Property="Background" Value="#1A0fff55" />
+                                    <Setter TargetName="HeaderBorder" Property="BorderBrush" Value="#0fff55" />
+                                    <Setter TargetName="HeaderBorder" Property="BorderThickness" Value="1" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+                <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" Margin="12,2,12,10" />
+            </StackPanel>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsExpanded" Value="True">
+                    <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
         <Style x:Key="HelpTabItemStyle" TargetType="TabItem">
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Foreground" Value="#4280f1" />
@@ -117,59 +160,20 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border BorderBrush="#664280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Margin="0,0,0,8">
-                                        <Expander IsExpanded="False" Expanded="CategoryExpander_Toggled" Collapsed="CategoryExpander_Toggled">
-                                            <Expander.Template>
-                                                <ControlTemplate TargetType="Expander">
-                                                    <StackPanel>
-                                                        <ToggleButton IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                                                                      Cursor="Hand" FocusVisualStyle="{x:Null}">
-                                                            <ToggleButton.Template>
-                                                                <ControlTemplate TargetType="ToggleButton">
-                                                                    <Border x:Name="HeaderBorder" Background="Transparent" Padding="12,10">
-                                                                        <DockPanel>
-                                                                            <TextBlock x:Name="ToggleMarker" Text="[+]" Foreground="#4280f1"
-                                                                                       FontSize="13" FontWeight="Bold" Margin="0,0,8,0"
-                                                                                       VerticalAlignment="Center" />
-                                                                            <ContentPresenter ContentSource="Content" VerticalAlignment="Center" />
-                                                                        </DockPanel>
-                                                                    </Border>
-                                                                    <ControlTemplate.Triggers>
-                                                                        <Trigger Property="IsChecked" Value="True">
-                                                                            <Setter TargetName="ToggleMarker" Property="Text" Value="[-]" />
-                                                                            <Setter TargetName="ToggleMarker" Property="Foreground" Value="#0fff55" />
-                                                                        </Trigger>
-                                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                                            <Setter TargetName="HeaderBorder" Property="Background" Value="#144280f1" />
-                                                                        </Trigger>
-                                                                        <Trigger Property="IsKeyboardFocused" Value="True">
-                                                                            <Setter TargetName="HeaderBorder" Property="Background" Value="#1A0fff55" />
-                                                                            <Setter TargetName="HeaderBorder" Property="BorderBrush" Value="#0fff55" />
-                                                                            <Setter TargetName="HeaderBorder" Property="BorderThickness" Value="1" />
-                                                                        </Trigger>
-                                                                    </ControlTemplate.Triggers>
-                                                                </ControlTemplate>
-                                                            </ToggleButton.Template>
-                                                            <DockPanel LastChildFill="True">
-                                                                <Border DockPanel.Dock="Right" Background="#144280f1" BorderBrush="#4280f1"
-                                                                        BorderThickness="1" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                                                    <TextBlock Text="{Binding CountBadge}" Foreground="#4280f1"
-                                                                               FontSize="10" FontWeight="Bold" />
-                                                                </Border>
-                                                                <TextBlock Text="{Binding Title}" Foreground="#0fff55"
-                                                                           FontSize="13" FontWeight="Bold" VerticalAlignment="Center"
-                                                                           TextTrimming="CharacterEllipsis" />
-                                                            </DockPanel>
-                                                        </ToggleButton>
-
-                                                        <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" Margin="12,2,12,10" />
-                                                    </StackPanel>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsExpanded" Value="True">
-                                                            <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Expander.Template>
+                                        <Expander IsExpanded="False" Expanded="CategoryExpander_Toggled" Collapsed="CategoryExpander_Toggled"
+                                                  Template="{StaticResource HudExpanderTemplate}">
+                                            <Expander.Header>
+                                                <DockPanel LastChildFill="True">
+                                                    <Border DockPanel.Dock="Right" Background="#144280f1" BorderBrush="#4280f1"
+                                                            BorderThickness="1" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding CountBadge}" Foreground="#4280f1"
+                                                                   FontSize="10" FontWeight="Bold" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Title}" Foreground="#0fff55"
+                                                               FontSize="13" FontWeight="Bold" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                            </Expander.Header>
                                             <ItemsControl ItemsSource="{Binding Commands}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
@@ -245,33 +249,41 @@
                                     <DataTemplate>
                                         <Border BorderBrush="#664280f1" BorderThickness="1"
                                                 Background="{DynamicResource HudPanelBackgroundBrush}"
-                                                Padding="14,11" Margin="0,0,0,8">
-                                            <StackPanel>
-                                                <DockPanel LastChildFill="False" Margin="0,0,0,4">
-                                                    <TextBlock Text="{Binding TagName}" Foreground="#0fff55"
-                                                               FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
-                                                    <Border Background="#140fff55" BorderBrush="#0fff55" BorderThickness="1"
-                                                            Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                            Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVis}}">
-                                                        <TextBlock Text="CURRENT" Foreground="#0fff55" FontSize="10" FontWeight="Bold" />
-                                                    </Border>
-                                                    <Border Background="#18fe092b" BorderBrush="#fe092b" BorderThickness="1"
-                                                            Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
-                                                            Visibility="{Binding IsPrerelease, Converter={StaticResource BoolToVis}}">
-                                                        <TextBlock Text="PRE-RELEASE" Foreground="#fe092b" FontSize="10" FontWeight="Bold" />
-                                                    </Border>
-                                                    <TextBlock Text="{Binding PublishedDateText}" Foreground="#4280f1"
-                                                               FontSize="11" DockPanel.Dock="Right" VerticalAlignment="Center" />
-                                                </DockPanel>
-                                                <TextBlock Text="{Binding Title}" Foreground="#f0f1f5"
-                                                           FontSize="12" FontWeight="Bold" Margin="0,0,0,6" />
+                                                Margin="0,0,0,8">
+                                            <Expander IsExpanded="{Binding IsCurrent, Mode=OneTime}"
+                                                      Expanded="ReleaseExpander_Toggled" Collapsed="ReleaseExpander_Toggled"
+                                                      Template="{StaticResource HudExpanderTemplate}">
+                                                <Expander.Header>
+                                                    <StackPanel>
+                                                        <DockPanel LastChildFill="False">
+                                                            <TextBlock Text="{Binding TagName}" Foreground="#0fff55"
+                                                                       FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
+                                                            <Border Background="#140fff55" BorderBrush="#0fff55" BorderThickness="1"
+                                                                    Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                    Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVis}}">
+                                                                <TextBlock Text="CURRENT" Foreground="#0fff55" FontSize="10" FontWeight="Bold" />
+                                                            </Border>
+                                                            <Border Background="#18fe092b" BorderBrush="#fe092b" BorderThickness="1"
+                                                                    Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                                    Visibility="{Binding IsPrerelease, Converter={StaticResource BoolToVis}}">
+                                                                <TextBlock Text="PRE-RELEASE" Foreground="#fe092b" FontSize="10" FontWeight="Bold" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding PublishedDateText}" Foreground="#4280f1"
+                                                                       FontSize="11" DockPanel.Dock="Right" VerticalAlignment="Center" />
+                                                        </DockPanel>
+                                                        <TextBlock Text="{Binding Title}" Foreground="#f0f1f5"
+                                                                   FontSize="12" FontWeight="Bold" Margin="0,4,0,0"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Expander.Header>
                                                 <RichTextBox IsReadOnly="True" IsDocumentEnabled="True"
                                                              Background="Transparent" BorderThickness="0"
                                                              Padding="0" Focusable="False"
                                                              VerticalScrollBarVisibility="Disabled"
                                                              HorizontalScrollBarVisibility="Disabled"
-                                                             Loaded="ReleaseNotesBox_Loaded" />
-                                            </StackPanel>
+                                                             Loaded="ReleaseNotesBox_Loaded"
+                                                             DataContextChanged="ReleaseNotesBox_DataContextChanged" />
+                                            </Expander>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
