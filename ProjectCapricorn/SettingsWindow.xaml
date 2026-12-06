@@ -574,6 +574,50 @@
 
                                 <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                                     <StackPanel>
+                                        <TextBlock Text="[ANCHOR_PROTOCOL] Расположение островков" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Музыка:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="MusicAnchorComboBox" Grid.Column="2" Width="180" Height="24" FontWeight="Bold" FontSize="11"
+                                                      Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                                      AutomationProperties.Name="Расположение музыкального островка"
+                                                      SelectionChanged="IslandAnchorComboBox_SelectionChanged" />
+                                        </Grid>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Батарея:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="BatteryAnchorComboBox" Grid.Column="2" Width="180" Height="24" FontWeight="Bold" FontSize="11"
+                                                      Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                                      AutomationProperties.Name="Расположение островка заряда"
+                                                      SelectionChanged="IslandAnchorComboBox_SelectionChanged" />
+                                        </Grid>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="8" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Телеметрия:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                            <ComboBox x:Name="PerformanceAnchorComboBox" Grid.Column="2" Width="180" Height="24" FontWeight="Bold" FontSize="11"
+                                                      Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
+                                                      AutomationProperties.Name="Расположение островка телеметрии"
+                                                      SelectionChanged="IslandAnchorComboBox_SelectionChanged" />
+                                        </Grid>
+                                        <TextBlock Text="Островки на одной точке укладываются в колонку без пересечений."
+                                                   Style="{StaticResource MutedHintStyle}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                    <StackPanel>
                                         <TextBlock Text="[TRANSPARENCY_PROTOCOL] Прозрачность" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                         <CheckBox x:Name="IslandsTransparentCheckBox" Content="Прозрачный фон островков"
                                                   Style="{StaticResource CyberCheckBoxStyle}"

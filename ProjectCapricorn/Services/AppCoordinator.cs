@@ -169,6 +169,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _speechOutput.SelectedVoiceId = _settings.TtsVoiceId;
         _speechOutput.SpeedPercent = _settings.TtsRatePercent;
 
+        _windowHost.ApplyIslandAnchors(IslandAnchors.FromSettings(_settings));
         _windowHost.EnsureMusicIslandCreated(_musicService, _soundService);
         _mediaPollTimer.Interval = TimeSpan.FromSeconds(1);
         _mediaPollTimer.Tick += (_, _) => _ = RefreshMediaStateAsync();
@@ -316,6 +317,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
         OnFocusModeChanged,
         _settings.PerformanceIslandEnabled,
         OnPerformanceIslandChanged,
+        IslandAnchors.FromSettings(_settings),
+        OnIslandAnchorsChanged,
         _settings.TtsEnabled,
         OnTtsChanged,
         _speechOutput.GetVoices(),
@@ -389,6 +392,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
             OnPrankOptionsChanged(PrankOptions.FromSettings(defaults));
             OnFocusModeChanged(defaults.FocusModeEnabled);
             OnPerformanceIslandChanged(defaults.PerformanceIslandEnabled);
+            OnIslandAnchorsChanged(IslandAnchors.FromSettings(defaults));
             OnTtsChanged(defaults.TtsEnabled);
             OnTtsVoiceChanged(defaults.TtsVoiceId);
             OnTtsRateChanged(defaults.TtsRatePercent);

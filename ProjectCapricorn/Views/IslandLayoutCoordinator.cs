@@ -4,8 +4,8 @@ using ProjectCapricorn.Services;
 namespace ProjectCapricorn.Views;
 
 /// <summary>
-/// Держит все островки в одной колонке у правого края монитора и пересчитывает
-/// позиции при показе, скрытии и развороте любого из них.
+/// Раскладывает островки по независимым точкам крепления монитора и пересчитывает
+/// позиции при показе, скрытии, развороте и смене точки крепления любого из них.
 /// </summary>
 internal sealed class IslandLayoutCoordinator
 {
@@ -14,6 +14,12 @@ internal sealed class IslandLayoutCoordinator
     private const double GapDip = 8.0;
 
     private readonly List<IIslandLayoutParticipant> _participants = [];
+    private readonly Dictionary<string, IslandAnchor> _anchors = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["music"] = IslandAnchor.TopRight,
+        ["battery"] = IslandAnchor.TopRight,
+        ["performance"] = IslandAnchor.TopRight
+    };
     private bool _isArranging;
 
     public void Register(IIslandLayoutParticipant participant)
@@ -21,6 +27,16 @@ internal sealed class IslandLayoutCoordinator
         if (_participants.Any(p => p.LayoutKey == participant.LayoutKey)) return;
         _participants.Add(participant);
         participant.LayoutChanged += (_, _) => Arrange();
+        Arrange();
+    }
+
+    /// <summary>Применяет точки крепления островков и пересчитывает раскладку.</summary>
+    /// <param name="anchors">Точки крепления music / battery / performance.</param>
+    public void SetAnchors(IslandAnchors anchors)
+    {
+        _anchors["music"] = anchors.Music;
+        _anchors["battery"] = anchors.Battery;
+        _anchors["performance"] = anchors.Performance;
         Arrange();
     }
 
@@ -41,7 +57,12 @@ internal sealed class IslandLayoutCoordinator
             string? monitor = _participants.FirstOrDefault(p => p.IsIslandVisible)?.MonitorDeviceName;
             ScreenBounds work = ScreenBounds.FromWpfRect(DisplayMonitorHelper.ResolveMonitor(monitor).WorkAreaDip);
             var items = _participants
-                .Select(p => new IslandLayoutItem(p.LayoutKey, p.IslandWidth, p.IslandHeight, p.IsIslandVisible))
+                .Select(p => new IslandLayoutItem(
+                    p.LayoutKey,
+                    p.IslandWidth,
+                    p.IslandHeight,
+                    p.IsIslandVisible,
+                    _anchors.GetValueOrDefault(p.LayoutKey, IslandAnchor.TopRight)))
                 .ToList();
 
             foreach (var placement in IslandLayoutCalculator.Arrange(items, work, RightMarginDip, TopMarginDip, GapDip))

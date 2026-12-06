@@ -52,10 +52,16 @@ public class AppSettings
     public string? SelectedMonitorDeviceName { get; set; }
     public bool EffectsOnSelectedMonitorOnly { get; set; }
     public bool MusicIslandEnabled { get; set; } = true;
+    /// <summary>Точка крепления музыкального островка к рабочей области монитора.</summary>
+    public IslandAnchor MusicIslandAnchor { get; set; } = IslandAnchor.TopRight;
     public MusicProvider MusicProvider { get; set; } = MusicProvider.Spotify;
     public bool BatteryIslandEnabled { get; set; } = true;
+    /// <summary>Точка крепления островка заряда Bluetooth-устройств.</summary>
+    public IslandAnchor BatteryIslandAnchor { get; set; } = IslandAnchor.TopRight;
     public int BatteryLowThresholdPercent { get; set; } = 20;
     public bool PerformanceIslandEnabled { get; set; } = true;
+    /// <summary>Точка крепления островка телеметрии.</summary>
+    public IslandAnchor PerformanceIslandAnchor { get; set; } = IslandAnchor.TopRight;
     public bool IslandsTransparent { get; set; }
     public bool WindowsTransparent { get; set; }
     public bool SelfReminderEnabled { get; set; } = true;

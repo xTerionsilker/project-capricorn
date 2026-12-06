@@ -199,6 +199,18 @@ public class SettingsTests
     }
 
     [Fact]
+    public void AppSettings_DefaultIslandAnchors_AreIndependent()
+    {
+        var settings = new AppSettings();
+        var anchors = IslandAnchors.FromSettings(settings);
+
+        Assert.Equal(IslandAnchor.TopRight, anchors.Music);
+        Assert.Equal(IslandAnchor.TopRight, anchors.Battery);
+        Assert.Equal(IslandAnchor.TopRight, anchors.Performance);
+        Assert.Equal(8, IslandAnchorInfo.All.Count);
+    }
+
+    [Fact]
     public void AppSettings_DefaultTtsEnabled_IsTrue()
     {
         var settings = new AppSettings();

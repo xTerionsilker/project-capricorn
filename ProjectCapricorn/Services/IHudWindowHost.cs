@@ -76,6 +76,8 @@ public sealed record SettingsWindowRequest(
     Action<bool> OnFocusModeChanged,
     bool PerformanceIslandEnabled,
     Action<bool> OnPerformanceIslandChanged,
+    IslandAnchors IslandAnchors,
+    Action<IslandAnchors> OnIslandAnchorsChanged,
     bool TtsEnabled,
     Action<bool> OnTtsChanged,
     IReadOnlyList<SpeechVoiceInfo> TtsVoices,
@@ -91,6 +93,11 @@ public sealed record SettingsWindowRequest(
 public interface IHudWindowHost
 {
     void ApplyTransparency(bool islandsTransparent, bool windowsTransparent);
+
+    /// <summary>Применяет независимые точки крепления HUD-островков.</summary>
+    /// <param name="anchors">Точки крепления music / battery / performance.</param>
+    void ApplyIslandAnchors(IslandAnchors anchors);
+
     void ShutdownApplication();
 
     void EnsureMusicIslandCreated(IMusicMediaService musicService, ISoundPlayer soundService);

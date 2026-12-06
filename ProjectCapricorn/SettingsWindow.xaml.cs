@@ -63,6 +63,7 @@ public partial class SettingsWindow : Window
     private readonly Action<bool>? _onMusicIslandChanged;
     private readonly Action<MusicProvider>? _onMusicProviderChanged;
     private readonly Action<bool, int>? _onBatteryIslandChanged;
+    private readonly Action<IslandAnchors>? _onIslandAnchorsChanged;
     private readonly Action<bool>? _onIslandsTransparentChanged;
     private readonly Action<bool>? _onWindowsTransparentChanged;
     private readonly Action<bool>? _onFocusModeChanged;
@@ -132,6 +133,7 @@ public partial class SettingsWindow : Window
         _onMusicIslandChanged = r.OnMusicIslandChanged;
         _onMusicProviderChanged = r.OnMusicProviderChanged;
         _onBatteryIslandChanged = r.OnBatteryIslandChanged;
+        _onIslandAnchorsChanged = r.OnIslandAnchorsChanged;
         _onIslandsTransparentChanged = r.OnIslandsTransparentChanged;
         _onWindowsTransparentChanged = r.OnWindowsTransparentChanged;
         _onFocusModeChanged = r.OnFocusModeChanged;
@@ -228,6 +230,13 @@ public partial class SettingsWindow : Window
         BatteryThresholdComboBox.SelectedIndex = thresholdIndex >= 0 ? thresholdIndex : 2;
         BatteryThresholdComboBox.IsEnabled = r.BatteryIslandEnabled;
         PerformanceIslandEnabledCheckBox.IsChecked = r.PerformanceIslandEnabled;
+        string[] anchorLabels = IslandAnchorInfo.All.Select(IslandAnchorInfo.GetLabel).ToArray();
+        MusicAnchorComboBox.ItemsSource = anchorLabels;
+        BatteryAnchorComboBox.ItemsSource = anchorLabels;
+        PerformanceAnchorComboBox.ItemsSource = anchorLabels;
+        MusicAnchorComboBox.SelectedIndex = GetAnchorIndex(r.IslandAnchors.Music);
+        BatteryAnchorComboBox.SelectedIndex = GetAnchorIndex(r.IslandAnchors.Battery);
+        PerformanceAnchorComboBox.SelectedIndex = GetAnchorIndex(r.IslandAnchors.Performance);
         TtsEnabledCheckBox.IsChecked = r.TtsEnabled;
         _ttsVoiceIds.AddRange(r.TtsVoices.Select(voice => (string?)voice.Id));
         TtsVoiceComboBox.ItemsSource = r.TtsVoices.Select(voice => voice.Name).ToArray();
@@ -749,6 +758,30 @@ public partial class SettingsWindow : Window
         _onPerformanceIslandChanged?.Invoke(PerformanceIslandEnabledCheckBox.IsChecked == true);
     }
 
+    private void IslandAnchorComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onIslandAnchorsChanged?.Invoke(GetSelectedIslandAnchors());
+    }
+
+    private IslandAnchors GetSelectedIslandAnchors() => new(
+        GetSelectedAnchor(MusicAnchorComboBox.SelectedIndex),
+        GetSelectedAnchor(BatteryAnchorComboBox.SelectedIndex),
+        GetSelectedAnchor(PerformanceAnchorComboBox.SelectedIndex));
+
+    private static IslandAnchor GetSelectedAnchor(int index) =>
+        index >= 0 && index < IslandAnchorInfo.All.Count
+            ? IslandAnchorInfo.All[index]
+            : IslandAnchor.TopRight;
+
+    private static int GetAnchorIndex(IslandAnchor anchor)
+    {
+        IReadOnlyList<IslandAnchor> all = IslandAnchorInfo.All;
+        int index = all.ToList().IndexOf(anchor);
+        return index >= 0 ? index : all.ToList().IndexOf(IslandAnchor.TopRight);
+    }
+
     private void FocusModeEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         if (!_isInitialized) return;
@@ -1204,6 +1237,9 @@ public partial class SettingsWindow : Window
         BatteryIslandEnabledCheckBox.IsChecked = settings.BatteryIslandEnabled;
         BatteryThresholdComboBox.IsEnabled = settings.BatteryIslandEnabled;
         PerformanceIslandEnabledCheckBox.IsChecked = settings.PerformanceIslandEnabled;
+        MusicAnchorComboBox.SelectedIndex = GetAnchorIndex(settings.MusicIslandAnchor);
+        BatteryAnchorComboBox.SelectedIndex = GetAnchorIndex(settings.BatteryIslandAnchor);
+        PerformanceAnchorComboBox.SelectedIndex = GetAnchorIndex(settings.PerformanceIslandAnchor);
         FocusModeEnabledCheckBox.IsChecked = settings.FocusModeEnabled;
         TtsEnabledCheckBox.IsChecked = settings.TtsEnabled;
         TtsVoiceComboBox.IsEnabled = settings.TtsEnabled;

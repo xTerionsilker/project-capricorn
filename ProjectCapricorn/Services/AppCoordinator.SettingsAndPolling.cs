@@ -350,6 +350,15 @@ public sealed partial class AppCoordinator
         UpdatePerformancePollingState();
     }
 
+    private void OnIslandAnchorsChanged(IslandAnchors anchors)
+    {
+        _settings.MusicIslandAnchor = anchors.Music;
+        _settings.BatteryIslandAnchor = anchors.Battery;
+        _settings.PerformanceIslandAnchor = anchors.Performance;
+        SaveSettings();
+        _windowHost.ApplyIslandAnchors(anchors);
+    }
+
     private void OnTtsChanged(bool enabled)
     {
         _settings.TtsEnabled = enabled;
