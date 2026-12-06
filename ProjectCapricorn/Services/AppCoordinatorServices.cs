@@ -1,8 +1,5 @@
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// Набор инфраструктурных и прикладных зависимостей, собираемых в Composition Root (App.xaml.cs).
-/// </summary>
 public sealed record AppCoordinatorServices(
     ISettingsService SettingsService,
     ISoundPlayer SoundPlayer,

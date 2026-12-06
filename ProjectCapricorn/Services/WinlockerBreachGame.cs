@@ -12,9 +12,6 @@ public enum BreachStepResult
     Miss
 }
 
-/// <summary>
-/// Логика 4-раундовой мини-игры «Взлом матрицы узлов» для разблокировки винлокера.
-/// </summary>
 public sealed class WinlockerBreachGame
 {
     public const int NodeCount = 9;

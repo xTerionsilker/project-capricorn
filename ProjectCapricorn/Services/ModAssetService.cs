@@ -143,7 +143,6 @@ public static partial class ModAssetService
         return result;
     }
 
-    /// <summary>Каталоги ассетов активных паков в порядке загрузки (зависимости первыми).</summary>
     private static IReadOnlyList<string> GetPackFolders(string subfolder, string? modsRootFolder)
     {
         ModCatalog catalog = LoadCatalog(modsRootFolder);

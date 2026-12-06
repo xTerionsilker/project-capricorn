@@ -2,9 +2,6 @@ using System.Windows.Media;
 
 namespace ProjectCapricorn.Constants;
 
-/// <summary>
-/// Замороженные кисти фирменной палитры Project Capricorn и общих оттенков HUD.
-/// </summary>
 public static class CapriPalette
 {
     public static SolidColorBrush DeepVoid { get; } = CreateFrozen(0x04, 0x00, 0x14);

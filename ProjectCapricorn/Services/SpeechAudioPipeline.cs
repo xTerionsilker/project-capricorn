@@ -5,9 +5,6 @@ using NAudio.Wave;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// Утилиты аудиопотока для STT-движков (захват WaveIn и пулированные каналы).
-/// </summary>
 internal static class SpeechAudioPipeline
 {
     public const int DefaultSampleRate = 16000;
@@ -79,9 +76,6 @@ internal static class SpeechAudioPipeline
     }
 }
 
-/// <summary>
-/// Накапливает PCM16-чанки, выделяет речевые сегменты по RMS VAD и отдаёт их через ArrayPool&lt;float&gt;.
-/// </summary>
 internal sealed class VoiceActivitySegmentBuffer(
     int sampleRate = SpeechAudioPipeline.DefaultSampleRate,
     float rmsThreshold = 0.015f,

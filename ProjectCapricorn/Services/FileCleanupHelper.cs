@@ -2,9 +2,6 @@ using System.IO;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// Счётчики результатов безопасного удаления файлов и каталогов.
-/// </summary>
 internal struct CleanupCounters
 {
     public int DeletedFiles;
@@ -13,9 +10,6 @@ internal struct CleanupCounters
     public long FreedBytes;
 }
 
-/// <summary>
-/// Общие операции безопасного удаления файлов/каталогов и форматирования объёма.
-/// </summary>
 internal static class FileCleanupHelper
 {
     public static void TryDeleteFile(string filePath, ref CleanupCounters stats)

@@ -3,11 +3,9 @@ using System.Globalization;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>Простая версия вида X.Y.Z с поддержкой префиксных/постфиксных меток сборки.</summary>
 public readonly record struct ModVersion(int Major, int Minor, int Patch, bool IsPrerelease)
     : IComparable<ModVersion>
 {
-    /// <summary>Разбирает версию. Суффикс "release" считается стабильной сборкой.</summary>
     public static bool TryParse(string? text, out ModVersion version)
     {
         version = default;
@@ -36,7 +34,6 @@ public readonly record struct ModVersion(int Major, int Minor, int Patch, bool I
         return true;
     }
 
-    /// <summary>Сравнивает версии по числовым частям, стабильная сборка старше префиксной.</summary>
     public int CompareTo(ModVersion other)
     {
         int result = Major.CompareTo(other.Major);

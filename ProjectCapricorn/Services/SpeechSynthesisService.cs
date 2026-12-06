@@ -3,11 +3,6 @@ using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// Локальный TTS для реплик Капри. Приоритет — натуральные голоса Windows (WinRT),
-/// при их отсутствии используется классический SAPI через <c>System.Speech</c>.
-/// Ни один вариант не отправляет текст в сеть.
-/// </summary>
 public sealed partial class SpeechSynthesisService : ISpeechOutput
 {
     private readonly Func<string, SpeechTone, string?, CancellationToken, Task>? _speakOverride;
@@ -25,19 +20,14 @@ public sealed partial class SpeechSynthesisService : ISpeechOutput
             LazyThreadSafetyMode.PublicationOnly);
     }
 
-    /// <inheritdoc />
     public bool IsEnabled { get; set; } = true;
 
-    /// <inheritdoc />
     public string? SelectedVoiceId { get; set; }
 
-    /// <inheritdoc />
     public int SpeedPercent { get; set; } = 125;
 
-    /// <inheritdoc />
     public IReadOnlyList<SpeechVoiceInfo> GetVoices() => _voices.Value;
 
-    /// <inheritdoc />
     public void Speak(string text, SpeechTone tone = SpeechTone.Normal)
     {
         if (_disposed || !IsEnabled || string.IsNullOrWhiteSpace(text)) return;
@@ -53,7 +43,6 @@ public sealed partial class SpeechSynthesisService : ISpeechOutput
         _ = speak(text, tone, voiceId, cts.Token);
     }
 
-    /// <inheritdoc />
     public void Cancel()
     {
         CancellationTokenSource? previous = _activeSpeak;
@@ -63,10 +52,6 @@ public sealed partial class SpeechSynthesisService : ISpeechOutput
         StopPlayback();
     }
 
-    /// <summary>Формирует SSML с окраской и скоростью для WinRT-синтезатора.</summary>
-    /// <param name="text">Реплика.</param>
-    /// <param name="tone">Окраска.</param>
-    /// <param name="speedPercent">Скорость в процентах (100 — обычная).</param>
     public static string BuildSsml(string text, SpeechTone tone, int speedPercent = 125)
     {
         int speed = Math.Clamp(speedPercent, 80, 200);

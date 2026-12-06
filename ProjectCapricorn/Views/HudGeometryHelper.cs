@@ -4,9 +4,6 @@ using System.Windows.Shapes;
 
 namespace ProjectCapricorn.Views;
 
-/// <summary>
-/// Построение скошенной геометрии (chamfer) и угловых HUD-скоб для окон и островков.
-/// </summary>
 internal static class HudGeometryHelper
 {
     public static void ApplyChamfer(

@@ -40,9 +40,6 @@ public partial class LightningOverlayWindow : Window
         StrikeCinematic(from, to, showLockOnReticle: false, preStrikeMs: 0, strikeMs: durationMs, onCompleted: onCompleted, targetBounds: targetBounds);
     }
 
-    /// <summary>
-    /// Запускает многофазную кинематографичную сцену молнии с опциональным прицелом наведения и ударной волной.
-    /// </summary>
     public static void StrikeCinematic(
         Point from,
         Point to,

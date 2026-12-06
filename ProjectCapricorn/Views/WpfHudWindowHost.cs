@@ -6,9 +6,6 @@ using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
 
-/// <summary>
-/// WPF-реализация порта UI-оболочки, управляющая окнами Views и жизненным циклом Application.
-/// </summary>
 public sealed class WpfHudWindowHost : IHudWindowHost
 {
     private SettingsWindow? _activeSettingsWindow;

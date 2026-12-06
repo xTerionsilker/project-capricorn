@@ -42,8 +42,6 @@ public interface ICapriPrankService : IDisposable
 
     bool IsTaskManagerDisabled();
     void SetOptions(Models.PrankOptions options);
-    /// <summary>Блокирует пранки на время режима «Фокус» и мгновенно откатывает активные.</summary>
-    /// <param name="active">Активен ли режим фокуса.</param>
     void SetFocusModeActive(bool active);
     bool TryTriggerRandomPrank(string? monitorDeviceName, out PrankTriggerResult result);
     bool TryStartPrank(CapriPrankType prankType, string? monitorDeviceName, out PrankTriggerResult result);

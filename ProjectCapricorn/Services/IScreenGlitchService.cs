@@ -3,9 +3,6 @@ using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// Порт окна-оверлея экранных глитчей для изоляции сервиса от WPF Views.
-/// </summary>
 public interface IScreenGlitchOverlay
 {
     void SyncBounds(ScreenBounds? targetMonitorBounds = null);
@@ -22,15 +19,10 @@ public interface IScreenGlitchOverlay
         bool includeTearLines);
 }
 
-/// <summary>
-/// Сервис управления полноэкранными глитчами и их кратковременными всплесками.
-/// </summary>
 public interface IScreenGlitchService : IDisposable
 {
     void SetTargetMonitorBounds(ScreenBounds? bounds);
     void SetSuppressed(bool suppressed);
-    /// <summary>Подавляет глитчи на время режима «Фокус».</summary>
-    /// <param name="active">Активен ли режим фокуса.</param>
     void SetFocusModeActive(bool active);
     void SetLevel(ScreenGlitchLevel level);
     void TriggerBurst(ScreenGlitchLevel burstLevel, int durationMs);

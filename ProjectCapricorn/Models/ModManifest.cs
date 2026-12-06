@@ -3,13 +3,10 @@ using System.Text.Json.Serialization;
 
 namespace ProjectCapricorn.Models;
 
-/// <summary>Зависимость мод-пака от другого пака с минимальной версией.</summary>
 public sealed record ModDependency(string Id, string? MinVersion);
 
-/// <summary>Описание мод-пака из файла manifest.json.</summary>
 public sealed class ModManifest
 {
-    /// <summary>Поддерживаемая версия формата манифеста.</summary>
     public const int CurrentSchema = 1;
 
     [JsonPropertyName("schema")]

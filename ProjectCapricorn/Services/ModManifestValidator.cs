@@ -6,14 +6,12 @@ using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>Проверяет структуру manifest.json и совместимость пака с версией приложения.</summary>
 public static class ModManifestValidator
 {
     private static readonly Regex IdPattern = new(
         "^[a-z0-9][a-z0-9_.-]{0,62}$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    /// <summary>Возвращает список ошибок манифеста (пустой список — манифест корректен).</summary>
     public static IReadOnlyList<string> Validate(ModManifest? manifest)
     {
         var errors = new List<string>();
@@ -101,7 +99,6 @@ public static class ModManifestValidator
             errors.Add($"Некорректный путь превью: '{preview}'.");
     }
 
-    /// <summary>Проверяет, что путь относительный и не выходит за пределы каталога пака.</summary>
     public static bool IsSafeRelativePath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path) || Path.IsPathRooted(path) || path.Contains('\0'))
@@ -119,7 +116,6 @@ public static class ModManifestValidator
         return true;
     }
 
-    /// <summary>Проверяет range совместимости манифеста с версией приложения.</summary>
     public static bool IsAppVersionCompatible(
         ModManifest manifest, ModVersion appVersion, out string? reason)
     {

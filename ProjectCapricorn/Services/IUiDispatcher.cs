@@ -3,9 +3,6 @@ using System.Threading.Tasks;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// Абстракция таймера UI-потока для изоляции сервисов от WPF DispatcherTimer.
-/// </summary>
 public interface IUiTimer : IDisposable
 {
     TimeSpan Interval { get; set; }
@@ -15,9 +12,6 @@ public interface IUiTimer : IDisposable
     void Stop();
 }
 
-/// <summary>
-/// Абстракция диспетчера UI-потока для изоляции координатора от конкретного окна WPF.
-/// </summary>
 public interface IUiDispatcher
 {
     bool IsAvailable { get; }

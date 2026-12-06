@@ -3,10 +3,6 @@ using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
 
-/// <summary>
-/// Раскладывает островки по независимым точкам крепления монитора и пересчитывает
-/// позиции при показе, скрытии, развороте и смене точки крепления любого из них.
-/// </summary>
 internal sealed class IslandLayoutCoordinator
 {
     private const double RightMarginDip = 16.0;
@@ -30,8 +26,6 @@ internal sealed class IslandLayoutCoordinator
         Arrange();
     }
 
-    /// <summary>Применяет точки крепления островков и пересчитывает раскладку.</summary>
-    /// <param name="anchors">Точки крепления music / battery / performance.</param>
     public void SetAnchors(IslandAnchors anchors)
     {
         _anchors["music"] = anchors.Music;

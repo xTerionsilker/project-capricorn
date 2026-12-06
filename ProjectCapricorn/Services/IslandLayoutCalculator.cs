@@ -2,12 +2,6 @@ using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>Состояние одного островка для расстановки.</summary>
-/// <param name="Key">Ключ островка.</param>
-/// <param name="Width">Ширина островка в аппаратно-независимых единицах.</param>
-/// <param name="Height">Высота островка в аппаратно-независимых единицах.</param>
-/// <param name="Visible">Видимость островка.</param>
-/// <param name="Anchor">Точка крепления к рабочей области монитора.</param>
 public sealed record IslandLayoutItem(
     string Key,
     double Width,
@@ -15,19 +9,8 @@ public sealed record IslandLayoutItem(
     bool Visible,
     IslandAnchor Anchor = IslandAnchor.TopRight);
 
-/// <summary>Итоговая позиция островка в аппаратно-независимых единицах.</summary>
-/// <param name="Key">Ключ островка.</param>
-/// <param name="Left">Левая граница.</param>
-/// <param name="Top">Верхняя граница.</param>
-/// <param name="Width">Ширина.</param>
-/// <param name="Height">Высота.</param>
 public readonly record struct IslandPlacement(string Key, double Left, double Top, double Width, double Height);
 
-/// <summary>
-/// Чистая раскладка островков по восьми точкам крепления рабочей области монитора.
-/// Островки с одинаковой точкой укладываются в колонку с зазором и не пересекаются;
-/// колонки с разных точек при необходимости сдвигаются относительно друг друга.
-/// </summary>
 public static class IslandLayoutCalculator
 {
     private enum HorizontalSlot { Left, Center, Right }
@@ -36,13 +19,6 @@ public static class IslandLayoutCalculator
 
     private sealed record LayoutGroup(IslandAnchor Anchor, VerticalFlow Flow, List<IslandPlacement> Placements);
 
-    /// <summary>Раскладывает видимые островки по их точкам крепления.</summary>
-    /// <param name="items">Островки с размерами и точками крепления.</param>
-    /// <param name="workArea">Рабочая область монитора.</param>
-    /// <param name="rightMargin">Горизонтальный отступ от края рабочей области.</param>
-    /// <param name="topMargin">Вертикальный отступ от края рабочей области.</param>
-    /// <param name="gap">Зазор между островками одной точки крепления.</param>
-    /// <returns>Позиции в порядке следования входных островков.</returns>
     public static IReadOnlyList<IslandPlacement> Arrange(
         IReadOnlyList<IslandLayoutItem> items,
         ScreenBounds workArea,

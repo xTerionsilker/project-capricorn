@@ -1,6 +1,5 @@
 namespace ProjectCapricorn.Views;
 
-/// <summary>Островок, участвующий в общей раскладке правой HUD-рейки.</summary>
 internal interface IIslandLayoutParticipant
 {
     string LayoutKey { get; }

@@ -9,10 +9,6 @@ using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
 
-/// <summary>
-/// Компактный HUD-островок телеметрии. В обычном режиме показывает сводку,
-/// при наведении — разворачивает полосы нагрузки и мини-график CPU.
-/// </summary>
 public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
 {
     private const double ChamferSize = 9.0;
@@ -75,9 +71,6 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
         WindowClickThroughHelper.EnableClickThrough(this);
     }
 
-    /// <summary>Обновляет показания островка и при необходимости показывает его.</summary>
-    /// <param name="snapshot">Снимок телеметрии.</param>
-    /// <param name="monitorDeviceName">Имя монитора для позиционирования.</param>
     public void UpdateSnapshot(PerformanceSnapshot snapshot, string? monitorDeviceName)
     {
         _lastMonitorDeviceName = monitorDeviceName;
@@ -118,7 +111,6 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
         }
     }
 
-    /// <summary>Скрывает островок с глитч-анимацией.</summary>
     public void HideIsland()
     {
         if (!IsVisible || _isHiding) return;

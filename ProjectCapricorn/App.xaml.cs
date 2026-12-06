@@ -7,9 +7,6 @@ using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "_singleInstanceGuard is disposed in OnExit.")]
 public partial class App : Application
 {

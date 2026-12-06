@@ -3,10 +3,6 @@ using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// Собирает телеметрию через системные счётчики и Win32-API. Все сбои датчиков
-/// превращаются в нули/<code>null</code>, чтобы островок всегда оставался рабочим.
-/// </summary>
 public sealed partial class PerformanceService : IPerformanceService
 {
     private PerformanceCounter? _cpuCounter;
@@ -15,7 +11,6 @@ public sealed partial class PerformanceService : IPerformanceService
     private (long Received, long Sent, DateTimeOffset At)? _lastNetwork;
     private bool _countersInitialized;
 
-    /// <inheritdoc />
     public PerformanceSnapshot GetSnapshot()
     {
         EnsureCountersInitialized();

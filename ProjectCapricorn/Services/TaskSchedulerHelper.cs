@@ -6,9 +6,6 @@ public sealed record TaskCommandResult(int ExitCode, string StandardOutput, stri
 
 public delegate TaskCommandResult TaskCommandRunner(string arguments);
 
-/// <summary>
-/// Общие утилиты запуска schtasks.exe и форматирования ошибок Планировщика заданий Windows.
-/// </summary>
 internal static class TaskSchedulerHelper
 {
     public static TaskCommandResult RunSchtasks(string arguments)

@@ -4,9 +4,6 @@ using NAudio.Wave;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// Сервис прослушивания собственного микрофона для проверки громкости и чувствительности в настройках.
-/// </summary>
 public interface IMicrophoneMonitorService : IDisposable
 {
     bool IsRunning { get; }

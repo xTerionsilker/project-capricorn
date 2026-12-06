@@ -4,9 +4,6 @@ using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Constants;
 
-/// <summary>
-/// Реплики и статусы Капри для вывода в HUD-облачко.
-/// </summary>
 public static class CapriPhrases
 {
     private static string Pick(string[] pool) => pool[Random.Shared.Next(pool.Length)];

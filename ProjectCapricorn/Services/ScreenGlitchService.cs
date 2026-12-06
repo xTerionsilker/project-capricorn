@@ -93,9 +93,6 @@ public sealed class ScreenGlitchService : IScreenGlitchService
         ApplyEffectiveLevel();
     }
 
-    /// <summary>
-    /// Временно усиливает экранные глитчи на заданное время, если глитчи не отключены пользователем.
-    /// </summary>
     public void TriggerBurst(ScreenGlitchLevel burstLevel, int durationMs)
     {
         if (_disposed || _isFocusModeActive || _baseLevel == ScreenGlitchLevel.Off || burstLevel == ScreenGlitchLevel.Off || durationMs <= 0)

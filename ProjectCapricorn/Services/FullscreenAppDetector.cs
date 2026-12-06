@@ -1,10 +1,6 @@
 using System.Runtime.InteropServices;
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// Определяет, активно ли сейчас стороннее полноэкранное приложение (например, игра),
-/// чтобы автоматически приостанавливать тяжёлые оверлеи и эффекты.
-/// </summary>
 public static class FullscreenAppDetector
 {
     private const uint MonitorDefaultToNearest = 2;

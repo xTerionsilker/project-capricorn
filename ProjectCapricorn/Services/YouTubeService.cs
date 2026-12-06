@@ -5,9 +5,6 @@ using System.Text.Json;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// Найденное видео на YouTube для интерактивного выбора (1–5).
-/// </summary>
 public sealed record YouTubeVideoCandidate(
     string VideoId,
     string Title,

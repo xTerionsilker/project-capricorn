@@ -14,7 +14,6 @@ public static partial class ModAssetService
     private const int MaxArchiveEntryBytes = 64 * 1024 * 1024;
     private const long MaxArchiveTotalBytes = 256L * 1024 * 1024;
 
-    /// <summary>Импортирует паки из ZIP в mods/packs, проверяя манифесты и безопасность путей.</summary>
     public static ModPackageResult ImportPackages(string zipPath, string? modsRootFolder = null)
     {
         if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath))
@@ -166,7 +165,6 @@ public static partial class ModAssetService
         }
     }
 
-    /// <summary>Экспортирует выбранные паки в ZIP (каждый пак — отдельная папка внутри архива).</summary>
     public static ModPackageResult ExportPackages(
         IEnumerable<string> ids, string outputZipPath, string? modsRootFolder = null)
     {

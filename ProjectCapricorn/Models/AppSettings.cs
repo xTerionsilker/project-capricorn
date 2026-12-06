@@ -39,7 +39,6 @@ public class AppSettings
     public bool DiscordShowDownloadButton { get; set; } = true;
     public bool DiscordShowAssets { get; set; } = true;
     public bool AutoCheckUpdates { get; set; } = true;
-    /// <summary>Тихо скачивать и устанавливать найденное обновление без окна подтверждения.</summary>
     public bool AutoDownloadUpdates { get; set; }
     public string? SkippedUpdateVersion { get; set; }
     public DateTime? LastUpdateCheckUtc { get; set; }
@@ -47,20 +46,16 @@ public class AppSettings
     public double MicrophoneGain { get; set; } = 1.0;
     public bool TtsEnabled { get; set; } = true;
     public string? TtsVoiceId { get; set; }
-    /// <summary>Скорость речи Капри в процентах (100 — обычная).</summary>
     public int TtsRatePercent { get; set; } = 125;
     public string? SelectedMonitorDeviceName { get; set; }
     public bool EffectsOnSelectedMonitorOnly { get; set; }
     public bool MusicIslandEnabled { get; set; } = true;
-    /// <summary>Точка крепления музыкального островка к рабочей области монитора.</summary>
     public IslandAnchor MusicIslandAnchor { get; set; } = IslandAnchor.TopRight;
     public MusicProvider MusicProvider { get; set; } = MusicProvider.Spotify;
     public bool BatteryIslandEnabled { get; set; } = true;
-    /// <summary>Точка крепления островка заряда Bluetooth-устройств.</summary>
     public IslandAnchor BatteryIslandAnchor { get; set; } = IslandAnchor.TopRight;
     public int BatteryLowThresholdPercent { get; set; } = 20;
     public bool PerformanceIslandEnabled { get; set; } = true;
-    /// <summary>Точка крепления островка телеметрии.</summary>
     public IslandAnchor PerformanceIslandAnchor { get; set; } = IslandAnchor.TopRight;
     public bool IslandsTransparent { get; set; }
     public bool WindowsTransparent { get; set; }

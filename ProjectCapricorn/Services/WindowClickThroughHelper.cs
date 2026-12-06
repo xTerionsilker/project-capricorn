@@ -12,18 +12,12 @@ public static class WindowClickThroughHelper
     private const int WsExToolWindow = 0x00000080;
     private const int WsExNoActivate = 0x08000000;
 
-    /// <summary>
-    /// Вычисляет обновлённый Win32-стиль окна для скрытия из Alt+Tab/Win+Tab.
-    /// </summary>
     internal static int ComputeHideFromTaskSwitcherExStyle(int exStyle, bool preventActivation = true)
     {
         int updated = exStyle | WsExToolWindow;
         return preventActivation ? (updated | WsExNoActivate) : (updated & ~WsExNoActivate);
     }
 
-    /// <summary>
-    /// Скрывает окно из переключателей Alt+Tab и Win+Tab и при необходимости предотвращает перехват фокуса.
-    /// </summary>
     public static void HideFromTaskSwitcher(Window window, bool preventActivation = true)
     {
         var hwnd = new WindowInteropHelper(window).Handle;
@@ -37,9 +31,6 @@ public static class WindowClickThroughHelper
         }
     }
 
-    /// <summary>
-    /// Включает или выключает Win32-флаг WS_EX_TRANSPARENT на окне.
-    /// </summary>
     public static void SetClickThrough(Window window, bool enabled)
     {
         var hwnd = new WindowInteropHelper(window).Handle;
@@ -55,11 +46,6 @@ public static class WindowClickThroughHelper
 
     public static void EnableClickThrough(Window window) => SetClickThrough(window, true);
 
-    /// <summary>
-    /// Отслеживает наведение курсора на click-through окно по экранным координатам,
-    /// так как WS_EX_TRANSPARENT блокирует стандартные события MouseEnter/MouseLeave.
-    /// Если указан interactiveElement, при наведении на него временно отключается click-through для кликов.
-    /// </summary>
     public static void AttachHoverTracking(
         Window window,
         Action onHoverEnter,

@@ -9,7 +9,6 @@ public interface ITrayIconService : IDisposable
     event Action? LeftClicked;
     event Action? RightClicked;
     event Action? BalloonClicked;
-    /// <summary>Средний клик по иконке — мгновенный откат режима «Фокус».</summary>
     event Action? FocusPanicRequested;
 
     bool ShowBalloonNotification(string title, string message);

@@ -3,7 +3,6 @@ using System.Linq;
 
 namespace ProjectCapricorn.Models;
 
-/// <summary>Результат импорта или экспорта набора мод-паков.</summary>
 public sealed record ModPackageResult(
     bool Success,
     IReadOnlyList<string> PackIds,

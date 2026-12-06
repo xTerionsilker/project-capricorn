@@ -5,9 +5,6 @@ using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// Параметры открытия окна настроек, передаваемые координатором в UI-оболочку.
-/// </summary>
 public sealed record SettingsWindowRequest(
     double ScalePercent,
     int IdleTimeoutSeconds,
@@ -87,15 +84,10 @@ public sealed record SettingsWindowRequest(
     Action<int> OnTtsRateChanged,
     Func<AppSettings> OnResetAllSettings);
 
-/// <summary>
-/// Порт UI-оболочки (WPF-окон и жизненного цикла приложения) для изоляции AppCoordinator от Views и App.
-/// </summary>
 public interface IHudWindowHost
 {
     void ApplyTransparency(bool islandsTransparent, bool windowsTransparent);
 
-    /// <summary>Применяет независимые точки крепления HUD-островков.</summary>
-    /// <param name="anchors">Точки крепления music / battery / performance.</param>
     void ApplyIslandAnchors(IslandAnchors anchors);
 
     void ShutdownApplication();

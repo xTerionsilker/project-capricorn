@@ -4,9 +4,6 @@ using System.Windows.Threading;
 
 namespace ProjectCapricorn.Services;
 
-/// <summary>
-/// WPF-адаптер диспетчера и таймеров UI-потока.
-/// </summary>
 public sealed class WpfUiDispatcher : IUiDispatcher
 {
     private readonly Dispatcher _dispatcher;

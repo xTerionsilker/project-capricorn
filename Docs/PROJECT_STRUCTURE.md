@@ -16,6 +16,7 @@
   - `DiscordRichPresence` (`1.6.1.70`) — статус текущего трека и активности в Discord.
   - `System.Speech` (`11.0.0`) — SAPI-движок локального TTS (fallback, если нет natural-голосов Windows).
 - **Тестирование:** `xUnit` (`2.9.3`), `Microsoft.NET.Test.Sdk` (`17.14.1`), `xunit.runner.visualstudio` (`3.1.5`), `coverlet.collector` (`6.0.4`).
+- **Комментарии:** XML-doc `///` не используется; полезные `//`-комментарии оставляем только для неочевидных причин, Win32/WinRT-деталей, fallback и edge cases.
 
 ---
 

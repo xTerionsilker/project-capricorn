@@ -25,7 +25,6 @@ public static partial class ModAssetService
         WriteIndented = true
     };
 
-    /// <summary>Версия приложения, относительно которой проверяется совместимость паков.</summary>
     public static ModVersion CurrentAppVersion { get; } = ResolveCurrentAppVersion();
 
     private static ModVersion ResolveCurrentAppVersion()
@@ -35,7 +34,6 @@ public static partial class ModAssetService
             ? version : new ModVersion(1, 9, 0, false);
     }
 
-    /// <summary>Находит все паки в mods/packs и определяет их статус и порядок загрузки.</summary>
     public static ModCatalog LoadCatalog(string? modsRootFolder = null, ModVersion? appVersion = null)
     {
         string packsFolder = Path.Combine(ResolveRoot(modsRootFolder), "packs");
@@ -95,7 +93,6 @@ public static partial class ModAssetService
         }
     }
 
-    /// <summary>Снимает статус с паков, чьи зависимости отсутствуют, отключены или слишком стары.</summary>
     private static void ApplyDependencies(List<ModPackInfo> packs)
     {
         bool changed;
@@ -147,7 +144,6 @@ public static partial class ModAssetService
         } while (changed);
     }
 
-    /// <summary>Раскладывает активные паки в порядке «сначала зависимости».</summary>
     private static void AssignLoadOrder(List<ModPackInfo> packs)
     {
         var active = packs.Where(p => p.Status == ModPackStatus.Compatible).ToList();
@@ -183,7 +179,6 @@ public static partial class ModAssetService
         }
     }
 
-    /// <summary>Включает или выключает пак, сохраняя флаг в его manifest.json.</summary>
     public static bool SetModEnabled(string id, bool enabled, string? modsRootFolder = null)
     {
         if (string.IsNullOrWhiteSpace(id)) return false;
