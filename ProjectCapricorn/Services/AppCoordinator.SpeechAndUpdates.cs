@@ -201,6 +201,12 @@ public sealed partial class AppCoordinator
         SaveSettings();
     }
 
+    private void OnAutoDownloadUpdatesChanged(bool enabled)
+    {
+        _settings.AutoDownloadUpdates = enabled;
+        SaveSettings();
+    }
+
     private async Task CheckForUpdatesOnStartupAsync()
     {
 #if !DEBUG
@@ -213,10 +219,17 @@ public sealed partial class AppCoordinator
             SaveSettings();
             if (update != null && !_isShuttingDown && !_disposed && _dispatcher.IsAvailable)
             {
-                _dispatcher.Invoke(() =>
+                if (_settings.AutoDownloadUpdates)
                 {
-                    if (!_isShuttingDown && !_disposed) NotifyAboutAvailableUpdate(update);
-                });
+                    await AutoDownloadAndInstallAsync(update);
+                }
+                else
+                {
+                    _dispatcher.Invoke(() =>
+                    {
+                        if (!_isShuttingDown && !_disposed) NotifyAboutAvailableUpdate(update);
+                    });
+                }
             }
         }
         catch
@@ -256,7 +269,8 @@ public sealed partial class AppCoordinator
 
     private void OpenPendingUpdateDialog()
     {
-        if (_pendingUpdateInfo != null && !_isShuttingDown) ShowUpdateDialog(_pendingUpdateInfo);
+        if (_pendingUpdateInfo != null && !_isShuttingDown && !_isAutoUpdating)
+            ShowUpdateDialog(_pendingUpdateInfo);
     }
 
     private void ShowUpdateDialog(UpdateInfo update)
@@ -266,6 +280,60 @@ public sealed partial class AppCoordinator
             _updateService,
             _soundService,
             skipped => { _settings.SkippedUpdateVersion = skipped; SaveSettings(); },
-            () => { _window.AllowImmediateClose(); _trayService.Dispose(); });
+            PrepareForUpdateRestart);
+    }
+
+    private void PrepareForUpdateRestart()
+    {
+        _window.AllowImmediateClose();
+        _trayService.Dispose();
+    }
+
+    private async Task AutoDownloadAndInstallAsync(UpdateInfo update)
+    {
+        if (_isAutoUpdating || _isShuttingDown || _disposed) return;
+        _isAutoUpdating = true;
+        _pendingUpdateInfo = null;
+        try
+        {
+            if (_dispatcher.IsAvailable)
+            {
+                _dispatcher.Invoke(() =>
+                {
+                    if (_isShuttingDown || _disposed) return;
+                    _bubbleService.Show(
+                        CapriPhrases.AutoUpdateDownloading(update.TagName),
+                        "[CAPRI//OTA]", "AUTO", 4, SpeechBubblePriority.Normal);
+                });
+            }
+
+            string zipPath = await _updateService.DownloadUpdateAsync(update);
+            if (_isShuttingDown || _disposed || !_dispatcher.IsAvailable) return;
+
+            _dispatcher.Invoke(() =>
+            {
+                if (_isShuttingDown || _disposed) return;
+                _bubbleService.Show(
+                    CapriPhrases.AutoUpdateInstalling(update.TagName),
+                    "[CAPRI//OTA]", "DONE", 3, SpeechBubblePriority.Normal);
+                PrepareForUpdateRestart();
+                _updateService.ApplyUpdateAndRestart(zipPath, shutdownApp: _windowHost.ShutdownApplication);
+            });
+        }
+        catch (Exception)
+        {
+            // Тихая загрузка сорвалась — отдаём решение пользователю через обычный диалог.
+            if (!_isShuttingDown && !_disposed && _dispatcher.IsAvailable)
+            {
+                _dispatcher.Invoke(() =>
+                {
+                    if (!_isShuttingDown && !_disposed) ShowUpdateDialog(update);
+                });
+            }
+        }
+        finally
+        {
+            _isAutoUpdating = false;
+        }
     }
 }

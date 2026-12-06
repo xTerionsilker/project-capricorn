@@ -25,6 +25,8 @@ public sealed record SettingsWindowRequest(
     ISoundPlayer SoundService,
     bool AutoCheckUpdates,
     Action<bool> OnAutoCheckUpdatesChanged,
+    bool AutoDownloadUpdates,
+    Action<bool> OnAutoDownloadUpdatesChanged,
     Func<Task<string>> OnCheckUpdatesManual,
     string? MicrophoneDeviceName,
     Action<string?> OnMicrophoneChanged,

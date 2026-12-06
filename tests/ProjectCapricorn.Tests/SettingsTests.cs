@@ -80,6 +80,13 @@ public class SettingsTests
     }
 
     [Fact]
+    public void AppSettings_DefaultAutoDownloadUpdates_IsFalse()
+    {
+        var settings = new AppSettings();
+        Assert.False(settings.AutoDownloadUpdates);
+    }
+
+    [Fact]
     public void DiscordRichPresenceService_BuildDetails_FormatsPlayingPausedAndIdle()
     {
         Assert.Equal("[IDLE] Ожидание команд", DiscordRichPresenceService.BuildDetails(null));

@@ -47,6 +47,7 @@ public partial class SettingsWindow : Window
     private readonly Action<bool> _onDiscordRpcChanged;
     private readonly Action<DiscordPresenceOptions>? _onDiscordOptionsChanged;
     private readonly Action<bool>? _onAutoCheckUpdatesChanged;
+    private readonly Action<bool>? _onAutoDownloadUpdatesChanged;
     private readonly Func<System.Threading.Tasks.Task<string>>? _onCheckUpdatesNow;
     private readonly Action<string?>? _onMicrophoneChanged;
     private readonly Action<double>? _onMicrophoneGainChanged;
@@ -114,6 +115,7 @@ public partial class SettingsWindow : Window
         _onDiscordRpcChanged = r.OnDiscordRpcChanged;
         _onDiscordOptionsChanged = r.OnDiscordOptionsChanged;
         _onAutoCheckUpdatesChanged = r.OnAutoCheckUpdatesChanged;
+        _onAutoDownloadUpdatesChanged = r.OnAutoDownloadUpdatesChanged;
         _onCheckUpdatesNow = r.OnCheckUpdatesManual;
         _onMicrophoneChanged = r.OnMicrophoneChanged;
         _onMicrophoneGainChanged = r.OnMicrophoneGainChanged;
@@ -198,6 +200,8 @@ public partial class SettingsWindow : Window
         DiscordShowAssetsCheckBox.IsChecked = discordOptions.ShowAssets;
         UpdateDiscordElementsAvailability();
         AutoUpdateCheckBox.IsChecked = r.AutoCheckUpdates;
+        AutoDownloadUpdatesCheckBox.IsChecked = r.AutoDownloadUpdates;
+        UpdateAutoDownloadAvailability();
         AutoStartCheckBox.IsChecked = r.AutoStartEnabled;
         RefreshUsbDrivesList();
         UpdateUsbTriggerStatus();
@@ -380,6 +384,23 @@ public partial class SettingsWindow : Window
         if (!_isInitialized) return;
         _sound?.Play(SoundEffect.UiClick);
         _onAutoCheckUpdatesChanged?.Invoke(AutoUpdateCheckBox.IsChecked == true);
+        UpdateAutoDownloadAvailability();
+    }
+
+    private void AutoDownloadUpdatesCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onAutoDownloadUpdatesChanged?.Invoke(AutoDownloadUpdatesCheckBox.IsChecked == true);
+    }
+
+    private void UpdateAutoDownloadAvailability()
+    {
+        bool autoCheckEnabled = AutoUpdateCheckBox.IsChecked == true;
+        AutoDownloadUpdatesCheckBox.IsEnabled = autoCheckEnabled;
+        AutoDownloadHint.Text = autoCheckEnabled
+            ? "Скачает и перезапустится без окна-предложения"
+            : "Доступно при включённом автообновлении";
     }
 
     private void AutoStartCheckBox_Changed(object sender, RoutedEventArgs e)
@@ -1046,6 +1067,8 @@ public partial class SettingsWindow : Window
         WindowsTransparentCheckBox.IsChecked = settings.WindowsTransparent;
         EffectsSelectedMonitorCheckBox.IsChecked = settings.EffectsOnSelectedMonitorOnly;
         AutoUpdateCheckBox.IsChecked = settings.AutoCheckUpdates;
+        AutoDownloadUpdatesCheckBox.IsChecked = settings.AutoDownloadUpdates;
+        UpdateAutoDownloadAvailability();
         ResourceLimitCheckBox.IsChecked = settings.ResourceLimitEnabled;
         ApplyPrankOptionsToUi(PrankOptions.FromSettings(settings));
         _isInitialized = true;

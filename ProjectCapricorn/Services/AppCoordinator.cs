@@ -37,6 +37,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private readonly string _appVersion;
 
     private UpdateInfo? _pendingUpdateInfo;
+    private bool _isAutoUpdating;
 
     private readonly IUiTimer _mediaPollTimer;
     private readonly IUiTimer _batteryPollTimer;
@@ -264,6 +265,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _soundService,
         _settings.AutoCheckUpdates,
         OnAutoCheckUpdatesChanged,
+        _settings.AutoDownloadUpdates,
+        OnAutoDownloadUpdatesChanged,
         CheckForUpdatesManualAsync,
         _settings.MicrophoneDeviceName,
         OnMicrophoneChanged,
@@ -382,6 +385,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
             OnIslandsTransparentChanged(defaults.IslandsTransparent);
             OnWindowsTransparentChanged(defaults.WindowsTransparent);
             OnAutoCheckUpdatesChanged(defaults.AutoCheckUpdates);
+            OnAutoDownloadUpdatesChanged(defaults.AutoDownloadUpdates);
             OnPrankOptionsChanged(PrankOptions.FromSettings(defaults));
             OnFocusModeChanged(defaults.FocusModeEnabled);
             OnPerformanceIslandChanged(defaults.PerformanceIslandEnabled);

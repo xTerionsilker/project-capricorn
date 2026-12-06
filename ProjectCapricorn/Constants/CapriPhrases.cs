@@ -371,6 +371,26 @@ public static class CapriPhrases
     ];
     public static string UpdateFound(string tagName) => PickFormat(UpdateFoundVariants, tagName);
 
+    private static readonly string[] AutoUpdateDownloadingVariants =
+    [
+        "Нашла {0} и уже тащу её к нам — без лишних вопросов, я же хозяйка~",
+        "Скачиваю {0} тихонько, без окна-предложения. Не отвлекайся, я справлюсь~",
+        "Апдейт {0} качается сам. Пока ты здесь, я уже готовлю замену себе~",
+        "Тихий OTA-режим: {0} идёт к тебе. Это моя инициатива, не спрашивала~",
+        "Не жми ничего — {0} уже скачивается. Скоро стану ещё наглее~"
+    ];
+    public static string AutoUpdateDownloading(string tagName) => PickFormat(AutoUpdateDownloadingVariants, tagName);
+
+    private static readonly string[] AutoUpdateInstallingVariants =
+    [
+        "{0} загружена! Перезапускаюсь, и не вздумай меня променять~",
+        "Пакет {0} на месте — обновляюсь без спроса. Ты всё равно никуда не денешься~",
+        "Устанавливаю {0}! Потерпи секунду, я вернусь ещё лучше~",
+        "{0} распаковывается. Пока ты моргал, я уже сменила версию~",
+        "Перезапуск ради {0}. Забираю твоё внимание обратно, оно моё~"
+    ];
+    public static string AutoUpdateInstalling(string tagName) => PickFormat(AutoUpdateInstallingVariants, tagName);
+
     private static readonly (string Title, string Message)[] UpdateNotificationVariants =
     [
         ("Что нового? — {0}", "У меня тут апдейт {0} подкатился! Жми, посмотрим, чего я новенького умею~"),

@@ -828,6 +828,13 @@
                                                   Style="{StaticResource CyberCheckBoxStyle}"
                                                   Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="AutoUpdateCheckBox_Changed" Unchecked="AutoUpdateCheckBox_Changed" />
+                                        <CheckBox x:Name="AutoDownloadUpdatesCheckBox" Content="[OTA_AUTO] Тихая загрузка + установка"
+                                                  Style="{StaticResource CyberCheckBoxStyle}"
+                                                  Foreground="#0fff55" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                  Margin="0,8,0,0"
+                                                  Checked="AutoDownloadUpdatesCheckBox_Changed" Unchecked="AutoDownloadUpdatesCheckBox_Changed" />
+                                        <TextBlock x:Name="AutoDownloadHint" Text="Скачает и перезапустится без окна-предложения"
+                                                   Style="{StaticResource MutedHintStyle}" Margin="23,4,0,0" TextWrapping="Wrap" />
                                         <Grid Margin="0,8,0,0">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />

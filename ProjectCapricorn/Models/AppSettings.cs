@@ -39,6 +39,8 @@ public class AppSettings
     public bool DiscordShowDownloadButton { get; set; } = true;
     public bool DiscordShowAssets { get; set; } = true;
     public bool AutoCheckUpdates { get; set; } = true;
+    /// <summary>Тихо скачивать и устанавливать найденное обновление без окна подтверждения.</summary>
+    public bool AutoDownloadUpdates { get; set; }
     public string? SkippedUpdateVersion { get; set; }
     public DateTime? LastUpdateCheckUtc { get; set; }
     public string? MicrophoneDeviceName { get; set; }
