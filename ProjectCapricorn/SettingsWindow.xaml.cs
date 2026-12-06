@@ -57,6 +57,8 @@ public partial class SettingsWindow : Window
     private readonly Action<bool, int>? _onBatteryIslandChanged;
     private readonly Action<bool>? _onIslandsTransparentChanged;
     private readonly Action<bool>? _onWindowsTransparentChanged;
+    private readonly Action<bool>? _onFocusModeChanged;
+    private readonly Action<bool>? _onPerformanceIslandChanged;
     private readonly Action<bool, int, int>? _onSelfReminderChanged;
     private readonly Func<bool, bool>? _onAutoStartChanged;
     private readonly Func<System.Collections.Generic.IReadOnlyList<UsbDriveInfo>>? _getRemovableDrives;
@@ -118,6 +120,8 @@ public partial class SettingsWindow : Window
         _onBatteryIslandChanged = r.OnBatteryIslandChanged;
         _onIslandsTransparentChanged = r.OnIslandsTransparentChanged;
         _onWindowsTransparentChanged = r.OnWindowsTransparentChanged;
+        _onFocusModeChanged = r.OnFocusModeChanged;
+        _onPerformanceIslandChanged = r.OnPerformanceIslandChanged;
         _onSelfReminderChanged = r.OnSelfReminderChanged;
         _onAutoStartChanged = r.OnAutoStartChanged;
         _onOpenCommandTerminal = r.OnOpenCommandTerminal;
@@ -204,8 +208,10 @@ public partial class SettingsWindow : Window
         int thresholdIndex = Array.IndexOf(AllowedBatteryThresholds, r.BatteryLowThresholdPercent);
         BatteryThresholdComboBox.SelectedIndex = thresholdIndex >= 0 ? thresholdIndex : 2;
         BatteryThresholdComboBox.IsEnabled = r.BatteryIslandEnabled;
+        PerformanceIslandEnabledCheckBox.IsChecked = r.PerformanceIslandEnabled;
         IslandsTransparentCheckBox.IsChecked = r.IslandsTransparent;
         WindowsTransparentCheckBox.IsChecked = r.WindowsTransparent;
+        FocusModeEnabledCheckBox.IsChecked = r.FocusModeEnabled;
         int minRem = Math.Clamp(r.SelfReminderMinMinutes, 1, 120);
         int maxRem = Math.Clamp(r.SelfReminderMaxMinutes, minRem, 120);
         SelfReminderEnabledCheckBox.IsChecked = r.SelfReminderEnabled;
@@ -688,6 +694,20 @@ public partial class SettingsWindow : Window
         _onBatteryIslandChanged?.Invoke(enabled, GetSelectedBatteryThreshold());
     }
 
+    private void PerformanceIslandEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onPerformanceIslandChanged?.Invoke(PerformanceIslandEnabledCheckBox.IsChecked == true);
+    }
+
+    private void FocusModeEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onFocusModeChanged?.Invoke(FocusModeEnabledCheckBox.IsChecked == true);
+    }
+
     private int GetSelectedBatteryThreshold()
     {
         int idx = BatteryThresholdComboBox.SelectedIndex;
@@ -965,6 +985,8 @@ public partial class SettingsWindow : Window
         MusicIslandEnabledCheckBox.IsChecked = settings.MusicIslandEnabled;
         BatteryIslandEnabledCheckBox.IsChecked = settings.BatteryIslandEnabled;
         BatteryThresholdComboBox.IsEnabled = settings.BatteryIslandEnabled;
+        PerformanceIslandEnabledCheckBox.IsChecked = settings.PerformanceIslandEnabled;
+        FocusModeEnabledCheckBox.IsChecked = settings.FocusModeEnabled;
         SelfReminderEnabledCheckBox.IsChecked = settings.SelfReminderEnabled;
         SelfReminderMinSlider.IsEnabled = settings.SelfReminderEnabled;
         SelfReminderMaxSlider.IsEnabled = settings.SelfReminderEnabled;

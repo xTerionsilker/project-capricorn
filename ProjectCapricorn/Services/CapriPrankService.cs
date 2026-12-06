@@ -42,6 +42,9 @@ public interface ICapriPrankService : IDisposable
 
     bool IsTaskManagerDisabled();
     void SetOptions(Models.PrankOptions options);
+    /// <summary>Блокирует пранки на время режима «Фокус» и мгновенно откатывает активные.</summary>
+    /// <param name="active">Активен ли режим фокуса.</param>
+    void SetFocusModeActive(bool active);
     bool TryTriggerRandomPrank(string? monitorDeviceName, out PrankTriggerResult result);
     bool TryStartPrank(CapriPrankType prankType, string? monitorDeviceName, out PrankTriggerResult result);
     bool EnableTaskManager();
@@ -131,6 +134,7 @@ public sealed class CapriPrankService : ICapriPrankService
 
     private bool _winlockerPrankActive;
     private bool _disposed;
+    private bool _isFocusModeActive;
     private Models.PrankOptions _options = new();
 
     public event Action<bool>? TaskManagerStateChanged;
@@ -165,6 +169,18 @@ public sealed class CapriPrankService : ICapriPrankService
         }
     }
 
+    public void SetFocusModeActive(bool active)
+    {
+        lock (_sync)
+        {
+            if (_isFocusModeActive == active) return;
+            _isFocusModeActive = active;
+        }
+
+        // Паника-кнопка должна мгновенно вернуть систему в исходное состояние.
+        if (active) RestoreAll();
+    }
+
     public bool IsPrankEnabled(CapriPrankType prankType)
     {
         lock (_sync)
@@ -174,7 +190,7 @@ public sealed class CapriPrankService : ICapriPrankService
     }
 
     private bool IsPrankEnabledLocked(CapriPrankType prankType) =>
-        _options.Enabled && prankType switch
+        !_isFocusModeActive && _options.Enabled && prankType switch
         {
             CapriPrankType.MouseInversion => _options.MouseInversionEnabled,
             CapriPrankType.ScreenFlip => _options.ScreenFlipEnabled,
@@ -200,7 +216,7 @@ public sealed class CapriPrankService : ICapriPrankService
         List<CapriPrankType> candidates;
         lock (_sync)
         {
-            if (_disposed || !_options.Enabled) return false;
+            if (_disposed || _isFocusModeActive || !_options.Enabled) return false;
             if (!ShouldTriggerPrank()) return false;
             candidates = GetAvailablePranksLocked();
             if (candidates.Count == 0) return false;

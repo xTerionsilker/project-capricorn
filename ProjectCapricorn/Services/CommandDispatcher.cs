@@ -20,6 +20,8 @@ public partial class CommandDispatcher
     private readonly IProcessKillerService _processKiller;
     private readonly IBrowserCleanupService _browserCleanup;
     private readonly IYouTubeService _youTube;
+    private readonly IFocusModeService? _focusMode;
+    private readonly IPerformanceService? _performance;
     private readonly Action<string>? _onDetailedOutput;
     private readonly Action? _shutdownApp;
     private readonly Action<SystemPowerAction, Action>? _executePowerWithAnimation;
@@ -93,6 +95,18 @@ public partial class CommandDispatcher
 
     private static readonly FrozenSet<string> VolumeDownExactAliases =
         FreezeSet("тише", "убавь громкость", "уменьши громкость", "громкость меньше", "громкость вниз", "volume down");
+
+    private static readonly FrozenSet<string> FocusAliases =
+        FreezeSet("фокус", "режим фокус", "фокус режим", "тишина", "focus", "dnd");
+
+    private static readonly FrozenSet<string> FocusOnAliases =
+        FreezeSet("включи фокус", "включить фокус", "фокус вкл", "не беспокоить", "focus on");
+
+    private static readonly FrozenSet<string> FocusOffAliases =
+        FreezeSet("выключи фокус", "выключить фокус", "сними фокус", "снять фокус", "фокус выкл", "паника", "focus off");
+
+    private static readonly FrozenSet<string> PerformanceAliases =
+        FreezeSet("нагрузка", "нагрузку", "телеметрия", "загрузка", "производительность", "perf", "performance");
 
     private static readonly FrozenSet<string> CancelAliases =
         FreezeSet("отмена", "отменить", "отбой", "стоп", "не надо", "нет", "0", "ноль", "нуль", "cancel", "abort", "zero");
@@ -184,7 +198,9 @@ public partial class CommandDispatcher
         Action<string>? onDetailedOutput = null,
         Action? shutdownApp = null,
         Action<SystemPowerAction, Action>? executePowerWithAnimation = null,
-        IYouTubeService? youTube = null)
+        IYouTubeService? youTube = null,
+        IFocusModeService? focusMode = null,
+        IPerformanceService? performance = null)
     {
         _musicMedia = musicMedia ?? throw new ArgumentNullException(nameof(musicMedia));
         _bubble = bubble ?? throw new ArgumentNullException(nameof(bubble));
@@ -196,6 +212,8 @@ public partial class CommandDispatcher
         _processKiller = processKiller ?? throw new ArgumentNullException(nameof(processKiller));
         _browserCleanup = browserCleanup ?? throw new ArgumentNullException(nameof(browserCleanup));
         _youTube = youTube ?? new YouTubeService();
+        _focusMode = focusMode;
+        _performance = performance;
         _sound = sound;
         _openUrl = openUrl ?? OpenUrlInBrowser;
         _checkUpdates = checkUpdates;
@@ -221,6 +239,9 @@ public partial class CommandDispatcher
         if (PrevAliases.Contains(cmd)) return ExecuteMusicAction(_musicMedia.PreviousTrack, CapriPhrases.MediaPrev, "[CMD::PREV]");
 
         if (UpdateAliases.Contains(cmd)) return HandleUpdateCommand();
+
+        if (TryHandleFocusCommand(cmd, out bool focusHandled)) return focusHandled;
+        if (PerformanceAliases.Contains(cmd)) return HandlePerformanceCommand();
 
         if (RegistryAliases.Contains(cmd))
         {
@@ -258,6 +279,49 @@ public partial class CommandDispatcher
         _sound?.Play(SoundEffect.CmdError);
         _bubble.Show(CapriPhrases.UnknownCommand(commandText), "[CMD::UNKNOWN]", "RETRY", 3);
         return false;
+    }
+
+    private bool TryHandleFocusCommand(string cmd, out bool handled)
+    {
+        handled = true;
+        if (_focusMode is null) return false;
+
+        if (FocusOnAliases.Contains(cmd))
+        {
+            _focusMode.SetEnabled(true);
+            _sound?.Play(SoundEffect.CmdOk);
+            _bubble.Show(CapriPhrases.FocusModeOn, "[FOCUS]", "ON", 3);
+            return true;
+        }
+
+        if (FocusOffAliases.Contains(cmd))
+        {
+            _focusMode.SetEnabled(false);
+            _sound?.Play(SoundEffect.CmdOk);
+            _bubble.Show(CapriPhrases.FocusModeOff, "[FOCUS]", "OFF", 3);
+            return true;
+        }
+
+        if (!FocusAliases.Contains(cmd)) return false;
+
+        bool enabled = _focusMode.Toggle();
+        _sound?.Play(SoundEffect.CmdOk);
+        _bubble.Show(enabled ? CapriPhrases.FocusModeOn : CapriPhrases.FocusModeOff,
+            "[FOCUS]", enabled ? "ON" : "OFF", 3);
+        return true;
+    }
+
+    private bool HandlePerformanceCommand()
+    {
+        if (_performance is null) return false;
+
+        _sound?.Play(SoundEffect.CmdOk);
+        PerformanceSnapshot snapshot = _performance.GetSnapshot();
+        string summary = PerformanceService.FormatSummary(snapshot);
+        _bubble.Show(CapriPhrases.PerformanceSummary(summary), "[CMD::PERF]",
+            snapshot.IsOverheated ? "HOT" : "OK", 4);
+        _onDetailedOutput?.Invoke($"[PERF] {summary}");
+        return true;
     }
 
     private bool ExecuteMusicAction(Action action, string phrase, string header)

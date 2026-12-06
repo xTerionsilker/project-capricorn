@@ -9,6 +9,8 @@ public interface ITrayIconService : IDisposable
     event Action? LeftClicked;
     event Action? RightClicked;
     event Action? BalloonClicked;
+    /// <summary>Средний клик по иконке — мгновенный откат режима «Фокус».</summary>
+    event Action? FocusPanicRequested;
 
     bool ShowBalloonNotification(string title, string message);
 }
@@ -33,6 +35,7 @@ public class TrayIconService : ITrayIconService
 
     private const int WmLButtonUp = 0x0202;
     private const int WmRButtonUp = 0x0205;
+    private const int WmMButtonUp = 0x0207;
     private const int NinBalloonUserClick = 0x0405;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -75,6 +78,7 @@ public class TrayIconService : ITrayIconService
     public event Action? LeftClicked;
     public event Action? RightClicked;
     public event Action? BalloonClicked;
+    public event Action? FocusPanicRequested;
 
     public bool ShowBalloonNotification(string title, string message)
     {
@@ -116,7 +120,7 @@ public class TrayIconService : ITrayIconService
             uFlags = NifMessage | NifIcon | NifTip,
             uCallbackMessage = WmTrayCallback,
             hIcon = _hIcon,
-            szTip = $"Project Capricorn [ONLINE] {App.AppVersion}"
+            szTip = $"Project Capricorn [ONLINE] {App.AppVersion}\nСредний клик — снять фокус"
         };
 
         _isCreated = Shell_NotifyIcon(NimAdd, ref data);
@@ -135,6 +139,11 @@ public class TrayIconService : ITrayIconService
             else if (mouseMsg == WmRButtonUp)
             {
                 RightClicked?.Invoke();
+                handled = true;
+            }
+            else if (mouseMsg == WmMButtonUp)
+            {
+                FocusPanicRequested?.Invoke();
                 handled = true;
             }
             else if (mouseMsg == NinBalloonUserClick)

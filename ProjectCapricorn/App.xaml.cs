@@ -62,8 +62,10 @@ public partial class App : Application
         });
         var trayService = new TrayIconService();
         var hotkeyService = new GlobalHotkeyService();
+        var settingsService = new SettingsService();
+        var focusModeService = new FocusModeService(settingsService);
         var services = new AppCoordinatorServices(
-            new SettingsService(),
+            settingsService,
             soundPlayer,
             bubblePresenter,
             new MusicMediaService(),
@@ -88,6 +90,8 @@ public partial class App : Application
             new ResourceLimiterService(),
             new UninstallService(),
             hotkeyService,
+            focusModeService,
+            new PerformanceService(),
             AppVersion);
         var mainWindow = new MainWindow(
             view => new AppCoordinator(view, dispatcher, services, launchedViaUsb, usbTriggerSerial),

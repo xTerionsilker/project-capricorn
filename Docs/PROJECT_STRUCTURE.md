@@ -46,9 +46,11 @@ project-capricorn/
 │   ├── CommandDispatcherTests.cs
 │   ├── DeviceBatteryServiceTests.cs
 │   ├── DragThrowPhysicsTests.cs
+│   ├── FocusModeServiceTests.cs
 │   ├── KeybindAndResourceTests.cs
 │   ├── MarkdownFlowDocumentRendererTests.cs
 │   ├── ModAssetServiceTests.cs
+│   ├── PerformanceServiceTests.cs
 │   ├── ProgramAndProcessServiceTests.cs
 │   ├── RegistryAuditServiceTests.cs
 │   ├── ScreenGlitchServiceTests.cs
@@ -86,6 +88,7 @@ project-capricorn/
     │   ├── HudGeometryHelper.cs                  # Общая геометрия скошенных углов и HUD-скоб
     │   ├── LightningOverlayWindow.xaml(.cs)      # Оверлей разряда молнии при уходе/прилёте
     │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify / YT Music)
+    │   ├── PerformanceIslandWindow.xaml(.cs)     # Островок телеметрии (CPU/GPU/RAM/диск/сеть/t°) с мини-графиком
     │   ├── PowerTransitionOverlayWindow.xaml(.cs)# CRT-оверлей перед операциями питания
     │   ├── ScreenGlitchOverlayWindow.xaml(.cs)   # Полноэкранный click-through оверлей глитчей
     │   ├── SpeechBubbleWindow.xaml(.cs)          # HUD-облачко реплик и ответов
@@ -102,6 +105,8 @@ project-capricorn/
     └── Services/                      # Сервисы, порты и Win32/WinRT-адаптеры
         ├── AppCoordinator.cs          # Главный оркестратор (+ SettingsAndPolling.cs, SpeechAndUpdates.cs)
         ├── AppCoordinatorServices.cs  # Контейнер зависимостей для AppCoordinator
+        ├── FocusModeService.cs        # Режим «Фокус / Не беспокоить» (+ IFocusModeService.cs)
+        ├── PerformanceService.cs      # Телеметрия CPU/GPU/RAM/диск/сеть/t° (+ .Native.cs, .Format.cs, IPerformanceService.cs)
         ├── ICharacterView.cs          # Порт главного окна персонажа
         ├── IHudCoordinator.cs         # Порт координатора для MainWindow
         ├── IHudWindowHost.cs          # Порт управления дочерними окнами и островками
@@ -121,10 +126,10 @@ project-capricorn/
 - **Порты (`ICharacterView`, `IHudCoordinator`, `IHudWindowHost`, `IScreenGlitchService`, `IUiDispatcher`)** — изолируют `AppCoordinator` и сервисы от `System.Windows` для модульного тестирования; WPF-реализации сосредоточены в `Views/WpfHudWindowHost.cs` и `Services/WpfUiDispatcher.cs`.
 
 ### Главное окно и настройки
-- **`MainWindow.xaml(.cs)`** (+ `MainWindow.Animations.cs`, `MainWindow.Input.cs`) — прозрачный `Topmost`-оверлей Капри: анимации прилёта/улёта, аура, Drag&Drop с инерцией (`DragThrowPhysics`), реакция на команды.
+- **`MainWindow.xaml(.cs)`** (+ `MainWindow.Animations.cs`, `MainWindow.Input.cs`) — прозрачный `Topmost`-оверлей Капри: анимации прилёта/улёта, аура, Drag&Drop с инерцией (`DragThrowPhysics`), реакция на команды и дискретный индикатор `[FOCUS//DND]` фокус-режима.
 - **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Navigation.cs`, `SettingsWindow.KeybindsAndPranks.cs`) — окно настроек (`880×560`) с 7 вкладками:
-  1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний.
-  2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки и батареи, прозрачность.
+  1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний, режим «Фокус / Не беспокоить».
+  2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, прозрачность.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, звуковые эффекты.
   4. `[04] МЕДИА` — провайдер (`Spotify` / `YouTube Music`), параметры Discord Rich Presence.
   5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления, лимитер ресурсов, панель инструментов, полное удаление.
@@ -137,12 +142,14 @@ project-capricorn/
 - `AudioInputDeviceHelper.cs`, `MicrophoneMonitorService.cs` — перечисление, выбор и самопрослушивание микрофонов с живым усилением (`MicrophoneGain`).
 - `ModelDownloadHelper.cs` — скачивание и распаковка моделей в `%AppData%/ProjectCapricorn/models/`.
 - `WakeWordDetector.cs` — распознавание обращения («Капри» / «Каприкорн» / «Capri» / «Capricorn») и окно диалога.
-- `CommandDispatcher.cs` (+ `CommandDispatcher.SystemHandlers.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко.
+- `CommandDispatcher.cs` (+ `CommandDispatcher.SystemHandlers.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко; команды `фокус`/`паника` и `нагрузка` (телеметрия).
+- `FocusModeService.cs` — единый флаг режима «Фокус / Не беспокоить»: подавление напоминаний, пранков, глитчей и островков, сохранение в `AppSettings`, событие `StateChanged` для оркестратора; откат — команда «паника», бинд или средний клик по трею.
 ### Эффекты, звук, анимации и моды (`Services/`)
 - `SpeechBubbleService.cs` — управление очередью и приоритетами реплик в `SpeechBubbleWindow`.
 - `SoundService.cs` — воспроизведение 43 встроенных 16-битных `.wav`-эффектов без повтора подряд.
 - `ModAssetService.cs` — загрузка пользовательских спрайтов и звуков из `%AppData%/ProjectCapricorn/mods/`.
-- `ScreenGlitchService.cs` — интенсивность и расписание экранных глитчей.
+- `ScreenGlitchService.cs` — интенсивность и расписание экранных глитчей, отдельный запрет на время фокус-режима.
+- `PerformanceService.cs` (+ `PerformanceService.Native.cs`, `PerformanceService.Format.cs`) — телеметрия: счётчики CPU/GPU/температуры, Win32 `GlobalMemoryStatusEx`/`GetDiskFreeSpaceEx`, дельта сетевых счётчиков `NetworkInterface`, форматирование сводки.
 - `WindowAnimationHelper.cs`, `WindowClickThroughHelper.cs` — глитч-анимации окон, режим click-through (`WS_EX_TRANSPARENT`), скрытие из Alt+Tab.
 - `DragThrowPhysics.cs` — физика броска, отскока и ухода персонажа от краёв экрана.
 - `DisplayMonitorHelper.cs`, `FullscreenAppDetector.cs` — границы/DPI мониторов и авто-пауза при полноэкранных играх.
@@ -153,7 +160,7 @@ project-capricorn/
 - `YouTubeService.cs` — открытие главной/истории YouTube и парсинг топ-5 видео по поисковому запросу.
 - `DeviceBatteryService.cs` — опрос заряда Bluetooth-устройств (SetupAPI + WinRT `DeviceInformation`).
 - `DiscordRichPresenceService.cs` — публикация статуса трека, модели STT и версии в Discord.
-- `TrayIconService.cs` — иконка в системном трее (`Shell_NotifyIcon`) и системные уведомления.
+- `TrayIconService.cs` — иконка в системном трее (`Shell_NotifyIcon`), системные уведомления и средний клик как «паника-кнопка» фокус-режима.
 - `GlobalHotkeyService.cs` — глобальные бинды (`RegisterHotKey` / `WM_HOTKEY`).
 
 ### Система, обслуживание и жизненный цикл (`Services/`)
@@ -178,7 +185,7 @@ project-capricorn/
 # Сборка решения
 dotnet build ProjectCapricorn.slnx -c Release
 
-# Запуск всех модульных тестов (24 тестовых набора xUnit)
+# Запуск всех модульных тестов (26 тестовых наборов xUnit)
 dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release
 
 # Запуск приложения (потребует подтверждения UAC)

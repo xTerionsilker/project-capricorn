@@ -1,3 +1,4 @@
+using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 using Xunit;
 
@@ -20,7 +21,9 @@ public class CommandDispatcherTests
         IBrowserCleanupService? browserCleanup = null,
         Action? shutdownApp = null,
         Action<SystemPowerAction, Action>? executePowerWithAnimation = null,
-        IYouTubeService? youTube = null) =>
+        IYouTubeService? youTube = null,
+        IFocusModeService? focusMode = null,
+        IPerformanceService? performance = null) =>
         new(
             media ?? new MusicMediaService(),
             bubble ?? new SpeechBubbleService(),
@@ -36,7 +39,9 @@ public class CommandDispatcherTests
             checkUpdates: checkUpdates,
             shutdownApp: shutdownApp,
             executePowerWithAnimation: executePowerWithAnimation,
-            youTube: youTube);
+            youTube: youTube,
+            focusMode: focusMode,
+            performance: performance);
     [Theory]
     [InlineData("гугл погода в москве", "https://www.google.com/search?q=%D0%BF%D0%BE%D0%B3%D0%BE%D0%B4%D0%B0%20%D0%B2%20%D0%BC%D0%BE%D1%81%D0%BA%D0%B2%D0%B5")]
     [InlineData("загугли C# 13", "https://www.google.com/search?q=C%23%2013")]
@@ -237,6 +242,82 @@ public class CommandDispatcherTests
                 Assert.False(string.IsNullOrWhiteSpace(cmd.Description));
             }
         }
+    }
+
+    private sealed class FakeFocusModeService : IFocusModeService
+    {
+        public bool IsEnabled { get; private set; }
+        public int ToggleCount { get; private set; }
+        public event Action<bool>? StateChanged;
+
+        public bool SetEnabled(bool enabled)
+        {
+            IsEnabled = enabled;
+            StateChanged?.Invoke(enabled);
+            return enabled;
+        }
+
+        public bool Toggle()
+        {
+            ToggleCount++;
+            return SetEnabled(!IsEnabled);
+        }
+
+        public void SyncFromSettings(bool enabled) => SetEnabled(enabled);
+    }
+
+    private sealed class FakePerformanceService : IPerformanceService
+    {
+        public int Calls { get; private set; }
+
+        public PerformanceSnapshot GetSnapshot()
+        {
+            Calls++;
+            return new PerformanceSnapshot(10, 20, 30, 4, 8, 40, 100, 250, 500, 100, 60, default);
+        }
+    }
+
+    [Theory]
+    [InlineData("фокус")]
+    [InlineData("режим фокус")]
+    [InlineData("тишина")]
+    [InlineData("focus")]
+    public void Execute_FocusAliases_ToggleMode(string input)
+    {
+        var focus = new FakeFocusModeService();
+        var dispatcher = CreateDispatcher(focusMode: focus);
+
+        bool result = dispatcher.Execute(input);
+
+        Assert.True(result);
+        Assert.True(focus.IsEnabled);
+        Assert.Equal(1, focus.ToggleCount);
+    }
+
+    [Fact]
+    public void Execute_PanicCommand_DisablesFocus()
+    {
+        var focus = new FakeFocusModeService();
+        focus.SetEnabled(true);
+        var dispatcher = CreateDispatcher(focusMode: focus);
+
+        bool result = dispatcher.Execute("паника");
+
+        Assert.True(result);
+        Assert.False(focus.IsEnabled);
+        Assert.Equal(0, focus.ToggleCount);
+    }
+
+    [Fact]
+    public void Execute_PerformanceCommand_ReadsSnapshot()
+    {
+        var performance = new FakePerformanceService();
+        var dispatcher = CreateDispatcher(performance: performance);
+
+        bool result = dispatcher.Execute("нагрузка");
+
+        Assert.True(result);
+        Assert.Equal(1, performance.Calls);
     }
 
     private sealed class FakeVolumeService : ISystemVolumeService

@@ -368,4 +368,9 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         _isEffectsSuppressed = suppressed;
         SyncGlitchTimerState();
     }
+
+    public void SetFocusModeIndicator(bool active)
+    {
+        FocusIndicator.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+    }
 }

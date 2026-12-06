@@ -30,6 +30,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private readonly IResourceLimiterService _resourceLimiter;
     private readonly IUninstallService _uninstallService;
     private readonly IGlobalHotkeyService _hotkeyService;
+    private readonly IFocusModeService _focusMode;
+    private readonly IPerformanceService _performance;
     private readonly IHudWindowHost _windowHost;
     private readonly string _appVersion;
 
@@ -41,6 +43,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private readonly IUiTimer _fullscreenCheckTimer;
     private readonly IUiTimer _usbWatchTimer;
     private readonly IUiTimer _transcriptHideTimer;
+    private readonly IUiTimer _performancePollTimer;
     private readonly Random _rand = new();
     private DateTimeOffset? _nextSelfReminderUtc;
 
@@ -49,6 +52,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private bool _isUsbCheckInFlight;
     private bool _isMediaPollInFlight;
     private bool _isBatteryPollInFlight;
+    private bool _isPerformancePollInFlight;
     private bool _isFullscreenAppActive;
     private bool _isShuttingDown;
     private bool _disposed;
@@ -91,6 +95,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _resourceLimiter = services.ResourceLimiter;
         _uninstallService = services.UninstallService;
         _hotkeyService = services.HotkeyService;
+        _focusMode = services.FocusMode;
+        _performance = services.Performance;
         _appVersion = services.AppVersion;
 
         _mediaPollTimer = _dispatcher.CreateTimer();
@@ -99,6 +105,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _fullscreenCheckTimer = _dispatcher.CreateTimer();
         _usbWatchTimer = _dispatcher.CreateTimer();
         _transcriptHideTimer = _dispatcher.CreateTimer();
+        _performancePollTimer = _dispatcher.CreateTimer();
         _settings = _settingsService.Load();
         _launchedViaUsb = launchedViaUsb;
         _usbTriggerSerial = !string.IsNullOrWhiteSpace(usbTriggerSerial)
@@ -122,7 +129,9 @@ public sealed partial class AppCoordinator : IHudCoordinator
             onDetailedOutput: WriteToCommandTerminal,
             shutdownApp: () => _dispatcher.BeginInvoke(_window.ShutdownWithAnimation),
             executePowerWithAnimation: ExecutePowerWithAnimation,
-            youTube: services.YouTubeService);
+            youTube: services.YouTubeService,
+            focusMode: _focusMode,
+            performance: _performance);
     }
 
     public void Initialize()
@@ -139,10 +148,19 @@ public sealed partial class AppCoordinator : IHudCoordinator
         {
             if (!_isShuttingDown && !_disposed) OpenPendingUpdateDialog();
         });
+        _trayService.FocusPanicRequested += () => _dispatcher.Invoke(() =>
+        {
+            if (_isShuttingDown || _disposed || !_focusMode.IsEnabled) return;
+            OnFocusModeChanged(false);
+            _bubbleService.Show(CapriPhrases.FocusModeOff, "[FOCUS]", "OFF", 3);
+        });
 
         _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
         _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
         _windowHost.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
+
+        _focusMode.StateChanged += OnFocusModeStateChanged;
+        OnFocusModeStateChanged(_focusMode.IsEnabled);
 
         _windowHost.EnsureMusicIslandCreated(_musicService, _soundService);
         _mediaPollTimer.Interval = TimeSpan.FromSeconds(1);
@@ -154,6 +172,11 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _batteryPollTimer.Interval = TimeSpan.FromSeconds(30);
         _batteryPollTimer.Tick += (_, _) => _ = RefreshBatteryStateAsync();
         UpdateBatteryPollingState();
+
+        _windowHost.EnsurePerformanceIslandCreated();
+        _performancePollTimer.Interval = TimeSpan.FromSeconds(2);
+        _performancePollTimer.Tick += (_, _) => _ = RefreshPerformanceStateAsync();
+        UpdatePerformancePollingState();
 
         _selfReminderTimer.Tick += SelfReminderTimer_Tick;
         ScheduleNextSelfReminder();
@@ -280,6 +303,10 @@ public sealed partial class AppCoordinator : IHudCoordinator
         OnUsbTriggerSaved,
         PrankOptions.FromSettings(_settings),
         OnPrankOptionsChanged,
+        _settings.FocusModeEnabled,
+        OnFocusModeChanged,
+        _settings.PerformanceIslandEnabled,
+        OnPerformanceIslandChanged,
         ResetAllSettings);
 
     private bool OnAutoStartChanged(bool enabled)
@@ -343,6 +370,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
             OnWindowsTransparentChanged(defaults.WindowsTransparent);
             OnAutoCheckUpdatesChanged(defaults.AutoCheckUpdates);
             OnPrankOptionsChanged(PrankOptions.FromSettings(defaults));
+            OnFocusModeChanged(defaults.FocusModeEnabled);
+            OnPerformanceIslandChanged(defaults.PerformanceIslandEnabled);
             OnKeybindsChanged([]);
         }
         finally
@@ -366,6 +395,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _fullscreenCheckTimer.Stop();
         _mediaPollTimer.Stop();
         _batteryPollTimer.Stop();
+        _performancePollTimer.Stop();
         _transcriptHideTimer.Stop();
 
         var speechService = _speechService;
@@ -412,11 +442,12 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _disposed = true;
         _isShuttingDown = true;
         _windowHost.CloseAllSecondaryWindows(includeSettingsAndTerminal: false);
+        _focusMode.StateChanged -= OnFocusModeStateChanged;
 
         IUiTimer[] timers =
         [
             _selfReminderTimer, _fullscreenCheckTimer, _usbWatchTimer,
-            _mediaPollTimer, _batteryPollTimer, _transcriptHideTimer
+            _mediaPollTimer, _batteryPollTimer, _transcriptHideTimer, _performancePollTimer
         ];
         foreach (var timer in timers)
         {

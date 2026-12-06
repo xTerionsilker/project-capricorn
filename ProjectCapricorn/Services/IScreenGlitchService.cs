@@ -29,6 +29,9 @@ public interface IScreenGlitchService : IDisposable
 {
     void SetTargetMonitorBounds(ScreenBounds? bounds);
     void SetSuppressed(bool suppressed);
+    /// <summary>Подавляет глитчи на время режима «Фокус».</summary>
+    /// <param name="active">Активен ли режим фокуса.</param>
+    void SetFocusModeActive(bool active);
     void SetLevel(ScreenGlitchLevel level);
     void TriggerBurst(ScreenGlitchLevel burstLevel, int durationMs);
 }

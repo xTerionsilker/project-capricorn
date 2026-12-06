@@ -37,6 +37,7 @@ public sealed class ScreenGlitchService : IScreenGlitchService
     private ScreenGlitchLevel? _burstLevel;
     private ScreenBounds? _targetMonitorBounds;
     private bool _isSuppressed;
+    private bool _isFocusModeActive;
     private bool _disposed;
 
     public ScreenGlitchService(IUiDispatcher dispatcher, Func<IScreenGlitchOverlay> overlayFactory)
@@ -68,6 +69,18 @@ public sealed class ScreenGlitchService : IScreenGlitchService
         ApplyEffectiveLevel();
     }
 
+    public void SetFocusModeActive(bool active)
+    {
+        if (_disposed || _isFocusModeActive == active) return;
+        _isFocusModeActive = active;
+        if (active)
+        {
+            _burstTimer.Stop();
+            _burstLevel = null;
+        }
+        ApplyEffectiveLevel();
+    }
+
     public void SetLevel(ScreenGlitchLevel level)
     {
         if (_disposed) return;
@@ -85,7 +98,7 @@ public sealed class ScreenGlitchService : IScreenGlitchService
     /// </summary>
     public void TriggerBurst(ScreenGlitchLevel burstLevel, int durationMs)
     {
-        if (_disposed || _baseLevel == ScreenGlitchLevel.Off || burstLevel == ScreenGlitchLevel.Off || durationMs <= 0)
+        if (_disposed || _isFocusModeActive || _baseLevel == ScreenGlitchLevel.Off || burstLevel == ScreenGlitchLevel.Off || durationMs <= 0)
         {
             return;
         }
@@ -103,7 +116,7 @@ public sealed class ScreenGlitchService : IScreenGlitchService
         _currentLevel = effective;
         _timer.Stop();
 
-        if (_isSuppressed || effective == ScreenGlitchLevel.Off || !Profiles.TryGetValue(effective, out var profile))
+        if (_isSuppressed || _isFocusModeActive || effective == ScreenGlitchLevel.Off || !Profiles.TryGetValue(effective, out var profile))
         {
             CloseOverlay();
             return;

@@ -13,7 +13,9 @@ public enum BindableSetting
     IslandsTransparent = 6,
     WindowsTransparent = 7,
     EffectsOnSelectedMonitorOnly = 8,
-    AutoCheckUpdates = 9
+    AutoCheckUpdates = 9,
+    FocusMode = 10,
+    PerformanceIsland = 11
 }
 
 public sealed class SettingKeybind
@@ -38,6 +40,8 @@ public static class KeybindFormatter
         BindableSetting.WindowsTransparent => "Полупрозрачность окон",
         BindableSetting.EffectsOnSelectedMonitorOnly => "Эффекты только на выбранном мониторе",
         BindableSetting.AutoCheckUpdates => "Автопроверка обновлений",
+        BindableSetting.FocusMode => "Фокус / не беспокоить",
+        BindableSetting.PerformanceIsland => "Островок телеметрии",
         _ => setting.ToString()
     };
 

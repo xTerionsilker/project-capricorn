@@ -17,7 +17,7 @@ public sealed partial class AppCoordinator
     public void ScheduleNextSelfReminder()
     {
         _selfReminderTimer.Stop();
-        if (!_settings.SelfReminderEnabled || _isShuttingDown)
+        if (!_settings.SelfReminderEnabled || _isShuttingDown || _focusMode.IsEnabled)
         {
             _nextSelfReminderUtc = null;
             return;
@@ -34,7 +34,7 @@ public sealed partial class AppCoordinator
     private void SelfReminderTimer_Tick(object? sender, EventArgs e)
     {
         _selfReminderTimer.Stop();
-        if (_isShuttingDown || !_settings.SelfReminderEnabled)
+        if (_isShuttingDown || !_settings.SelfReminderEnabled || _focusMode.IsEnabled)
         {
             _nextSelfReminderUtc = null;
             return;
@@ -65,7 +65,7 @@ public sealed partial class AppCoordinator
 
     private bool TriggerManualPrank(CapriPrankType prankType)
     {
-        if (_isShuttingDown) return false;
+        if (_isShuttingDown || _focusMode.IsEnabled) return false;
         string? monitorDeviceName = GetSelectedMonitor().DeviceName;
         if (!_prankService.TryStartPrank(prankType, monitorDeviceName, out PrankTriggerResult prankResult))
             return false;
@@ -193,6 +193,7 @@ public sealed partial class AppCoordinator
         _window.SyncTrailOverlayBounds(targetBounds);
         _windowHost.UpdateMusicIslandPosition(_settings.SelectedMonitorDeviceName);
         _windowHost.UpdateBatteryIslandPosition(_settings.SelectedMonitorDeviceName);
+        _windowHost.UpdatePerformanceIslandPosition(_settings.SelectedMonitorDeviceName);
         _window.MoveToMonitorCenter(GetSelectedMonitor());
     }
 
@@ -269,7 +270,7 @@ public sealed partial class AppCoordinator
 
     private void UpdateBatteryPollingState()
     {
-        if (_settings.BatteryIslandEnabled)
+        if (_settings.BatteryIslandEnabled && !_focusMode.IsEnabled)
         {
             if (!_batteryPollTimer.IsEnabled) _batteryPollTimer.Start();
             _ = RefreshBatteryStateAsync();
@@ -277,12 +278,13 @@ public sealed partial class AppCoordinator
         else
         {
             _batteryPollTimer.Stop();
+            if (_focusMode.IsEnabled) _windowHost.HideBatteryIsland();
         }
     }
 
     private async Task RefreshBatteryStateAsync()
     {
-        if (_isBatteryPollInFlight || !_settings.BatteryIslandEnabled) return;
+        if (_isBatteryPollInFlight || !_settings.BatteryIslandEnabled || _focusMode.IsEnabled) return;
         _isBatteryPollInFlight = true;
         try
         {
@@ -298,9 +300,93 @@ public sealed partial class AppCoordinator
         }
     }
 
+    private void OnFocusModeChanged(bool enabled)
+    {
+        if (_settings.FocusModeEnabled != enabled)
+        {
+            _settings.FocusModeEnabled = enabled;
+            SaveSettings();
+        }
+        _focusMode.SetEnabled(enabled);
+    }
+
+    private void OnFocusModeStateChanged(bool enabled)
+    {
+        _settings.FocusModeEnabled = enabled;
+        ApplyFocusMode(enabled);
+        _windowHost.SyncSettingsWindowToggles(_settings);
+    }
+
+    private void ApplyFocusMode(bool enabled)
+    {
+        _prankService.SetFocusModeActive(enabled);
+        _screenGlitchService.SetFocusModeActive(enabled);
+        _window.SetFocusModeIndicator(enabled);
+        _window.SetEffectsSuppressed(enabled || _isFullscreenAppActive);
+
+        if (enabled)
+        {
+            _selfReminderTimer.Stop();
+            _nextSelfReminderUtc = null;
+            _windowHost.HideMusicIsland();
+            _windowHost.HideBatteryIsland();
+            _windowHost.HidePerformanceIsland();
+        }
+        else
+        {
+            ScheduleNextSelfReminder();
+            UpdateMediaPollingState();
+            UpdateBatteryPollingState();
+            UpdatePerformancePollingState();
+        }
+        UpdatePollIntervals();
+    }
+
+    private void OnPerformanceIslandChanged(bool enabled)
+    {
+        _settings.PerformanceIslandEnabled = enabled;
+        SaveSettings();
+        if (!enabled) _windowHost.HidePerformanceIsland();
+        UpdatePerformancePollingState();
+    }
+
+    private void UpdatePerformancePollingState()
+    {
+        if (_settings.PerformanceIslandEnabled && !_focusMode.IsEnabled)
+        {
+            if (!_performancePollTimer.IsEnabled) _performancePollTimer.Start();
+            _ = RefreshPerformanceStateAsync();
+        }
+        else
+        {
+            _performancePollTimer.Stop();
+            if (_focusMode.IsEnabled) _windowHost.HidePerformanceIsland();
+        }
+    }
+
+    private async Task RefreshPerformanceStateAsync()
+    {
+        if (_isPerformancePollInFlight || !_settings.PerformanceIslandEnabled || _focusMode.IsEnabled) return;
+        _isPerformancePollInFlight = true;
+        try
+        {
+            PerformanceSnapshot snapshot = await Task.Run(_performance.GetSnapshot);
+            if (_settings.PerformanceIslandEnabled && !_focusMode.IsEnabled && !_isShuttingDown)
+                _windowHost.UpdatePerformanceIsland(snapshot, _settings.SelectedMonitorDeviceName);
+        }
+        catch
+        {
+            // Датчики могут быть недоступны — островок просто пропустит обновление.
+        }
+        finally
+        {
+            _isPerformancePollInFlight = false;
+        }
+    }
+
     private void UpdateMediaPollingState()
     {
-        if (_settings.DiscordRpcEnabled || _settings.MusicIslandEnabled)
+        if ((_settings.DiscordRpcEnabled || _settings.MusicIslandEnabled) && !_focusMode.IsEnabled)
         {
             if (!_mediaPollTimer.IsEnabled) _mediaPollTimer.Start();
             _ = RefreshMediaStateAsync();
@@ -308,6 +394,7 @@ public sealed partial class AppCoordinator
         else
         {
             _mediaPollTimer.Stop();
+            if (_focusMode.IsEnabled) _windowHost.HideMusicIsland();
         }
     }
 
@@ -326,7 +413,7 @@ public sealed partial class AppCoordinator
 
     private async Task RefreshMediaStateAsync()
     {
-        if (_isMediaPollInFlight || (!_settings.DiscordRpcEnabled && !_settings.MusicIslandEnabled)) return;
+        if (_isMediaPollInFlight || _focusMode.IsEnabled || (!_settings.DiscordRpcEnabled && !_settings.MusicIslandEnabled)) return;
         _isMediaPollInFlight = true;
         try
         {
@@ -380,7 +467,7 @@ public sealed partial class AppCoordinator
         _isFullscreenAppActive = active;
         WindowAnimationHelper.IsFullscreenSuppressed = active;
         _screenGlitchService.SetSuppressed(active);
-        _window.SetEffectsSuppressed(active);
+        _window.SetEffectsSuppressed(active || _focusMode.IsEnabled);
         UpdatePollIntervals();
     }
 
@@ -389,6 +476,7 @@ public sealed partial class AppCoordinator
         bool limit = _settings.ResourceLimitEnabled;
         _mediaPollTimer.Interval = TimeSpan.FromSeconds(limit ? 5 : (_isFullscreenAppActive ? 3 : 1));
         _batteryPollTimer.Interval = TimeSpan.FromSeconds(limit ? 120 : (_isFullscreenAppActive ? 60 : 30));
+        _performancePollTimer.Interval = TimeSpan.FromSeconds(limit ? 10 : 2);
     }
 
     private void OnKeybindsChanged(List<SettingKeybind> keybinds)
@@ -442,6 +530,12 @@ public sealed partial class AppCoordinator
             case BindableSetting.AutoCheckUpdates:
                 OnAutoCheckUpdatesChanged(!_settings.AutoCheckUpdates);
                 return _settings.AutoCheckUpdates;
+            case BindableSetting.FocusMode:
+                OnFocusModeChanged(!_settings.FocusModeEnabled);
+                return _settings.FocusModeEnabled;
+            case BindableSetting.PerformanceIsland:
+                OnPerformanceIslandChanged(!_settings.PerformanceIslandEnabled);
+                return _settings.PerformanceIslandEnabled;
             default:
                 return false;
         }

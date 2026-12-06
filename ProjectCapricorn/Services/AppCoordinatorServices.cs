@@ -29,4 +29,6 @@ public sealed record AppCoordinatorServices(
     IResourceLimiterService ResourceLimiter,
     IUninstallService UninstallService,
     IGlobalHotkeyService HotkeyService,
+    IFocusModeService FocusMode,
+    IPerformanceService Performance,
     string AppVersion);

@@ -68,6 +68,17 @@
 
             <!-- Поверхностные глитч-прямоугольники из палитры -->
             <Canvas x:Name="GlitchCanvas" Width="256" Height="256" IsHitTestVisible="False" ClipToBounds="True" />
+
+            <!-- Дискретный индикатор режима «Фокус / Не беспокоить» -->
+            <Border x:Name="FocusIndicator"
+                    Visibility="Collapsed"
+                    VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                    Margin="0,0,0,-20" Padding="8,3"
+                    Background="#040014" BorderBrush="#0fff55" BorderThickness="1"
+                    IsHitTestVisible="False">
+                <TextBlock Text="[FOCUS//DND]" Foreground="#0fff55"
+                           FontFamily="Consolas" FontSize="10" />
+            </Border>
         </Grid>
     </Grid>
 </Window>

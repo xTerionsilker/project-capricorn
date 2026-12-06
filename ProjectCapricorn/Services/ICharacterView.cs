@@ -25,4 +25,7 @@ public interface ICharacterView
     void MoveToMonitorCenter(DisplayMonitorInfo monitor);
     void SetLowResourceMode(bool enabled);
     void SetEffectsSuppressed(bool suppressed);
+    /// <summary>Показывает или скрывает дискретный HUD-индикатор режима фокуса.</summary>
+    /// <param name="active">Активен ли режим фокуса.</param>
+    void SetFocusModeIndicator(bool active);
 }

@@ -70,6 +70,10 @@ public sealed record SettingsWindowRequest(
     Func<UsbDriveInfo?, bool> OnUsbTriggerSaved,
     PrankOptions PrankOptions,
     Action<PrankOptions> OnPrankOptionsChanged,
+    bool FocusModeEnabled,
+    Action<bool> OnFocusModeChanged,
+    bool PerformanceIslandEnabled,
+    Action<bool> OnPerformanceIslandChanged,
     Func<AppSettings> OnResetAllSettings);
 
 /// <summary>
@@ -89,6 +93,11 @@ public interface IHudWindowHost
     void UpdateBatteryIsland(IReadOnlyList<DeviceBatteryInfo> devices, string? monitorDeviceName);
     void UpdateBatteryIslandPosition(string? monitorDeviceName);
     void HideBatteryIsland();
+
+    void EnsurePerformanceIslandCreated();
+    void UpdatePerformanceIsland(PerformanceSnapshot snapshot, string? monitorDeviceName);
+    void UpdatePerformanceIslandPosition(string? monitorDeviceName);
+    void HidePerformanceIsland();
 
     void ShowTranscript(string engineLabel, (double Left, double Top, double Width, double Height)? anchor);
     void SetTranscriptText(string rawText);

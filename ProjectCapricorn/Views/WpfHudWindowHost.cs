@@ -16,6 +16,7 @@ public sealed class WpfHudWindowHost : IHudWindowHost
     private UpdateDialogWindow? _activeUpdateDialog;
     private MusicIslandWindow? _musicIslandWindow;
     private BatteryIslandWindow? _batteryIslandWindow;
+    private PerformanceIslandWindow? _performanceIslandWindow;
     private SpeechTranscriptWindow? _transcriptWindow;
     private PowerTransitionOverlayWindow? _activePowerOverlayWindow;
     private readonly List<WinlockerOverlayWindow> _activeWinlockerWindows = [];
@@ -50,6 +51,19 @@ public sealed class WpfHudWindowHost : IHudWindowHost
         _batteryIslandWindow?.UpdatePosition(monitorDeviceName);
 
     public void HideBatteryIsland() => _batteryIslandWindow?.HideIsland();
+
+    public void EnsurePerformanceIslandCreated()
+    {
+        _performanceIslandWindow ??= new PerformanceIslandWindow();
+    }
+
+    public void UpdatePerformanceIsland(PerformanceSnapshot snapshot, string? monitorDeviceName) =>
+        _performanceIslandWindow?.UpdateSnapshot(snapshot, monitorDeviceName);
+
+    public void UpdatePerformanceIslandPosition(string? monitorDeviceName) =>
+        _performanceIslandWindow?.UpdatePosition(monitorDeviceName);
+
+    public void HidePerformanceIsland() => _performanceIslandWindow?.HideIsland();
 
     public void ShowTranscript(string engineLabel, (double Left, double Top, double Width, double Height)? anchor)
     {
@@ -220,6 +234,7 @@ public sealed class WpfHudWindowHost : IHudWindowHost
         _activePowerOverlayWindow?.Close();
         _musicIslandWindow?.Close();
         _batteryIslandWindow?.Close();
+        _performanceIslandWindow?.Close();
         _transcriptWindow?.Close();
         _transcriptWindow = null;
     }

@@ -49,11 +49,13 @@ public class AppSettings
     public MusicProvider MusicProvider { get; set; } = MusicProvider.Spotify;
     public bool BatteryIslandEnabled { get; set; } = true;
     public int BatteryLowThresholdPercent { get; set; } = 20;
+    public bool PerformanceIslandEnabled { get; set; } = true;
     public bool IslandsTransparent { get; set; }
     public bool WindowsTransparent { get; set; }
     public bool SelfReminderEnabled { get; set; } = true;
     public int SelfReminderMinMinutes { get; set; } = 10;
     public int SelfReminderMaxMinutes { get; set; } = 30;
+    public bool FocusModeEnabled { get; set; }
     public bool PranksEnabled { get; set; } = true;
     public bool PrankMouseInversionEnabled { get; set; } = true;
     public bool PrankScreenFlipEnabled { get; set; } = true;
