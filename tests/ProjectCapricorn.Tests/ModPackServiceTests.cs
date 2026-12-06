@@ -218,4 +218,15 @@ public class ModPackServiceTests : IDisposable
             ModAssetService.LoadCatalog(_root).Packs.Single(p => p.Id == "two").Status);
         Assert.True(File.Exists(Path.Combine(_root, "packs", "one", "sprites", "7.png")));
     }
+
+    [Fact]
+    public void LoadCatalog_DisabledDependency_ReportsSpecificIssue()
+    {
+        WritePack("dep", extraJson: "\"enabled\":false,");
+        WritePack("user", dependenciesJson: "[{\"id\":\"dep\"}]");
+
+        ModPackInfo pack = ModAssetService.LoadCatalog(_root).Packs.Single(p => p.Id == "user");
+        Assert.Equal(ModPackStatus.MissingDependency, pack.Status);
+        Assert.Contains(pack.Issues, issue => issue.Contains("отключена"));
+    }
 }

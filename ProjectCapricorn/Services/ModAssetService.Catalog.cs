@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
@@ -50,15 +51,10 @@ public static partial class ModAssetService
                 string manifestPath = Path.Combine(folder, "manifest.json");
                 if (!File.Exists(manifestPath)) continue;
 
-                ModManifest? manifest;
-                try
+                ModManifest? manifest = ReadManifestFile(manifestPath);
+                if (manifest is null)
                 {
-                    manifest = JsonSerializer.Deserialize<ModManifest>(
-                        File.ReadAllText(manifestPath), ManifestReadOptions);
-                }
-                catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-                {
-                    errors.Add($"Не удалось прочитать {manifestPath}: {ex.Message}");
+                    errors.Add($"Не удалось прочитать {manifestPath}.");
                     continue;
                 }
 
@@ -106,9 +102,11 @@ public static partial class ModAssetService
         do
         {
             changed = false;
-            var byId = packs
-                .Where(p => p.Status == ModPackStatus.Compatible)
-                .ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
+            var byId = packs.GroupBy(p => p.Id, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var activeIds = new HashSet<string>(
+                packs.Where(p => p.Status == ModPackStatus.Compatible).Select(p => p.Id),
+                StringComparer.OrdinalIgnoreCase);
 
             foreach (ModPackInfo pack in packs.Where(p => p.Status == ModPackStatus.Compatible).ToList())
             {
@@ -117,7 +115,19 @@ public static partial class ModAssetService
                     string? issue = null;
                     if (!byId.TryGetValue(dependency.Id, out ModPackInfo? found))
                     {
-                        issue = $"Отсутствует или отключена зависимость '{dependency.Id}'.";
+                        issue = $"Зависимость '{dependency.Id}' не установлена.";
+                    }
+                    else if (!activeIds.Contains(dependency.Id))
+                    {
+                        issue = found.Status switch
+                        {
+                            ModPackStatus.Disabled => $"Зависимость '{dependency.Id}' отключена.",
+                            ModPackStatus.IncompatibleVersion =>
+                                $"Зависимость '{dependency.Id}' несовместима с этой версией Капри.",
+                            ModPackStatus.InvalidManifest =>
+                                $"У зависимости '{dependency.Id}' некорректный manifest.json.",
+                            _ => $"Зависимость '{dependency.Id}' сама не загружается."
+                        };
                     }
                     else if (!string.IsNullOrWhiteSpace(dependency.MinVersion)
                              && ModVersion.TryParse(dependency.MinVersion, out var min)
@@ -200,14 +210,23 @@ public static partial class ModAssetService
 
     internal static ModManifest? ReadManifestFile(string path)
     {
-        try
+        for (int attempt = 0; attempt < 3; attempt++)
         {
-            return JsonSerializer.Deserialize<ModManifest>(File.ReadAllText(path), ManifestReadOptions);
+            try
+            {
+                return JsonSerializer.Deserialize<ModManifest>(File.ReadAllText(path), ManifestReadOptions);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == 2) return null;
+                Thread.Sleep(10); // короткая блокировка файла антивирусом — обычное дело на Windows
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            return null;
-        }
+        return null;
     }
 
     internal static string SerializeManifest(ModManifest manifest) =>

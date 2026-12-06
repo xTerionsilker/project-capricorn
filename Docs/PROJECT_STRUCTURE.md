@@ -154,7 +154,7 @@ project-capricorn/
 ### Эффекты, звук, анимации и моды (`Services/`)
 - `SpeechBubbleService.cs` — управление очередью и приоритетами реплик в `SpeechBubbleWindow`.
 - `SoundService.cs` — воспроизведение 43 встроенных 16-битных `.wav`-эффектов без повтора подряд.
-- `ModAssetService.cs` (+ `ModAssetService.Catalog.cs`, `ModAssetService.Packages.cs`) — загрузка пользовательских спрайтов и звуков **только** из мод-паков `%AppData%/ProjectCapricorn/mods/packs/`, discovery и проверка паков, импорт/экспорт ZIP. Разрозненные файлы в `mods/sprites/` и `mods/sounds/` не поддерживаются.
+- `ModAssetService.cs` (+ `ModAssetService.Catalog.cs`, `ModAssetService.Packages.cs`) — загрузка пользовательских спрайтов и звуков **только** из мод-паков `%AppData%/ProjectCapricorn/mods/packs/`, discovery и проверка паков, импорт/экспорт ZIP. Разрозненные файлы в `mods/sprites/` и `mods/sounds/` не поддерживаются. Статусы паков: `OK` (загружен), `OFF` (отключён), `VER` (несовместимая версия), `DEP` (проблема с зависимостью), `CYC` (цикл зависимостей), `ERR` (ошибка манифеста).
 - `ModManifestValidator.cs`, `ModVersion.cs` — валидация `manifest.json` (schema, id, версия, автор, зависимости, превью), диапазона совместимости и сравнение версий; применение порядка загрузки «сначала зависимости» и отключенных/несовместимых паков.
 - `ScreenGlitchService.cs` — интенсивность и расписание экранных глитчей, отдельный запрет на время фокус-режима.
 - `SpeechSynthesisService.cs` (+ `SpeechSynthesisService.Backends.cs`, `ISpeechOutput.cs`) — локальный TTS для реплик Капри: WinRT natural-голос (приоритет женского русского) с fallback на SAPI, SSML-окраски «обычный/шёпот/злой», скорость речи 80–200 % (по умолчанию 125 %) и отмена предыдущей речи; вызывается из `SpeechBubbleService`.

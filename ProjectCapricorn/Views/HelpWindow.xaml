@@ -330,6 +330,17 @@
                                     Background="{DynamicResource HudPanelBackgroundBrush}"
                                     Padding="14,12" Margin="0,0,0,8">
                                 <StackPanel>
+                                    <TextBlock Text="[04] ЧТО ОЗНАЧАЮТ СТАТУСЫ ПАКОВ" Foreground="#4280f1"
+                                               FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" />
+                                    <TextBlock Foreground="#B8f0f1f5" FontSize="10.5" TextWrapping="Wrap"
+                                               Text="[OK] всё загружено · [OFF] пак отключён полем enabled · [VER] версия Капри не подходит под appMin/appMax · [DEP] зависимость не установлена, отключена или устарела · [CYC] цикл зависимостей · [ERR] битый или отсутствующий manifest.json.&#x0a;Если пак имеет статус DEP, установи или включи указанный в сообщении пак либо обнови его до требуемой версии." />
+                                </StackPanel>
+                            </Border>
+
+                            <Border BorderBrush="#664280f1" BorderThickness="1"
+                                    Background="{DynamicResource HudPanelBackgroundBrush}"
+                                    Padding="14,12" Margin="0,0,0,8">
+                                <StackPanel>
                                     <TextBlock Text="[02] СПРАЙТЫ ПЕРСОНАЖА (mods/packs/&lt;id&gt;/sprites/)" Foreground="#4280f1"
                                                FontSize="12.5" FontWeight="Bold" Margin="0,0,0,6" />
                                     <TextBlock Text="• Поддерживаемые форматы: .png, .jpg, .jpeg, .bmp, .gif (рекомендуется PNG 512×512 с прозрачным фоном)."

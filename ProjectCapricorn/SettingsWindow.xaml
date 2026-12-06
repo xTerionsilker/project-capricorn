@@ -1454,6 +1454,14 @@
                                                TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
+
+                            <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="[РАСШИФРОВКА СТАТУСОВ И ОШИБОК]" Style="{StaticResource SectionTitleStyle}" />
+                                    <TextBlock Foreground="#B8f0f1f5" FontSize="10" TextWrapping="Wrap" Margin="0,6,0,0"
+                                               Text="[OK] Пак загружен, его ассеты активны.&#x0a;[OFF] Пак отключён полем &quot;enabled&quot;: false в manifest.json.&#x0a;[VER] Версия Капри вне диапазона appMin / appMax.&#x0a;[DEP] Зависимость не установлена, отключена, несовместима или старше требуемой версии.&#x0a;[CYC] Циклические зависимости между паками.&#x0a;[ERR] Отсутствует или некорректен manifest.json." />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
