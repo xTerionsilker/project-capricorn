@@ -9,7 +9,7 @@
 - **Платформа:** `.NET 11` (`net11.0-windows10.0.22000.0`, `win-x64`), C# 13+, `Nullable` и `ImplicitUsings` включены.
 - **UI:** WPF (Windows Presentation Foundation), тема тёмного ретро-футуризма (описана в `AGENTS.md`).
 - **Права доступа:** обязательный запуск от имени администратора (`requireAdministrator` в `ProjectCapricorn/app.manifest`).
-- **Решение и сборка:** `ProjectCapricorn.slnx`, `ProjectCapricorn/ProjectCapricorn.csproj` (версия `1.8.0-release`), скрипты релизной упаковки `build.ps1` / `build.bat`.
+- **Решение и сборка:** `ProjectCapricorn.slnx`, `ProjectCapricorn/ProjectCapricorn.csproj` (версия `1.9.0-release`), скрипты релизной упаковки `build.ps1` / `build.bat`.
 - **NuGet-зависимости приложения:**
   - `NAudio` (`3.3.0`) — захват микрофона, воспроизведение звуков, управление системной громкостью.
   - `Vosk` (`0.3.38`), `Whisper.net` + `Whisper.net.Runtime` (`1.9.1`), `org.k2fsa.sherpa.onnx` (`2.0.3`) — оффлайн-распознавание речи (Vosk, Whisper, Sherpa-ONNX, GigaAM-v4).
