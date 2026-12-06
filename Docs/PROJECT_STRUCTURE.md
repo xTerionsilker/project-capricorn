@@ -6,7 +6,7 @@
 
 ## 1. Технологический стек и конфигурация
 
-- **Платформа:** `.NET 11` (`net11.0-windows10.0.22000.0`, `win-x64`), C# 13+, `Nullable` и `ImplicitUsings` включены.
+- **Платформа:** `.NET 11` (`net11.0-windows10.0.22000.0`, `win-x64`), C# 15 (версия языка по умолчанию для SDK, `LangVersion` не закреплён), `Nullable` и `ImplicitUsings` включены.
 - **UI:** WPF (Windows Presentation Foundation), тема тёмного ретро-футуризма (описана в `AGENTS.md`).
 - **Права доступа:** обязательный запуск от имени администратора (`requireAdministrator` в `ProjectCapricorn/app.manifest`).
 - **Решение и сборка:** `ProjectCapricorn.slnx`, `ProjectCapricorn/ProjectCapricorn.csproj` (версия `1.9.0-release`), скрипты релизной упаковки `build.ps1` / `build.bat`.
@@ -14,7 +14,8 @@
   - `NAudio` (`3.3.0`) — захват микрофона, воспроизведение звуков, управление системной громкостью.
   - `Vosk` (`0.3.38`), `Whisper.net` + `Whisper.net.Runtime` (`1.9.1`), `org.k2fsa.sherpa.onnx` (`2.0.3`) — оффлайн-распознавание речи (Vosk, Whisper, Sherpa-ONNX, GigaAM-v4).
   - `DiscordRichPresence` (`1.6.1.70`) — статус текущего трека и активности в Discord.
-- **Тестирование:** `xUnit` (`2.9.3`), `Microsoft.NET.Test.Sdk` (`17.14.1`), `coverlet.collector` (`6.0.4`).
+  - `System.Speech` (`11.0.0`) — SAPI-движок локального TTS (fallback, если нет natural-голосов Windows).
+- **Тестирование:** `xUnit` (`2.9.3`), `Microsoft.NET.Test.Sdk` (`17.14.1`), `xunit.runner.visualstudio` (`3.1.5`), `coverlet.collector` (`6.0.4`).
 
 ---
 
@@ -79,13 +80,15 @@ project-capricorn/
     │   └── CapriPhrases.cs            # Шаблоны реплик и заголовков Капри (строго по 5 вариантов)
     ├── Models/
     │   ├── AppSettings.cs             # Модель настроек приложения и пранков
-│   ├── IslandAnchor.cs            # 8 точек крепления островков, подписи и независимые расположения
+    │   ├── IslandAnchor.cs           # 8 точек крепления островков, подписи и независимые расположения
     │   ├── KeybindModels.cs           # Модели глобальных горячих клавиш
     │   ├── ModManifest.cs             # Манифест мод-пака (schema, id, версия, автор, зависимости, превью)
     │   ├── ModPackInfo.cs             # Установленный пак, его статус и порядок загрузки
     │   ├── ModPackageResult.cs        # Результат импорта/экспорта ZIP с паками
+    │   ├── PerformanceSnapshot.cs     # Мгновенный снимок нагрузки системы для телеметрического HUD-островка и голосовой сводки (CPU/GPU/RAM/диск/сеть/t°, перегрев > 80 °C)
     │   ├── ReleaseHistoryItem.cs      # Элемент истории релизов GitHub
     │   ├── ScreenBounds.cs            # Границы и DPI монитора
+    │   ├── SpeechVoiceInfo.cs         # Голос TTS (`SpeechVoiceInfo`), окраска `SpeechTone` (обычный/шёпот/злой), выбор лучшего голоса `SpeechVoiceSelection`
     │   └── UpdateInfo.cs              # Данные доступного OTA-обновления
     ├── Views/
     │   ├── BatteryIslandWindow.xaml(.cs)         # Островок заряда Bluetooth-устройств (модуль правой HUD-рейки)
@@ -140,7 +143,7 @@ project-capricorn/
 - **`MainWindow.xaml(.cs)`** (+ `MainWindow.Animations.cs`, `MainWindow.Input.cs`) — прозрачный `Topmost`-оверлей Капри: анимации прилёта/улёта, аура, Drag&Drop с инерцией (`DragThrowPhysics`), реакция на команды и дискретный индикатор `[FOCUS//DND]` фокус-режима.
 - **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Navigation.cs`, `SettingsWindow.KeybindsAndPranks.cs`) — окно настроек (`880×560`) с 8 вкладками:
   1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний, режим «Фокус / Не беспокоить».
-  2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), прозрачность.
+  2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), полупрозрачность островков и окон, эффекты только на выбранном мониторе.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, локальный TTS (вкл/выкл, выбор женского голоса и скорость речи 80–200 %, по умолчанию 125 %), звуковые эффекты.
   4. `[04] МЕДИА` — провайдер (`Spotify` / `YouTube Music`), параметры Discord Rich Presence.
   5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление.
@@ -161,6 +164,7 @@ project-capricorn/
 - `WakeWordDetector.cs` — распознавание обращения («Капри» / «Каприкорн» / «Capri» / «Capricorn») и окно диалога.
 - `CommandDispatcher.cs` (+ `CommandDispatcher.SystemHandlers.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко; команды `фокус`/`паника` и `нагрузка` (телеметрия).
 - `FocusModeService.cs` — единый флаг режима «Фокус / Не беспокоить»: подавление напоминаний, пранков, глитчей и островков, сохранение в `AppSettings`, событие `StateChanged` для оркестратора; откат — команда «паника», бинд или средний клик по трею.
+
 ### Эффекты, звук, анимации и моды (`Services/`)
 - `SpeechBubbleService.cs` — управление очередью и приоритетами реплик в `SpeechBubbleWindow`.
 - `SoundService.cs` — воспроизведение 43 встроенных 16-битных `.wav`-эффектов без повтора подряд.
@@ -204,7 +208,7 @@ project-capricorn/
 # Сборка решения
 dotnet build ProjectCapricorn.slnx -c Release
 
-# Запуск всех модульных тестов (28 тестовых наборов xUnit)
+# Запуск всех модульных тестов (29 тестовых наборов xUnit)
 dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release
 
 # Запуск приложения (потребует подтверждения UAC)
