@@ -15,6 +15,7 @@ public sealed class SpeechRecognitionFactory : ISpeechRecognitionFactory
         SpeechRecognitionEngine.Whisper => new WhisperSpeechRecognitionService(deviceNumber, microphoneGain),
         SpeechRecognitionEngine.Sherpa => new SherpaSpeechRecognitionService(deviceNumber, microphoneGain),
         SpeechRecognitionEngine.GigaAM => new GigaAmSpeechRecognitionService(deviceNumber, microphoneGain),
-        _ => new VoskSpeechRecognitionService(deviceNumber, microphoneGain)
+        SpeechRecognitionEngine.Vosk => new VoskSpeechRecognitionService(deviceNumber, microphoneGain),
+        _ => throw new ArgumentOutOfRangeException(nameof(engine), engine, "Неизвестный движок распознавания речи.")
     };
 }

@@ -47,7 +47,7 @@ public static class IslandAnchorInfo
         IslandAnchor.BottomCenter => "Нижний центр",
         IslandAnchor.BottomLeft => "Нижний левый угол",
         IslandAnchor.LeftCenter => "Левый центр",
-        _ => "Верхний правый угол"
+        _ => throw new ArgumentOutOfRangeException(nameof(anchor), anchor, "Неизвестная точка крепления островка.")
     };
 }
 

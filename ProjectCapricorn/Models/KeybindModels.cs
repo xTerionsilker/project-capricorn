@@ -42,7 +42,7 @@ public static class KeybindFormatter
         BindableSetting.AutoCheckUpdates => "Автопроверка обновлений",
         BindableSetting.FocusMode => "Фокус / не беспокоить",
         BindableSetting.PerformanceIsland => "Островок телеметрии",
-        _ => setting.ToString()
+        _ => throw new ArgumentOutOfRangeException(nameof(setting), setting, "Неизвестная настройка для бинда.")
     };
 
     public static string FormatHotkey(ModifierKeys modifiers, Key key)
