@@ -72,7 +72,7 @@ public partial class CommandTerminalWindow : Window
     {
         AppendLine("Доступные команды:");
         AppendLine("  пауза / играй / следующий / предыдущий — управление музыкой");
-        AppendLine("  найди <трек> — поиск трека в Spotify / YouTube Music");
+        AppendLine("  найди <трек> — поиск трека в Spotify");
         AppendLine("  гугл <запрос> (загугли, погугли, google) — поиск в Google");
         AppendLine("  ютуб / ютуб история / ютуб <запрос> — YouTube, история или поиск (выбор 1–5)");
         AppendLine("  обновление (обнови, update) — проверить обновления");

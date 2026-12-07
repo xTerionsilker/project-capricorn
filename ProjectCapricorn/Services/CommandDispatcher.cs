@@ -373,7 +373,7 @@ public partial class CommandDispatcher
         if (query == null) return false;
 
         bool ok = _musicMedia.SearchAndPlay(query);
-        string badge = _musicMedia.Provider == MusicProvider.YouTubeMusic ? "YT MUSIC" : "SPOTIFY";
+        const string badge = "SPOTIFY";
         if (ok)
         {
             _sound?.Play(SoundEffect.CmdOk);

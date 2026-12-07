@@ -137,7 +137,7 @@ public static class CapriPhrases
     public static string VoiceModuleError(string errorMessage) =>
         PickFormat(VoiceModuleErrorVariants, errorMessage);
 
-    // --- Медиа (Spotify / YouTube Music) ---
+    // --- Медиа (Spotify) ---
     private static readonly string[] MediaPausedVariants =
     [
         "Тишина в эфире! Он слишком громко перебивал меня, а твои уши должны слушать только меня~",
@@ -188,8 +188,7 @@ public static class CapriPhrases
     ];
     public static string MusicSearch(string query, MusicProvider provider)
     {
-        string serviceName = provider == MusicProvider.YouTubeMusic ? "YouTube Music" : "Spotify";
-        return PickFormat(MusicSearchVariants, query, serviceName);
+        return PickFormat(MusicSearchVariants, query, "Spotify");
     }
 
     private static readonly string[] MusicSearchFailedVariants =
@@ -202,8 +201,7 @@ public static class CapriPhrases
     ];
     public static string MusicSearchFailed(string query, MusicProvider provider)
     {
-        string serviceName = provider == MusicProvider.YouTubeMusic ? "YouTube Music" : "Spotify";
-        return PickFormat(MusicSearchFailedVariants, query, serviceName);
+        return PickFormat(MusicSearchFailedVariants, query, "Spotify");
     }
 
     // --- Поиск и неизвестные команды ---

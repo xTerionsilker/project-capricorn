@@ -105,10 +105,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
         _lastPosition = track.Position;
         _lastDuration = track.Duration;
 
-        string fallbackArtist = _musicService.Provider == Models.MusicProvider.YouTubeMusic
-            ? "YouTube Music"
-            : "Spotify";
-        string artist = string.IsNullOrWhiteSpace(track.Artist) ? fallbackArtist : track.Artist;
+        string artist = string.IsNullOrWhiteSpace(track.Artist) ? "Spotify" : track.Artist;
 
         if (!string.Equals(_lastTitleText, track.Title, StringComparison.Ordinal) ||
             !string.Equals(_lastArtistText, artist, StringComparison.Ordinal))

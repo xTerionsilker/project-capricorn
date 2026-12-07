@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -28,10 +27,6 @@ public interface IMusicMediaService
 
 public class MusicMediaService : IMusicMediaService
 {
-    private static readonly SearchValues<string> BrowserSessionTokens = SearchValues.Create(
-        ["chrome", "msedge", "edge", "brave", "opera", "vivaldi", "firefox", "yandex", "browser.exe", "arc", "youtube", "ytmusic", "_crx_"],
-        StringComparison.OrdinalIgnoreCase);
-
     private sealed record CachedThumbnail(string Key, byte[]? Bytes);
 
     private readonly Action<string>? _openUri;
@@ -123,25 +118,18 @@ public class MusicMediaService : IMusicMediaService
             return false;
         }
 
-        if (provider == MusicProvider.Spotify)
-        {
-            return sourceAppUserModelId.Contains("Spotify", StringComparison.OrdinalIgnoreCase);
-        }
-
-        if (sourceAppUserModelId.Contains("Spotify", StringComparison.OrdinalIgnoreCase))
+        if (provider != MusicProvider.Spotify)
         {
             return false;
         }
 
-        return sourceAppUserModelId.AsSpan().ContainsAny(BrowserSessionTokens);
+        return sourceAppUserModelId.Contains("Spotify", StringComparison.OrdinalIgnoreCase);
     }
 
     public static string BuildSearchUri(MusicProvider provider, string query)
     {
         string encoded = Uri.EscapeDataString(query.Trim());
-        return provider == MusicProvider.YouTubeMusic
-            ? $"https://music.youtube.com/search?q={encoded}"
-            : $"spotify:search:{encoded}";
+        return $"spotify:search:{encoded}";
     }
 
     private async Task<GlobalSystemMediaTransportControlsSession?> GetProviderSessionAsync()
@@ -180,63 +168,23 @@ public class MusicMediaService : IMusicMediaService
         return null;
     }
 
-    private async Task SendYouTubeMusicCommandAsync(
-        Func<GlobalSystemMediaTransportControlsSession, Task<bool>> smtcAction,
-        byte fallbackVk)
-    {
-        try
-        {
-            var session = await GetProviderSessionAsync();
-            if (session != null && await smtcAction(session))
-            {
-                return;
-            }
-        }
-        catch
-        {
-            // Fallback на системную медиа-клавишу при сбое WinRT SMTC
-        }
-
-        SendMediaKey(fallbackVk);
-    }
-
     public void Play()
     {
-        if (Provider == MusicProvider.YouTubeMusic)
-        {
-            _ = SendYouTubeMusicCommandAsync(async s => await s.TryPlayAsync(), VkMediaPlayPause);
-            return;
-        }
         SendSpotifyCommand(AppCommandMediaPlayPause, VkMediaPlayPause);
     }
 
     public void Pause()
     {
-        if (Provider == MusicProvider.YouTubeMusic)
-        {
-            _ = SendYouTubeMusicCommandAsync(async s => await s.TryPauseAsync(), VkMediaPlayPause);
-            return;
-        }
         SendSpotifyCommand(AppCommandMediaPlayPause, VkMediaPlayPause);
     }
 
     public void NextTrack()
     {
-        if (Provider == MusicProvider.YouTubeMusic)
-        {
-            _ = SendYouTubeMusicCommandAsync(async s => await s.TrySkipNextAsync(), VkMediaNextTrack);
-            return;
-        }
         SendSpotifyCommand(AppCommandMediaNextTrack, VkMediaNextTrack);
     }
 
     public void PreviousTrack()
     {
-        if (Provider == MusicProvider.YouTubeMusic)
-        {
-            _ = SendYouTubeMusicCommandAsync(async s => await s.TrySkipPreviousAsync(), VkMediaPrevTrack);
-            return;
-        }
         SendSpotifyCommand(AppCommandMediaPreviousTrack, VkMediaPrevTrack);
     }
 

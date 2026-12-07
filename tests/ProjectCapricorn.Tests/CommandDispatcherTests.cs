@@ -190,37 +190,25 @@ public class CommandDispatcherTests
     }
 
     [Theory]
-    [InlineData("Spotify.exe", ProjectCapricorn.Models.MusicProvider.Spotify, true)]
-    [InlineData("chrome.exe", ProjectCapricorn.Models.MusicProvider.Spotify, false)]
-    [InlineData("chrome.exe", ProjectCapricorn.Models.MusicProvider.YouTubeMusic, true)]
-    [InlineData("msedge.exe", ProjectCapricorn.Models.MusicProvider.YouTubeMusic, true)]
-    [InlineData("Chrome._crx_cinhimbnkkaeohfgghhklpknlkffjgod", ProjectCapricorn.Models.MusicProvider.YouTubeMusic, true)]
-    [InlineData("Spotify.exe", ProjectCapricorn.Models.MusicProvider.YouTubeMusic, false)]
-    [InlineData(null, ProjectCapricorn.Models.MusicProvider.YouTubeMusic, false)]
-    public void MusicMediaService_IsSessionForProvider_MatchesExpectedSessions(
-        string? appId,
-        ProjectCapricorn.Models.MusicProvider provider,
-        bool expected)
+    [InlineData("Spotify.exe", true)]
+    [InlineData("chrome.exe", false)]
+    [InlineData(null, false)]
+    public void MusicMediaService_IsSessionForProvider_MatchesExpectedSessions(string? appId, bool expected)
     {
-        Assert.Equal(expected, MusicMediaService.IsSessionForProvider(appId, provider));
+        Assert.Equal(expected, MusicMediaService.IsSessionForProvider(appId, ProjectCapricorn.Models.MusicProvider.Spotify));
     }
 
-    [Theory]
-    [InlineData(ProjectCapricorn.Models.MusicProvider.Spotify, "найди трек Daft Punk", "spotify:search:daft%20punk")]
-    [InlineData(ProjectCapricorn.Models.MusicProvider.YouTubeMusic, "найди трек Daft Punk", "https://music.youtube.com/search?q=daft%20punk")]
-    public void Execute_MusicSearchCommand_UsesSelectedMusicProvider(
-        ProjectCapricorn.Models.MusicProvider provider,
-        string input,
-        string expectedUri)
+    [Fact]
+    public void Execute_MusicSearchCommand_OpensSpotifySearch()
     {
         string? openedUri = null;
-        var mediaService = new MusicMediaService(uri => openedUri = uri) { Provider = provider };
+        var mediaService = new MusicMediaService(uri => openedUri = uri) { Provider = ProjectCapricorn.Models.MusicProvider.Spotify };
         var dispatcher = CreateDispatcher(media: mediaService);
 
-        bool result = dispatcher.Execute(input);
+        bool result = dispatcher.Execute("найди трек Daft Punk");
 
         Assert.True(result);
-        Assert.Equal(expectedUri, openedUri);
+        Assert.Equal("spotify:search:daft%20punk", openedUri);
     }
 
     [Fact]

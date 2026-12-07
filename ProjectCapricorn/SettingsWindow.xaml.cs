@@ -38,12 +38,8 @@ public partial class SettingsWindow : Window
         SpeechRecognitionEngine.GigaAM
     ];
     public static readonly string[] SpeechEngineLabels = ["VOSK", "WHISPER", "SHERPA", "GIGAAM-V4"];
-    public static readonly MusicProvider[] AllowedMusicProviders =
-    [
-        MusicProvider.Spotify,
-        MusicProvider.YouTubeMusic
-    ];
-    public static readonly string[] MusicProviderLabels = ["Spotify", "YouTube Music"];
+    public static readonly MusicProvider[] AllowedMusicProviders = [MusicProvider.Spotify];
+    public static readonly string[] MusicProviderLabels = ["Spotify"];
 
     public static readonly int[] AllowedBatteryThresholds = [10, 15, 20, 30];
     private readonly Action<double> _onScaleChanged;

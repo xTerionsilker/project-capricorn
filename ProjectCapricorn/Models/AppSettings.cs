@@ -19,8 +19,7 @@ public enum SpeechRecognitionEngine
 
 public enum MusicProvider
 {
-    Spotify = 0,
-    YouTubeMusic = 1
+    Spotify = 0
 }
 
 public class AppSettings

@@ -259,15 +259,10 @@ public class SettingsTests
     }
 
     [Fact]
-    public void SettingsWindow_AllowedMusicProviders_ContainsSpotifyAndYouTubeMusic()
+    public void SettingsWindow_AllowedMusicProviders_ContainsSpotifyOnly()
     {
-        MusicProvider[] expected =
-        [
-            MusicProvider.Spotify,
-            MusicProvider.YouTubeMusic
-        ];
-        Assert.Equal(expected, SettingsWindow.AllowedMusicProviders);
-        Assert.Equal(["Spotify", "YouTube Music"], SettingsWindow.MusicProviderLabels);
+        Assert.Equal([MusicProvider.Spotify], SettingsWindow.AllowedMusicProviders);
+        Assert.Equal(["Spotify"], SettingsWindow.MusicProviderLabels);
     }
 
     [Fact]
@@ -297,7 +292,6 @@ public class SettingsTests
                 SoundEnabled = false,
                 SoundVolume = 0.2,
                 DiscordRpcEnabled = false,
-                MusicProvider = MusicProvider.YouTubeMusic,
                 ResourceLimitEnabled = true,
                 UsbTriggerVolumeSerial = "ABCD-1234",
                 Keybinds = [new SettingKeybind { Setting = BindableSetting.SoundEnabled }]

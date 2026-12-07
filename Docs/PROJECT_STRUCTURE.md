@@ -100,7 +100,7 @@ project-capricorn/
     │   ├── IIslandLayoutParticipant.cs           # Порт островка для общей раскладки рейки
     │   ├── IslandLayoutCoordinator.cs            # Подписка на размер/видимость и пересчёт позиций по точкам крепления
     │   ├── LightningOverlayWindow.xaml(.cs)      # Оверлей разряда молнии при уходе/прилёте
-    │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify / YT Music), модуль рейки
+    │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify), модуль рейки
     │   ├── PerformanceIslandWindow.xaml(.cs)     # Островок телеметрии (CPU/GPU/RAM/диск/сеть/t°), модуль рейки
     │   ├── PowerTransitionOverlayWindow.xaml(.cs)# CRT-оверлей перед операциями питания
     │   ├── ScreenGlitchOverlayWindow.xaml(.cs)   # Полноэкранный click-through оверлей глитчей
@@ -148,7 +148,7 @@ project-capricorn/
   1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний, режим «Фокус / Не беспокоить».
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), полупрозрачность островков и окон, эффекты только на выбранном мониторе.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, локальный TTS (вкл/выкл, выбор женского голоса и скорость речи 80–200 %, по умолчанию 125 %), звуковые эффекты.
-  4. `[04] МЕДИА` — провайдер (`Spotify` / `YouTube Music`), параметры Discord Rich Presence.
+  4. `[04] МЕДИА` — музыкальный сервис `Spotify`, параметры Discord Rich Presence.
   5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление.
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
   7. `[07] ПРАНКИ` — управление пранками, ручной запуск и разблокировка Диспетчера задач.
@@ -182,7 +182,7 @@ project-capricorn/
 - `MarkdownFlowDocumentRenderer.cs` — рендеринг Markdown-описаний релизов в `FlowDocument`.
 
 ### Медиа, устройства и интеграции (`Services/`)
-- `MusicMediaService.cs` — управление воспроизведением и метаданными Spotify / YouTube Music через WinRT SMTC (`WM_APPCOMMAND` / `keybd_event` как fallback).
+- `MusicMediaService.cs` — управление воспроизведением и метаданными Spotify через WinRT SMTC (`WM_APPCOMMAND` / `keybd_event` как fallback).
 - `YouTubeService.cs` — открытие главной/истории YouTube и парсинг топ-5 видео по поисковому запросу.
 - `DeviceBatteryService.cs` — опрос заряда Bluetooth-устройств (SetupAPI + WinRT `DeviceInformation`).
 - `DiscordRichPresenceService.cs` — публикация статуса трека, модели STT и версии в Discord.
