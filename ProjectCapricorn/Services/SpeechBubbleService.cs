@@ -1,5 +1,3 @@
-using ProjectCapricorn.Models;
-
 namespace ProjectCapricorn.Services;
 
 public enum SpeechBubblePriority
@@ -37,7 +35,6 @@ public class SpeechBubbleService : ISpeechBubblePresenter
     private readonly ISoundPlayer? _sound;
     private readonly IUiDispatcher? _dispatcher;
     private readonly Func<ISpeechBubbleView>? _viewFactory;
-    private readonly ISpeechOutput? _speech;
     private readonly object _stateLock = new();
     private SpeechBubblePriority _activePriority = SpeechBubblePriority.Ambient;
     private DateTimeOffset _activeUntilUtc = DateTimeOffset.MinValue;
@@ -45,13 +42,11 @@ public class SpeechBubbleService : ISpeechBubblePresenter
     public SpeechBubbleService(
         ISoundPlayer? sound = null,
         IUiDispatcher? dispatcher = null,
-        Func<ISpeechBubbleView>? viewFactory = null,
-        ISpeechOutput? speech = null)
+        Func<ISpeechBubbleView>? viewFactory = null)
     {
         _sound = sound;
         _dispatcher = dispatcher;
         _viewFactory = viewFactory;
-        _speech = speech;
     }
 
     public Func<(double Left, double Top, double Width, double Height)>? PositionProvider { get; set; }
@@ -115,8 +110,6 @@ public class SpeechBubbleService : ISpeechBubblePresenter
             return;
         }
 
-        _speech?.Speak(message, ResolveTone(status));
-
         ActiveDispatcher?.BeginInvoke(() =>
         {
             EnsureWindowCreated();
@@ -129,13 +122,6 @@ public class SpeechBubbleService : ISpeechBubblePresenter
             }
         });
     }
-
-    private static SpeechTone ResolveTone(string? status) => status switch
-    {
-        "TRICK" => SpeechTone.Angry,
-        "WHISPER" => SpeechTone.Whisper,
-        _ => SpeechTone.Normal
-    };
 
     public void UpdatePosition(double left, double top, double width, double height)
     {

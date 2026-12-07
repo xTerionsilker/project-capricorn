@@ -75,13 +75,6 @@ public sealed record SettingsWindowRequest(
     Action<bool> OnPerformanceIslandChanged,
     IslandAnchors IslandAnchors,
     Action<IslandAnchors> OnIslandAnchorsChanged,
-    bool TtsEnabled,
-    Action<bool> OnTtsChanged,
-    IReadOnlyList<SpeechVoiceInfo> TtsVoices,
-    string? TtsVoiceId,
-    Action<string?> OnTtsVoiceChanged,
-    int TtsRatePercent,
-    Action<int> OnTtsRateChanged,
     Func<AppSettings> OnResetAllSettings);
 
 public interface IHudWindowHost

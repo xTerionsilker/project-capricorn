@@ -14,7 +14,6 @@
   - `NAudio` (`3.3.0`) — захват микрофона, воспроизведение звуков, управление системной громкостью.
   - `Vosk` (`0.3.38`), `Whisper.net` + `Whisper.net.Runtime` (`1.9.1`), `org.k2fsa.sherpa.onnx` (`2.0.3`) — оффлайн-распознавание речи (Vosk, Whisper, Sherpa-ONNX, GigaAM-v4).
   - `DiscordRichPresence` (`1.6.1.70`) — статус текущего трека и активности в Discord.
-  - `System.Speech` (`11.0.0`) — SAPI-движок локального TTS (fallback, если нет natural-голосов Windows).
 - **Тестирование:** `xUnit` (`2.9.3`), `Microsoft.NET.Test.Sdk` (`17.14.1`), `xunit.runner.visualstudio` (`3.1.5`), `coverlet.collector` (`6.0.4`).
 - **Комментарии:** XML-doc `///` не используется; полезные `//`-комментарии оставляем только для неочевидных причин, Win32/WinRT-деталей, fallback и edge cases.
 
@@ -60,7 +59,6 @@ project-capricorn/
 │   ├── SingleInstanceGuardTests.cs
 │   ├── SoundServiceTests.cs
 │   ├── SpeechBubbleServiceTests.cs
-│   ├── SpeechSynthesisServiceTests.cs
 │   ├── SystemVolumeServiceTests.cs
 │   ├── TempCleanupServiceTests.cs
 │   ├── UninstallServiceTests.cs
@@ -84,7 +82,6 @@ project-capricorn/
     │   ├── PerformanceSnapshot.cs     # Мгновенный снимок нагрузки системы для телеметрического HUD-островка и голосовой сводки (CPU/GPU/RAM/диск/сеть/t°, перегрев > 80 °C)
     │   ├── ReleaseHistoryItem.cs      # Элемент истории релизов GitHub
     │   ├── ScreenBounds.cs            # Границы и DPI монитора
-    │   ├── SpeechVoiceInfo.cs         # Голос TTS (`SpeechVoiceInfo`), окраска `SpeechTone` (обычный/шёпот/злой), выбор лучшего голоса `SpeechVoiceSelection`
     │   └── UpdateInfo.cs              # Данные доступного OTA-обновления
     ├── Views/
     │   ├── BatteryIslandWindow.xaml(.cs)         # Островок заряда Bluetooth-устройств (модуль правой HUD-рейки)
@@ -117,7 +114,6 @@ project-capricorn/
         ├── AppCoordinatorServices.cs  # Контейнер зависимостей для AppCoordinator
         ├── FocusModeService.cs        # Режим «Фокус / Не беспокоить» (+ IFocusModeService.cs)
         ├── PerformanceService.cs      # Телеметрия CPU/GPU/RAM/диск/сеть/t° (+ .Native.cs, .Format.cs, IPerformanceService.cs)
-        ├── SpeechSynthesisService.cs  # Локальный TTS: WinRT natural-голоса + SAPI fallback (+ .Backends.cs, ISpeechOutput.cs)
         ├── ICharacterView.cs          # Порт главного окна персонажа
         ├── IHudCoordinator.cs         # Порт координатора для MainWindow
         ├── IHudWindowHost.cs          # Порт управления дочерними окнами и островками
@@ -142,7 +138,7 @@ project-capricorn/
 - **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Navigation.cs`, `SettingsWindow.KeybindsAndPranks.cs`) — окно настроек (`880×560`) с 7 вкладками:
   1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний, режим «Фокус / Не беспокоить».
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), полупрозрачность островков и окон, эффекты только на выбранном мониторе.
-  3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, локальный TTS (вкл/выкл, выбор женского голоса и скорость речи 80–200 %, по умолчанию 125 %), звуковые эффекты.
+  3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, звуковые эффекты.
   4. `[04] МЕДИА` — музыкальный сервис `Spotify`, параметры Discord Rich Presence.
   5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление.
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
@@ -166,7 +162,6 @@ project-capricorn/
 - `SpeechBubbleService.cs` — управление очередью и приоритетами реплик в `SpeechBubbleWindow`.
 - `SoundService.cs` — воспроизведение 43 встроенных 16-битных `.wav`-эффектов без повтора подряд.
 - `ScreenGlitchService.cs` — интенсивность и расписание экранных глитчей, отдельный запрет на время фокус-режима.
-- `SpeechSynthesisService.cs` (+ `SpeechSynthesisService.Backends.cs`, `ISpeechOutput.cs`) — локальный TTS для реплик Капри: WinRT natural-голос (приоритет женского русского) с fallback на SAPI, SSML-окраски «обычный/шёпот/злой», скорость речи 80–200 % (по умолчанию 125 %) и отмена предыдущей речи; вызывается из `SpeechBubbleService`.
 - `PerformanceService.cs` (+ `PerformanceService.Native.cs`, `PerformanceService.Format.cs`) — телеметрия: счётчики CPU/GPU/температуры, Win32 `GlobalMemoryStatusEx`/`GetDiskFreeSpaceEx`, дельта сетевых счётчиков `NetworkInterface`, форматирование сводки.
 - `WindowAnimationHelper.cs`, `WindowClickThroughHelper.cs` — глитч-анимации окон, режим click-through (`WS_EX_TRANSPARENT`), скрытие из Alt+Tab.
 - `DragThrowPhysics.cs` — физика броска, отскока и ухода персонажа от краёв экрана.
@@ -203,7 +198,7 @@ project-capricorn/
 # Сборка решения
 dotnet build ProjectCapricorn.slnx -c Release
 
-# Запуск всех модульных тестов (27 тестовых наборов xUnit)
+# Запуск всех модульных тестов (26 тестовых наборов xUnit)
 dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release
 
 # Запуск приложения (потребует подтверждения UAC)

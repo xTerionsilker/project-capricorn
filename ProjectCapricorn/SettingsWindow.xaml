@@ -672,38 +672,6 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0,0,0,10">
-                                <StackPanel>
-                                    <TextBlock Text="[TTS_PROTOCOL] Озвучивание Капри" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
-                                    <CheckBox x:Name="TtsEnabledCheckBox" Content="Голос Капри (локальный TTS)"
-                                              Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
-                                              Checked="TtsEnabledCheckBox_Changed" Unchecked="TtsEnabledCheckBox_Changed" />
-                                    <Grid Margin="0,8,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="12" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="Голос:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
-                                        <ComboBox x:Name="TtsVoiceComboBox" Grid.Column="2" Height="28" FontWeight="Bold" FontSize="11"
-                                                  Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
-                                                  AutomationProperties.Name="Выбор женского голоса Капри"
-                                                  SelectionChanged="TtsVoiceComboBox_SelectionChanged" />
-                                    </Grid>
-                                    <DockPanel Margin="0,10,0,4">
-                                        <TextBlock Text="Скорость речи" Foreground="#4280f1" FontSize="11" FontWeight="Bold" />
-                                        <TextBlock x:Name="TtsRateLabel" Text="[125%]" Style="{StaticResource ValueBadgeStyle}" Typography.NumeralAlignment="Tabular" />
-                                    </DockPanel>
-                                    <Slider x:Name="TtsRateSlider" Minimum="80" Maximum="200" TickFrequency="5"
-                                            IsSnapToTickEnabled="True" TickPlacement="BottomRight"
-                                            AutomationProperties.Name="Скорость озвучивания реплик Капри"
-                                            ValueChanged="TtsRateSlider_ValueChanged" Cursor="Hand" />
-                                    <TextBlock Text="Голос синтезируется на этом ПК без интернета. По умолчанию выбирается лучший доступный женский голос (предпочтительно русский natural)."
-                                               Style="{StaticResource MutedHintStyle}" Margin="0,8,0,0" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Border>
-
                             <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,8">

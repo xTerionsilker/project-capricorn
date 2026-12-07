@@ -32,7 +32,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private readonly IGlobalHotkeyService _hotkeyService;
     private readonly IFocusModeService _focusMode;
     private readonly IPerformanceService _performance;
-    private readonly ISpeechOutput _speechOutput;
     private readonly IHudWindowHost _windowHost;
     private readonly string _appVersion;
 
@@ -99,7 +98,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _hotkeyService = services.HotkeyService;
         _focusMode = services.FocusMode;
         _performance = services.Performance;
-        _speechOutput = services.SpeechOutput;
         _appVersion = services.AppVersion;
 
         _mediaPollTimer = _dispatcher.CreateTimer();
@@ -164,10 +162,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
 
         _focusMode.StateChanged += OnFocusModeStateChanged;
         OnFocusModeStateChanged(_focusMode.IsEnabled);
-
-        _speechOutput.IsEnabled = _settings.TtsEnabled;
-        _speechOutput.SelectedVoiceId = _settings.TtsVoiceId;
-        _speechOutput.SpeedPercent = _settings.TtsRatePercent;
 
         _windowHost.ApplyIslandAnchors(IslandAnchors.FromSettings(_settings));
         _windowHost.EnsureMusicIslandCreated(_musicService, _soundService);
@@ -319,13 +313,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
         OnPerformanceIslandChanged,
         IslandAnchors.FromSettings(_settings),
         OnIslandAnchorsChanged,
-        _settings.TtsEnabled,
-        OnTtsChanged,
-        _speechOutput.GetVoices(),
-        _settings.TtsVoiceId,
-        OnTtsVoiceChanged,
-        _settings.TtsRatePercent,
-        OnTtsRateChanged,
         ResetAllSettings);
 
     private bool OnAutoStartChanged(bool enabled)
@@ -393,9 +380,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
             OnFocusModeChanged(defaults.FocusModeEnabled);
             OnPerformanceIslandChanged(defaults.PerformanceIslandEnabled);
             OnIslandAnchorsChanged(IslandAnchors.FromSettings(defaults));
-            OnTtsChanged(defaults.TtsEnabled);
-            OnTtsVoiceChanged(defaults.TtsVoiceId);
-            OnTtsRateChanged(defaults.TtsRatePercent);
             OnKeybindsChanged([]);
         }
         finally
@@ -456,7 +440,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _usbWatchTimer.Stop();
         _transcriptHideTimer.Stop();
         _prankService.RestoreAll();
-        _speechOutput.Cancel();
         _windowHost.CloseAllSecondaryWindows(includeSettingsAndTerminal: true);
         _bubbleService.Close();
     }
