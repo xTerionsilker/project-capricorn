@@ -164,10 +164,9 @@ public sealed class DiscordRichPresenceService : IDiscordRichPresenceService
     {
         string engineName = engine switch
         {
-            SpeechRecognitionEngine.Whisper => "WHISPER",
             SpeechRecognitionEngine.Sherpa => "SHERPA",
             SpeechRecognitionEngine.GigaAM => "GIGAAM-V4",
-            _ => "VOSK"
+            _ => "SHERPA"
         };
         return $"Модель STT: {engineName}";
     }

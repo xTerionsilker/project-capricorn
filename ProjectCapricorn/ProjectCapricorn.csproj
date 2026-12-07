@@ -26,9 +26,6 @@
     <PackageReference Include="DiscordRichPresence" Version="1.6.1.70" />
     <PackageReference Include="NAudio" Version="3.3.0" />
     <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.3" />
-    <PackageReference Include="Vosk" Version="0.3.38" />
-    <PackageReference Include="Whisper.net" Version="1.9.1" />
-    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
   </ItemGroup>
 
 </Project>

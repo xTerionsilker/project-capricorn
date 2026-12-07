@@ -25,12 +25,10 @@ public partial class SettingsWindow : Window
     public static readonly string[] GlitchLevelLabels = ["Выкл", "Слабые", "Средние", "Сильные", "Ужасные"];
     public static readonly SpeechRecognitionEngine[] AllowedSpeechEngines =
     [
-        SpeechRecognitionEngine.Vosk,
-        SpeechRecognitionEngine.Whisper,
         SpeechRecognitionEngine.Sherpa,
         SpeechRecognitionEngine.GigaAM
     ];
-    public static readonly string[] SpeechEngineLabels = ["VOSK", "WHISPER", "SHERPA", "GIGAAM-V4"];
+    public static readonly string[] SpeechEngineLabels = ["SHERPA", "GIGAAM-V4"];
     public static readonly MusicProvider[] AllowedMusicProviders = [MusicProvider.Spotify];
     public static readonly string[] MusicProviderLabels = ["Spotify"];
 

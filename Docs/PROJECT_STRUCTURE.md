@@ -12,7 +12,7 @@
 - **Решение и сборка:** `ProjectCapricorn.slnx`, `ProjectCapricorn/ProjectCapricorn.csproj` (версия `1.10.0-release`), скрипты релизной упаковки `build.ps1` / `build.bat`.
 - **NuGet-зависимости приложения:**
   - `NAudio` (`3.3.0`) — захват микрофона, воспроизведение звуков, управление системной громкостью.
-  - `Vosk` (`0.3.38`), `Whisper.net` + `Whisper.net.Runtime` (`1.9.1`), `org.k2fsa.sherpa.onnx` (`2.0.3`) — оффлайн-распознавание речи (Vosk, Whisper, Sherpa-ONNX, GigaAM-v4).
+  - `org.k2fsa.sherpa.onnx` (`2.0.3`) — оффлайн-распознавание речи (Sherpa-ONNX, GigaAM-v4).
   - `DiscordRichPresence` (`1.6.1.70`) — статус текущего трека и активности в Discord.
 - **Тестирование:** `xUnit` (`2.9.3`), `Microsoft.NET.Test.Sdk` (`17.14.1`), `xunit.runner.visualstudio` (`3.1.5`), `coverlet.collector` (`6.0.4`).
 - **Комментарии:** XML-doc `///` не используется; полезные `//`-комментарии оставляем только для неочевидных причин, Win32/WinRT-деталей, fallback и edge cases.
@@ -150,7 +150,7 @@ project-capricorn/
 
 ### Речь (STT) и обработка команд (`Services/`)
 - `ISpeechRecognitionService.cs`, `SpeechRecognitionFactory.cs` — единый контракт и фабрика движков.
-- `VoskSpeechRecognitionService.cs`, `WhisperSpeechRecognitionService.cs`, `SherpaSpeechRecognitionService.cs`, `GigaAmSpeechRecognitionService.cs` — реализации локального распознавания; общие потоковые каналы и RMS VAD с `ArrayPool<float>` вынесены в `SpeechAudioPipeline.cs`.
+- `SherpaSpeechRecognitionService.cs`, `GigaAmSpeechRecognitionService.cs` — реализации локального распознавания; общие потоковые каналы и RMS VAD с `ArrayPool<float>` вынесены в `SpeechAudioPipeline.cs`.
 - `AudioInputDeviceHelper.cs`, `MicrophoneMonitorService.cs` — перечисление, выбор и самопрослушивание микрофонов с живым усилением (`MicrophoneGain`).
 - `ModelDownloadHelper.cs` — скачивание и распаковка моделей в `%AppData%/ProjectCapricorn/models/`.
 - `WakeWordDetector.cs` — распознавание обращения («Капри» / «Каприкорн» / «Capri» / «Capricorn») и окно диалога.

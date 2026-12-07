@@ -46,24 +46,22 @@ public class SettingsTests
     }
 
     [Fact]
-    public void AppSettings_DefaultSpeechEngine_IsVosk()
+    public void AppSettings_DefaultSpeechEngine_IsSherpa()
     {
         var settings = new AppSettings();
-        Assert.Equal(SpeechRecognitionEngine.Vosk, settings.SpeechEngine);
+        Assert.Equal(SpeechRecognitionEngine.Sherpa, settings.SpeechEngine);
     }
 
     [Fact]
-    public void SettingsWindow_AllowedSpeechEngines_ContainsAllFourInOrder()
+    public void SettingsWindow_AllowedSpeechEngines_ContainsRemainingTwoInOrder()
     {
         SpeechRecognitionEngine[] expected =
         [
-            SpeechRecognitionEngine.Vosk,
-            SpeechRecognitionEngine.Whisper,
             SpeechRecognitionEngine.Sherpa,
             SpeechRecognitionEngine.GigaAM
         ];
         Assert.Equal(expected, SettingsWindow.AllowedSpeechEngines);
-        Assert.Equal(["VOSK", "WHISPER", "SHERPA", "GIGAAM-V4"], SettingsWindow.SpeechEngineLabels);
+        Assert.Equal(["SHERPA", "GIGAAM-V4"], SettingsWindow.SpeechEngineLabels);
     }
 
     [Fact]
@@ -110,8 +108,6 @@ public class SettingsTests
     }
 
     [Theory]
-    [InlineData(SpeechRecognitionEngine.Vosk, "Модель STT: VOSK")]
-    [InlineData(SpeechRecognitionEngine.Whisper, "Модель STT: WHISPER")]
     [InlineData(SpeechRecognitionEngine.Sherpa, "Модель STT: SHERPA")]
     public void DiscordRichPresenceService_BuildState_FormatsEngine(SpeechRecognitionEngine engine, string expected)
     {
@@ -131,8 +127,8 @@ public class SettingsTests
     }
 
     [Theory]
-    [InlineData(true, true, "Версия: 0.5.0-alpha | Модель STT: VOSK")]
-    [InlineData(true, false, "Модель STT: VOSK")]
+    [InlineData(true, true, "Версия: 0.5.0-alpha | Модель STT: SHERPA")]
+    [InlineData(true, false, "Модель STT: SHERPA")]
     [InlineData(false, true, "Версия: 0.5.0-alpha")]
     [InlineData(false, false, null)]
     public void DiscordRichPresenceService_BuildState_RespectsVersionAndEngineFlags(
@@ -141,7 +137,7 @@ public class SettingsTests
         string? expected)
     {
         string? actual = DiscordRichPresenceService.BuildState(
-            SpeechRecognitionEngine.Vosk,
+            SpeechRecognitionEngine.Sherpa,
             "0.5.0-alpha",
             showEngine,
             showVersion);
@@ -156,13 +152,13 @@ public class SettingsTests
 
         var full = DiscordRichPresenceService.BuildPresence(
             track,
-            SpeechRecognitionEngine.Whisper,
+            SpeechRecognitionEngine.Sherpa,
             "0.5.0-alpha",
             new DiscordPresenceOptions(),
             timestamps);
 
         Assert.Equal("♫ Daft Punk — Veridis Quo", full.Details);
-        Assert.Equal("Версия: 0.5.0-alpha | Модель STT: WHISPER", full.State);
+        Assert.Equal("Версия: 0.5.0-alpha | Модель STT: SHERPA", full.State);
         Assert.NotNull(full.Assets);
         Assert.Equal("Project Capricorn v0.5.0-alpha", full.Assets.LargeImageText);
         Assert.NotNull(full.Buttons);
@@ -173,7 +169,7 @@ public class SettingsTests
 
         var minimal = DiscordRichPresenceService.BuildPresence(
             track,
-            SpeechRecognitionEngine.Whisper,
+            SpeechRecognitionEngine.Sherpa,
             "0.5.0-alpha",
             new DiscordPresenceOptions(
                 ShowTrack: false,
@@ -279,7 +275,7 @@ public class SettingsTests
                 ScalePercent = 200,
                 IdleTimeoutSeconds = 10,
                 ScreenGlitchLevel = ScreenGlitchLevel.Horrible,
-                SpeechEngine = SpeechRecognitionEngine.Whisper,
+                SpeechEngine = SpeechRecognitionEngine.GigaAM,
                 SoundEnabled = false,
                 SoundVolume = 0.2,
                 DiscordRpcEnabled = false,
@@ -295,7 +291,7 @@ public class SettingsTests
             Assert.Equal(100, reset.ScalePercent);
             Assert.Equal(5, reset.IdleTimeoutSeconds);
             Assert.Equal(ScreenGlitchLevel.Off, reset.ScreenGlitchLevel);
-            Assert.Equal(SpeechRecognitionEngine.Vosk, reset.SpeechEngine);
+            Assert.Equal(SpeechRecognitionEngine.Sherpa, reset.SpeechEngine);
             Assert.True(reset.SoundEnabled);
             Assert.Equal(0.7, reset.SoundVolume);
             Assert.True(reset.DiscordRpcEnabled);

@@ -11,10 +11,8 @@ public enum ScreenGlitchLevel
 
 public enum SpeechRecognitionEngine
 {
-    Vosk = 0,
-    Whisper = 1,
-    Sherpa = 2,
-    GigaAM = 3
+    Sherpa = 0,
+    GigaAM = 1
 }
 
 public enum MusicProvider
@@ -27,7 +25,7 @@ public class AppSettings
     public double ScalePercent { get; set; } = 100;
     public int IdleTimeoutSeconds { get; set; } = 5;
     public ScreenGlitchLevel ScreenGlitchLevel { get; set; } = ScreenGlitchLevel.Off;
-    public SpeechRecognitionEngine SpeechEngine { get; set; } = SpeechRecognitionEngine.Vosk;
+    public SpeechRecognitionEngine SpeechEngine { get; set; } = SpeechRecognitionEngine.Sherpa;
     public bool SoundEnabled { get; set; } = true;
     public double SoundVolume { get; set; } = 0.7;
     public bool DiscordRpcEnabled { get; set; } = true;

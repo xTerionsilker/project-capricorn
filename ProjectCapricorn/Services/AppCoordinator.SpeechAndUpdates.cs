@@ -107,10 +107,9 @@ public sealed partial class AppCoordinator
         {
             string engineLabel = _settings.SpeechEngine switch
             {
-                SpeechRecognitionEngine.Whisper => "WHISPER",
                 SpeechRecognitionEngine.Sherpa => "SHERPA",
                 SpeechRecognitionEngine.GigaAM => "GIGAAM-V4",
-                _ => "VOSK"
+                _ => "SHERPA"
             };
             _windowHost.ShowTranscript(engineLabel, _lastTranscriptAnchor);
         }
