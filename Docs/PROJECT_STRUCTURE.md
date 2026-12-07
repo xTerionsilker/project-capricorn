@@ -31,7 +31,8 @@ project-capricorn/
 │   ├── trello-release-sync/           # Синхронизация релизных карточек в Trello
 │   └── web-design-guidelines/         # Аудит UI/UX по гайдлайнам
 ├── Docs/
-│   └── PROJECT_STRUCTURE.md           # Этот документ
+│   ├── PROJECT_STRUCTURE.md           # Этот документ
+│   └── REFACTORING_PLAN.md            # План рефакторинга: фазы, статус, принятые решения
 ├── ProjectCapricorn.slnx              # Решение .NET
 ├── README.md                          # Пользовательская документация
 ├── AGENTS.md                          # Правила работы с кодом и палитра UI
@@ -71,7 +72,7 @@ project-capricorn/
     ├── App.xaml(.cs)                  # Точка входа, ресурсы UI, Composition Root
     ├── AssemblyInfo.cs                # Атрибуты темы WPF и InternalsVisibleTo для тестов
     ├── MainWindow.xaml(.cs)           # Оверлей персонажа (+ Animations.cs, Input.cs)
-    ├── SettingsWindow.xaml(.cs)       # Окно настроек (+ Navigation.cs, Keybinds.cs)
+    ├── SettingsWindow.xaml(.cs)       # Окно настроек (+ .Capri/.Hud/.Audio/.Media/.System.cs по вкладкам, Navigation.cs, Keybinds.cs)
     ├── Constants/
     │   ├── CapriPalette.cs            # Замороженные кисти фирменной палитры HUD
     │   └── CapriPhrases.cs            # Шаблоны реплик и заголовков Капри (строго по 5 вариантов)
@@ -108,20 +109,19 @@ project-capricorn/
     │   ├── Data/help_commands.json    # Справочник команд и псевдонимов для HelpWindow
     │   ├── Sprites/Character/         # Спрайты персонажа (1.png – 6.png)
     │   └── Sounds/                    # 43 звуковых эффекта (.wav, 16-bit PCM)
-    └── Services/                      # Сервисы, порты и Win32/WinRT-адаптеры
-        ├── AppCoordinator.cs          # Главный оркестратор (+ SettingsAndPolling.cs, SpeechAndUpdates.cs)
-        ├── AppCoordinatorServices.cs  # Контейнер зависимостей для AppCoordinator
-        ├── ExternalUrlOpenerService.cs # Единственная точка открытия http/https URL (+ IExternalUrlOpenerService.cs)
-        ├── FocusModeService.cs        # Режим «Фокус / Не беспокоить» (+ IFocusModeService.cs)
-        ├── PerformanceService.cs      # Телеметрия CPU/GPU/RAM/диск/сеть/t° (+ .Native.cs, .Format.cs, IPerformanceService.cs)
-        ├── ICharacterView.cs          # Порт главного окна персонажа
-        ├── IHudCoordinator.cs         # Порт координатора для MainWindow
-        ├── IHudWindowHost.cs          # Порт управления дочерними окнами и островками
-        ├── IslandLayoutCalculator.cs  # Чистая бесконфликтная раскладка по точкам крепления (углы и середины сторон)
-        ├── IScreenGlitchService.cs    # Порт экранных глитчей и IScreenGlitchOverlay
-        ├── IUiDispatcher.cs           # Абстракция UI-потока и таймеров
-        ├── WpfUiDispatcher.cs         # WPF-реализация IUiDispatcher
-        └── ...                        # Доменные сервисы (см. раздел 3)
+    └── Services/                      # Сервисы, порты и Win32/WinRT-адаптеры; у всех namespace ProjectCapricorn.Services
+        ├── Core/                      # Оркестрация и порты к UI (17 файлов)
+        │   ├── AppCoordinator.cs      # Главный оркестратор (+ .SettingsAndPolling.cs, .SpeechAndUpdates.cs)
+        │   ├── AppCoordinatorServices.cs # Контейнер зависимостей для AppCoordinator
+        │   ├── ICharacterView.cs      # Порт главного окна персонажа
+        │   ├── IHudCoordinator.cs     # Порт координатора для MainWindow
+        │   ├── IHudWindowHost.cs      # Порт управления дочерними окнами и островками
+        │   ├── IUiDispatcher.cs       # Абстракция UI-потока и таймеров (+ WpfUiDispatcher.cs)
+        │   └── ...                    # SettingsService, SingleInstanceGuard, FocusModeService (+ IFocusModeService.cs), IslandLayoutCalculator, TrayIconService, GlobalHotkeyService, ExternalUrlOpenerService
+        ├── Speech/                    # STT и команды (11 файлов): Sherpa/GigaAM, SpeechAudioPipeline, WakeWordDetector, CommandDispatcher (+ .SystemHandlers.cs)
+        ├── Media/                     # Музыка и интеграции (3 файла): MusicMediaService, YouTubeService, DiscordRichPresenceService
+        ├── Effects/                   # Звук, реплики, глитчи, физика (10 файлов): SoundService, SpeechBubbleService, ScreenGlitchService (+ IScreenGlitchService.cs), DragThrowPhysics, MarkdownFlowDocumentRenderer
+        └── System/                    # Система и обслуживание (20 файлов): PerformanceService (+ .Native.cs, .Format.cs, IPerformanceService.cs), AutoStart/UsbTrigger, Update/Uninstall, очистка, громкость/питание
 ```
 
 ---
@@ -130,12 +130,12 @@ project-capricorn/
 ### Точка входа, архитектура и оркестрация
 Приложение построено вокруг явного Composition Root и разделения логики от WPF через порты (интерфейсы):
 - **`App.xaml(.cs)`** — проверяет единственный экземпляр (`SingleInstanceGuard`), собирает все зависимости в `AppCoordinatorServices`, инициализирует `MainWindow` и общие XAML-ресурсы (цвета, CRT-полосы, стили скроллбара).
-- **`Services/AppCoordinator.cs`** (+ `AppCoordinator.SettingsAndPolling.cs`, `AppCoordinator.SpeechAndUpdates.cs`) — управляет запуском/завершением сервисов, таймерами опроса (медиа, батарея, напоминания), переключением STT-движков, OTA-проверками и открытием окон без прямой зависимости от WPF-типов.
-- **Порты (`ICharacterView`, `IHudCoordinator`, `IHudWindowHost`, `IScreenGlitchService`, `IUiDispatcher`)** — изолируют `AppCoordinator` и сервисы от `System.Windows` для модульного тестирования; WPF-реализации сосредоточены в `Views/WpfHudWindowHost.cs` и `Services/WpfUiDispatcher.cs`.
+- **`Services/Core/AppCoordinator.cs`** (+ `AppCoordinator.SettingsAndPolling.cs`, `AppCoordinator.SpeechAndUpdates.cs`) — управляет запуском/завершением сервисов, таймерами опроса (медиа, батарея, напоминания), переключением STT-движков, OTA-проверками и открытием окон без прямой зависимости от WPF-типов.
+- **Порты (`ICharacterView`, `IHudCoordinator`, `IHudWindowHost`, `IScreenGlitchService`, `IUiDispatcher`)** — изолируют `AppCoordinator` и сервисы от `System.Windows` для модульного тестирования; WPF-реализации сосредоточены в `Views/WpfHudWindowHost.cs` и `Services/Core/WpfUiDispatcher.cs`.
 
 ### Главное окно и настройки
 - **`MainWindow.xaml(.cs)`** (+ `MainWindow.Animations.cs`, `MainWindow.Input.cs`) — прозрачный `Topmost`-оверлей Капри: анимации прилёта/улёта, аура, Drag&Drop с инерцией (`DragThrowPhysics`), реакция на команды и дискретный индикатор `[FOCUS//DND]` фокус-режима.
-- **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Navigation.cs`, `SettingsWindow.Keybinds.cs`) — окно настроек (`980×640`) с 6 вкладками:
+- **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Capri.cs`, `SettingsWindow.Hud.cs`, `SettingsWindow.Audio.cs`, `SettingsWindow.Media.cs`, `SettingsWindow.System.cs` — обработчики по вкладкам, `SettingsWindow.Navigation.cs`, `SettingsWindow.Keybinds.cs`) — окно настроек (`980×640`) с 6 вкладками:
   1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний, режим «Фокус / Не беспокоить».
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), полупрозрачность островков и окон, эффекты только на выбранном мониторе.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, звуковые эффекты.
@@ -148,7 +148,7 @@ project-capricorn/
 - Каждый островок имеет независимую точку крепления (`IslandAnchor`): четыре угла и середины четырёх сторон рабочей области монитора. Значения хранятся в `AppSettings` (`MusicIslandAnchor`, `BatteryIslandAnchor`, `PerformanceIslandAnchor`), выбираются во вкладке `[02] ЭКРАН И HUD` и применяются через `IHudWindowHost.ApplyIslandAnchors`.
 - `IslandLayoutCoordinator` подписывается на изменение размера и видимости островков и через чистый `IslandLayoutCalculator` пересчитывает позиции: островки в одной точке укладываются в колонку с зазором и выравниванием по стороне, зазоры сжимаются при нехватке места, а колонки из разных точек при пересечении сдвигаются относительно друг друга. По умолчанию все три островка закреплены в правом верхнем углу (прежняя правая HUD-рейка). Тесты раскладки — `IslandLayoutCalculatorTests`.
 
-### Речь (STT) и обработка команд (`Services/`)
+### Речь (STT) и обработка команд (`Services/Speech/`, фокус-режим — в `Services/Core/`)
 - `ISpeechRecognitionService.cs`, `SpeechRecognitionFactory.cs` — единый контракт и фабрика движков.
 - `SherpaSpeechRecognitionService.cs`, `GigaAmSpeechRecognitionService.cs` — реализации локального распознавания; общие потоковые каналы и RMS VAD с `ArrayPool<float>` вынесены в `SpeechAudioPipeline.cs`.
 - `AudioInputDeviceHelper.cs`, `MicrophoneMonitorService.cs` — перечисление, выбор и самопрослушивание микрофонов с живым усилением (`MicrophoneGain`).
@@ -157,17 +157,16 @@ project-capricorn/
 - `CommandDispatcher.cs` (+ `CommandDispatcher.SystemHandlers.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко; команды `фокус`/`паника` и `нагрузка` (телеметрия).
 - `FocusModeService.cs` — единый флаг режима «Фокус / Не беспокоить»: подавление напоминаний, глитчей и островков, сохранение в `AppSettings`, событие `StateChanged` для оркестратора; откат — команда «паника», бинд или средний клик по трею.
 
-### Эффекты, звук и анимации (`Services/`)
+### Эффекты, звук и анимации (`Services/Effects/`)
 - `SpeechBubbleService.cs` — управление очередью и приоритетами реплик в `SpeechBubbleWindow`.
 - `SoundService.cs` — воспроизведение 43 встроенных 16-битных `.wav`-эффектов без повтора подряд.
 - `ScreenGlitchService.cs` — интенсивность и расписание экранных глитчей, отдельный запрет на время фокус-режима.
-- `PerformanceService.cs` (+ `PerformanceService.Native.cs`, `PerformanceService.Format.cs`) — телеметрия: счётчики CPU/GPU/температуры, Win32 `GlobalMemoryStatusEx`/`GetDiskFreeSpaceEx`, дельта сетевых счётчиков `NetworkInterface`, форматирование сводки.
 - `WindowAnimationHelper.cs`, `WindowClickThroughHelper.cs` — глитч-анимации окон, режим click-through (`WS_EX_TRANSPARENT`), скрытие из Alt+Tab.
 - `DragThrowPhysics.cs` — физика броска, отскока и ухода персонажа от краёв экрана.
 - `DisplayMonitorHelper.cs`, `FullscreenAppDetector.cs` — границы/DPI мониторов и авто-пауза при полноэкранных играх.
 - `MarkdownFlowDocumentRenderer.cs` — рендеринг Markdown-описаний релизов в `FlowDocument`.
 
-### Медиа, устройства и интеграции (`Services/`)
+### Медиа, устройства и интеграции (`Services/Media/`; батарея — в `Services/System/`, трей и хоткеи — в `Services/Core/`)
 - `MusicMediaService.cs` — управление воспроизведением и метаданными Spotify через WinRT SMTC (`WM_APPCOMMAND` / `keybd_event` как fallback).
 - `YouTubeService.cs` — открытие главной/истории YouTube и парсинг топ-5 видео по поисковому запросу.
 - `DeviceBatteryService.cs` — опрос заряда Bluetooth-устройств (SetupAPI + WinRT `DeviceInformation`).
@@ -175,7 +174,7 @@ project-capricorn/
 - `TrayIconService.cs` — иконка в системном трее (`Shell_NotifyIcon`), системные уведомления и средний клик как «паника-кнопка» фокус-режима.
 - `GlobalHotkeyService.cs` — глобальные бинды (`RegisterHotKey` / `WM_HOTKEY`).
 
-### Система, обслуживание и жизненный цикл (`Services/`)
+### Система, обслуживание и жизненный цикл (`Services/System/`)
 - `SettingsService.cs`, `SingleInstanceGuard.cs` — хранение JSON-настроек в `%AppData%/ProjectCapricorn` и защита от двойного запуска (`Mutex`). Загрузка настроек строгая (`UnmappedMemberHandling.Disallow`, проверка `Enum.IsDefined` всех persisted enum и непустого `Keybinds`): повреждённый или несовместимый `settings.json` не мигрируется, а целиком сбрасывается к настройкам по умолчанию с перезаписью файла; отсутствующий файл — первый запуск с дефолтами.
 - `AutoStartService.cs`, `UsbTriggerService.cs` (+ `TaskSchedulerHelper.cs`) — автозапуск через Планировщик заданий и триггер запуска/выхода по USB-флешке.
 - `ResourceLimiterService.cs` — режим экономии ресурсов (EcoQoS, приоритет процесса, сжатие памяти).
@@ -183,6 +182,7 @@ project-capricorn/
 - `SystemVolumeService.cs`, `SystemPowerService.cs` — громкость ПК (CoreAudio) и выключение/перезагрузка/блокировка (с `PowerTransitionOverlayWindow`).
 - `ProgramLauncherService.cs`, `RussianPhoneticTranscriber.cs`, `ProcessKillerService.cs` — поиск/запуск программ (с RU→EN транскрипцией) и завершение процессов.
 - `RegistryAuditService.cs`, `TempCleanupService.cs`, `BrowserCleanupService.cs` (+ `FileCleanupHelper.cs`) — аудит реестра (только чтение), очистка `TEMP` и кэша/истории браузеров.
+- `PerformanceService.cs` (+ `PerformanceService.Native.cs`, `PerformanceService.Format.cs`, `IPerformanceService.cs`) — телеметрия: счётчики CPU/GPU/температуры, Win32 `GlobalMemoryStatusEx`/`GetDiskFreeSpaceEx`, дельта сетевых счётчиков `NetworkInterface`, форматирование сводки.
 
 ---
 
