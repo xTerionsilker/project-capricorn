@@ -48,72 +48,11 @@ public sealed partial class AppCoordinator
             return;
         }
 
-        string? monitorDeviceName = GetSelectedMonitor().DeviceName;
-        if (_prankService.TryTriggerRandomPrank(monitorDeviceName, out PrankTriggerResult prankResult))
-        {
-            string prankPhrase = CapriPhrases.GetPrankPhrase(prankResult.Type, _rand);
-            _window.ArriveWithLightning(prankPhrase, "[CAPRI//PRANK]", "TRICK", 5);
-        }
-        else
-        {
-            string phrase = CapriPhrases.SelfReminderPhrases[_rand.Next(CapriPhrases.SelfReminderPhrases.Length)];
-            _window.ArriveWithLightning(phrase, "[CAPRI//REMIND]", "PING", 5);
-        }
+        string phrase = CapriPhrases.SelfReminderPhrases[_rand.Next(CapriPhrases.SelfReminderPhrases.Length)];
+        _window.ArriveWithLightning(phrase, "[CAPRI//REMIND]", "PING", 5);
 
         ScheduleNextSelfReminder();
     }
-
-    private bool TriggerManualPrank(CapriPrankType prankType)
-    {
-        if (_isShuttingDown || _focusMode.IsEnabled) return false;
-        string? monitorDeviceName = GetSelectedMonitor().DeviceName;
-        if (!_prankService.TryStartPrank(prankType, monitorDeviceName, out PrankTriggerResult prankResult))
-            return false;
-
-        string prankPhrase = CapriPhrases.GetPrankPhrase(prankResult.Type, _rand);
-        _window.ArriveWithLightning(prankPhrase, "[CAPRI//PRANK]", "TRICK", 5);
-        return true;
-    }
-
-    private void OnPrankOptionsChanged(PrankOptions options)
-    {
-        _settings.PranksEnabled = options.Enabled;
-        _settings.PrankMouseInversionEnabled = options.MouseInversionEnabled;
-        _settings.PrankScreenFlipEnabled = options.ScreenFlipEnabled;
-        _settings.PrankDisableTaskManagerEnabled = options.DisableTaskManagerEnabled;
-        _settings.PrankWinlockerEnabled = options.WinlockerEnabled;
-        _settings.PrankKeyboardLockEnabled = options.KeyboardLockEnabled;
-        _settings.PrankCrashSpotifyEnabled = options.CrashSpotifyEnabled;
-        _settings.PrankCrashSteamEnabled = options.CrashSteamEnabled;
-        _settings.PrankDisconnectInternetEnabled = options.DisconnectInternetEnabled;
-        _settings.PrankMuteSoundEnabled = options.MuteSoundEnabled;
-        _settings.PrankCrashDiscordEnabled = options.CrashDiscordEnabled;
-        _settings.PrankCrashBrowserEnabled = options.CrashBrowserEnabled;
-        _settings.PrankFakeSystemErrorsEnabled = options.FakeSystemErrorsEnabled;
-        _settings.PrankMouseLockEnabled = options.MouseLockEnabled;
-        _settings.PrankBrowserSearchEnabled = options.BrowserSearchEnabled;
-        _settings.PrankKeyboardLayoutEnabled = options.KeyboardLayoutEnabled;
-        _prankService.SetOptions(options);
-        SaveSettings();
-    }
-
-    private void OnWinlockerRequested(string? monitorDeviceName, string secretPassword)
-    {
-        _dispatcher.BeginInvoke(() =>
-        {
-            if (_isShuttingDown) return;
-            _windowHost.ShowWinlockerOverlays(
-                monitorDeviceName,
-                _settings.SelectedMonitorDeviceName,
-                _settings.EffectsOnSelectedMonitorOnly,
-                secretPassword,
-                _soundService,
-                _prankService.RestoreWinlocker);
-        });
-    }
-
-    private void OnWinlockerCloseRequested() =>
-        _dispatcher.BeginInvoke(_windowHost.CloseWinlockerOverlays);
 
     private void ExecutePowerWithAnimation(SystemPowerAction action, Action performPowerOperation)
     {
@@ -319,7 +258,6 @@ public sealed partial class AppCoordinator
 
     private void ApplyFocusMode(bool enabled)
     {
-        _prankService.SetFocusModeActive(enabled);
         _screenGlitchService.SetFocusModeActive(enabled);
         _window.SetFocusModeIndicator(enabled);
         _window.SetEffectsSuppressed(enabled || _isFullscreenAppActive);

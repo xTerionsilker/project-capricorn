@@ -16,7 +16,6 @@ public sealed class WpfHudWindowHost : IHudWindowHost
     private PerformanceIslandWindow? _performanceIslandWindow;
     private SpeechTranscriptWindow? _transcriptWindow;
     private PowerTransitionOverlayWindow? _activePowerOverlayWindow;
-    private readonly List<WinlockerOverlayWindow> _activeWinlockerWindows = [];
     private readonly IslandLayoutCoordinator _islandLayout = new();
 
     public void ApplyTransparency(bool islandsTransparent, bool windowsTransparent) =>
@@ -150,58 +149,6 @@ public sealed class WpfHudWindowHost : IHudWindowHost
         return true;
     }
 
-    public void ShowWinlockerOverlays(
-        string? monitorDeviceName,
-        string? selectedMonitorDeviceName,
-        bool effectsOnSelectedMonitorOnly,
-        string expectedPassword,
-        ISoundPlayer soundService,
-        Action onUnlocked)
-    {
-        CloseWinlockerOverlays();
-        var monitors = DisplayMonitorHelper.GetMonitors();
-        var selectedMonitor = DisplayMonitorHelper.ResolveMonitor(monitorDeviceName ?? selectedMonitorDeviceName);
-        IReadOnlyList<DisplayMonitorInfo> targets = effectsOnSelectedMonitorOnly || monitors.Count == 0
-            ? [selectedMonitor]
-            : monitors;
-
-        WinlockerOverlayWindow? primaryWindow = null;
-        for (int i = 0; i < targets.Count; i++)
-        {
-            DisplayMonitorInfo m = targets[i];
-            bool isPrimaryCard = targets.Count == 1
-                || string.Equals(m.DeviceName, selectedMonitor.DeviceName, StringComparison.OrdinalIgnoreCase);
-
-            var window = new WinlockerOverlayWindow(
-                m.BoundsDip, expectedPassword, soundService, m.BoundsPx, isBlackoutOnly: !isPrimaryCard);
-
-            window.Closed += (_, _) =>
-            {
-                if (_activeWinlockerWindows.Remove(window))
-                {
-                    CloseWinlockerOverlays();
-                    onUnlocked();
-                }
-            };
-
-            _activeWinlockerWindows.Add(window);
-            if (isPrimaryCard && primaryWindow == null) primaryWindow = window;
-            else window.Show();
-        }
-        primaryWindow?.Show();
-    }
-
-    public void CloseWinlockerOverlays()
-    {
-        if (_activeWinlockerWindows.Count == 0) return;
-        var copy = _activeWinlockerWindows.ToArray();
-        _activeWinlockerWindows.Clear();
-        foreach (var window in copy)
-        {
-            try { window.ForceClose(); } catch { }
-        }
-    }
-
     public void ShowPowerTransitionOverlay(
         ScreenBounds? targetBounds,
         SystemPowerAction action,
@@ -230,7 +177,6 @@ public sealed class WpfHudWindowHost : IHudWindowHost
 
     public void CloseAllSecondaryWindows(bool includeSettingsAndTerminal = true)
     {
-        CloseWinlockerOverlays();
         if (includeSettingsAndTerminal)
         {
             _activeSettingsWindow?.Close();

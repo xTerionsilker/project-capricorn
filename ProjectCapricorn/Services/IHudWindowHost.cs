@@ -54,7 +54,6 @@ public sealed record SettingsWindowRequest(
     int SelfReminderMinMinutes,
     int SelfReminderMaxMinutes,
     Action<bool, int, int> OnSelfReminderChanged,
-    ICapriPrankService PrankService,
     bool ResourceLimitEnabled,
     Action<bool> OnResourceLimitChanged,
     IReadOnlyList<SettingKeybind> Keybinds,
@@ -62,13 +61,10 @@ public sealed record SettingsWindowRequest(
     Func<IReadOnlyCollection<Guid>> GetFailedBindIds,
     Func<TimeSpan?> GetRemainingSelfReminderTime,
     Action OnPerformFullUninstall,
-    Func<CapriPrankType, bool> OnTriggerManualPrank,
     string? UsbTriggerVolumeSerial,
     string? UsbTriggerDriveLabel,
     Func<IReadOnlyList<UsbDriveInfo>> GetRemovableDrives,
     Func<UsbDriveInfo?, bool> OnUsbTriggerSaved,
-    PrankOptions PrankOptions,
-    Action<PrankOptions> OnPrankOptionsChanged,
     bool FocusModeEnabled,
     Action<bool> OnFocusModeChanged,
     bool PerformanceIslandEnabled,
@@ -117,15 +113,6 @@ public interface IHudWindowHost
         ISoundPlayer soundService,
         Action<string> onSkipVersion,
         Action onBeforeRestart);
-
-    void ShowWinlockerOverlays(
-        string? monitorDeviceName,
-        string? selectedMonitorDeviceName,
-        bool effectsOnSelectedMonitorOnly,
-        string expectedPassword,
-        ISoundPlayer soundService,
-        Action onUnlocked);
-    void CloseWinlockerOverlays();
 
     void ShowPowerTransitionOverlay(
         ScreenBounds? targetBounds,

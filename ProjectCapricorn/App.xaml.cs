@@ -83,7 +83,6 @@ public partial class App : Application
             trayService,
             new DiscordRichPresenceService(),
             new DeviceBatteryService(),
-            new CapriPrankService(),
             new ResourceLimiterService(),
             new UninstallService(),
             hotkeyService,

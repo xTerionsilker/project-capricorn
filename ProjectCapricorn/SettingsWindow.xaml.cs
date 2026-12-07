@@ -76,9 +76,6 @@ public partial class SettingsWindow : Window
     private ModifierKeys _capturedModifiers;
     private Key _capturedKey;
     private readonly ISoundPlayer? _sound;
-    private readonly ICapriPrankService? _prankService;
-    private readonly Func<CapriPrankType, bool>? _onTriggerPrank;
-    private readonly Action<PrankOptions>? _onPrankOptionsChanged;
     private readonly Func<AppSettings>? _onResetAllSettings;
     private readonly System.Collections.Generic.List<string?> _microphoneNames = [];
     private readonly System.Collections.Generic.List<string?> _monitorDeviceNames = [];
@@ -127,14 +124,11 @@ public partial class SettingsWindow : Window
         _onOpenCommandTerminal = r.OnOpenCommandTerminal;
         _onExitApp = r.OnShutdownApp;
         _sound = r.SoundService;
-        _prankService = r.PrankService;
         _onResourceLimitChanged = r.OnResourceLimitChanged;
         _onKeybindsChanged = r.OnKeybindsChanged;
         _getFailedBindIds = r.GetFailedBindIds;
         _getRemainingSelfReminderTime = r.GetRemainingSelfReminderTime;
         _onFullUninstallRequested = r.OnPerformFullUninstall;
-        _onTriggerPrank = r.OnTriggerManualPrank;
-        _onPrankOptionsChanged = r.OnPrankOptionsChanged;
         _onResetAllSettings = r.OnResetAllSettings;
         _savedUsbSerial = r.UsbTriggerVolumeSerial;
         _savedUsbLabel = r.UsbTriggerDriveLabel;
@@ -256,13 +250,6 @@ public partial class SettingsWindow : Window
             _micMonitor.Dispose();
         };
         SyncReminderCountdownTimer();
-        ApplyPrankOptionsToUi(r.PrankOptions);
-        UpdateTaskManagerStatus(_prankService?.IsTaskManagerDisabled() == true);
-        if (_prankService != null)
-        {
-            _prankService.TaskManagerStateChanged += OnTaskManagerStateChanged;
-            Closed += (_, _) => _prankService.TaskManagerStateChanged -= OnTaskManagerStateChanged;
-        }
     }
 
     private void ScaleSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -1050,7 +1037,6 @@ public partial class SettingsWindow : Window
         AutoDownloadUpdatesCheckBox.IsChecked = settings.AutoDownloadUpdates;
         UpdateAutoDownloadAvailability();
         ResourceLimitCheckBox.IsChecked = settings.ResourceLimitEnabled;
-        ApplyPrankOptionsToUi(PrankOptions.FromSettings(settings));
         _isInitialized = true;
         SyncReminderCountdownTimer();
     }

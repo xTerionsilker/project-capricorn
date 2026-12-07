@@ -42,7 +42,6 @@ project-capricorn/
 │   ├── AudioAndDisplayTests.cs
 │   ├── AutoStartServiceTests.cs
 │   ├── BrowserCleanupServiceTests.cs
-│   ├── CapriPrankServiceTests.cs
 │   ├── CharacterVisualsTests.cs
 │   ├── CommandDispatcherTests.cs
 │   ├── DeviceBatteryServiceTests.cs
@@ -71,12 +70,12 @@ project-capricorn/
     ├── App.xaml(.cs)                  # Точка входа, ресурсы UI, Composition Root
     ├── AssemblyInfo.cs                # Атрибуты темы WPF и InternalsVisibleTo для тестов
     ├── MainWindow.xaml(.cs)           # Оверлей персонажа (+ Animations.cs, Input.cs)
-    ├── SettingsWindow.xaml(.cs)       # Окно настроек (+ Navigation.cs, KeybindsAndPranks.cs)
+    ├── SettingsWindow.xaml(.cs)       # Окно настроек (+ Navigation.cs, Keybinds.cs)
     ├── Constants/
     │   ├── CapriPalette.cs            # Замороженные кисти фирменной палитры HUD
     │   └── CapriPhrases.cs            # Шаблоны реплик и заголовков Капри (строго по 5 вариантов)
     ├── Models/
-    │   ├── AppSettings.cs             # Модель настроек приложения и пранков
+    │   ├── AppSettings.cs             # Модель настроек приложения
     │   ├── IslandAnchor.cs           # 8 точек крепления островков, подписи и независимые расположения
     │   ├── KeybindModels.cs           # Модели глобальных горячих клавиш
     │   ├── PerformanceSnapshot.cs     # Мгновенный снимок нагрузки системы для телеметрического HUD-островка и голосовой сводки (CPU/GPU/RAM/диск/сеть/t°, перегрев > 80 °C)
@@ -99,7 +98,6 @@ project-capricorn/
     │   ├── SpeechBubbleWindow.xaml(.cs)          # HUD-облачко реплик и ответов
     │   ├── SpeechTranscriptWindow.xaml(.cs)      # Оверлей живой расшифровки речи
     │   ├── UpdateDialogWindow.xaml(.cs)          # Диалог подтверждения и загрузки OTA
-    │   ├── WinlockerOverlayWindow.xaml(.cs)      # Полноэкранный пранк-винлокер
     │   └── WpfHudWindowHost.cs                   # WPF-реализация порта IHudWindowHost
     ├── Themes/
     │   └── CapricornTheme.xaml              # Общая дизайн-система HUD: токены палитры, типографика, стили карточек/кнопок/полей/прогресс-бара/тултипов
@@ -135,14 +133,13 @@ project-capricorn/
 
 ### Главное окно и настройки
 - **`MainWindow.xaml(.cs)`** (+ `MainWindow.Animations.cs`, `MainWindow.Input.cs`) — прозрачный `Topmost`-оверлей Капри: анимации прилёта/улёта, аура, Drag&Drop с инерцией (`DragThrowPhysics`), реакция на команды и дискретный индикатор `[FOCUS//DND]` фокус-режима.
-- **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Navigation.cs`, `SettingsWindow.KeybindsAndPranks.cs`) — окно настроек (`880×560`) с 7 вкладками:
+- **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Navigation.cs`, `SettingsWindow.Keybinds.cs`) — окно настроек (`880×560`) с 6 вкладками:
   1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний, режим «Фокус / Не беспокоить».
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), полупрозрачность островков и окон, эффекты только на выбранном мониторе.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, звуковые эффекты.
   4. `[04] МЕДИА` — музыкальный сервис `Spotify`, параметры Discord Rich Presence.
   5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление.
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
-  7. `[07] ПРАНКИ` — управление пранками, ручной запуск и разблокировка Диспетчера задач.
 
 ### Расположение HUD-островков
 - `BatteryIslandWindow`, `MusicIslandWindow`, `PerformanceIslandWindow` — три модуля с общим индексным заголовком, кромочным «позвоночником», сегментированными шкалами и CRT-полосами за текстом. При наведении модуль раскрывается только в высоту.
@@ -156,7 +153,7 @@ project-capricorn/
 - `ModelDownloadHelper.cs` — скачивание и распаковка моделей в `%AppData%/ProjectCapricorn/models/`.
 - `WakeWordDetector.cs` — распознавание обращения («Капри» / «Каприкорн» / «Capri» / «Capricorn») и окно диалога.
 - `CommandDispatcher.cs` (+ `CommandDispatcher.SystemHandlers.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко; команды `фокус`/`паника` и `нагрузка` (телеметрия).
-- `FocusModeService.cs` — единый флаг режима «Фокус / Не беспокоить»: подавление напоминаний, пранков, глитчей и островков, сохранение в `AppSettings`, событие `StateChanged` для оркестратора; откат — команда «паника», бинд или средний клик по трею.
+- `FocusModeService.cs` — единый флаг режима «Фокус / Не беспокоить»: подавление напоминаний, глитчей и островков, сохранение в `AppSettings`, событие `StateChanged` для оркестратора; откат — команда «паника», бинд или средний клик по трею.
 
 ### Эффекты, звук и анимации (`Services/`)
 - `SpeechBubbleService.cs` — управление очередью и приоритетами реплик в `SpeechBubbleWindow`.
@@ -185,11 +182,6 @@ project-capricorn/
 - `ProgramLauncherService.cs`, `RussianPhoneticTranscriber.cs`, `ProcessKillerService.cs` — поиск/запуск программ (с RU→EN транскрипцией) и завершение процессов.
 - `RegistryAuditService.cs`, `TempCleanupService.cs`, `BrowserCleanupService.cs` (+ `FileCleanupHelper.cs`) — аудит реестра (только чтение), очистка `TEMP` и кэша/истории браузеров.
 
-### Пранки и мини-игра (`Services/`)
-- `CapriPrankService.cs` — оркестрация временных пранков (с шансом срабатывания при напоминании и гарантированным откатом `RestoreAll`).
-- `Win32PrankSystemAdapter.cs`, `Win32PrankSystemAdapter.InputAndProcess.cs`, `Win32PrankSystemAdapter.KeyboardLayout.cs` — Win32-адаптеры: инверсия мыши, переворот экрана, Диспетчер задач, хуки ввода, сеть, звук, краш процессов, фейк-ошибки, временная смена раскладки.
-- `WinlockerBreachGame.cs` — логика 4-раундовой мини-игры взлома для `WinlockerOverlayWindow`.
-
 ---
 
 ## 4. Сборка, тесты и запуск
@@ -198,7 +190,7 @@ project-capricorn/
 # Сборка решения
 dotnet build ProjectCapricorn.slnx -c Release
 
-# Запуск всех модульных тестов (26 тестовых наборов xUnit)
+# Запуск всех модульных тестов (25 тестовых наборов xUnit)
 dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release
 
 # Запуск приложения (потребует подтверждения UAC)

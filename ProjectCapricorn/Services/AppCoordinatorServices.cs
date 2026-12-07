@@ -22,7 +22,6 @@ public sealed record AppCoordinatorServices(
     ITrayIconService TrayIcon,
     IDiscordRichPresenceService DiscordRpc,
     IDeviceBatteryService DeviceBattery,
-    ICapriPrankService PrankService,
     IResourceLimiterService ResourceLimiter,
     IUninstallService UninstallService,
     IGlobalHotkeyService HotkeyService,

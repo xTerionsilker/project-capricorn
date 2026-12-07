@@ -26,7 +26,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private readonly IDiscordRichPresenceService _discordRpcService;
     private readonly IUpdateService _updateService;
     private readonly IDeviceBatteryService _batteryService;
-    private readonly ICapriPrankService _prankService;
     private readonly IResourceLimiterService _resourceLimiter;
     private readonly IUninstallService _uninstallService;
     private readonly IGlobalHotkeyService _hotkeyService;
@@ -92,7 +91,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _trayService = services.TrayIcon;
         _discordRpcService = services.DiscordRpc;
         _batteryService = services.DeviceBattery;
-        _prankService = services.PrankService;
         _resourceLimiter = services.ResourceLimiter;
         _uninstallService = services.UninstallService;
         _hotkeyService = services.HotkeyService;
@@ -182,10 +180,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
 
         _selfReminderTimer.Tick += SelfReminderTimer_Tick;
         ScheduleNextSelfReminder();
-
-        _prankService.SetOptions(PrankOptions.FromSettings(_settings));
-        _prankService.WinlockerRequested += OnWinlockerRequested;
-        _prankService.WinlockerCloseRequested += OnWinlockerCloseRequested;
 
         _fullscreenCheckTimer.Interval = TimeSpan.FromSeconds(2);
         _fullscreenCheckTimer.Tick += (_, _) => CheckFullscreenAppState();
@@ -292,7 +286,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _settings.SelfReminderMinMinutes,
         _settings.SelfReminderMaxMinutes,
         OnSelfReminderChanged,
-        _prankService,
         _settings.ResourceLimitEnabled,
         OnResourceLimitChanged,
         _settings.Keybinds,
@@ -300,13 +293,10 @@ public sealed partial class AppCoordinator : IHudCoordinator
         () => _hotkeyService.FailedBindIds,
         GetRemainingSelfReminderTime,
         PerformFullUninstall,
-        TriggerManualPrank,
         _settings.UsbTriggerVolumeSerial,
         _settings.UsbTriggerDriveLabel,
         _usbTriggerService.GetRemovableDrives,
         OnUsbTriggerSaved,
-        PrankOptions.FromSettings(_settings),
-        OnPrankOptionsChanged,
         _settings.FocusModeEnabled,
         OnFocusModeChanged,
         _settings.PerformanceIslandEnabled,
@@ -376,7 +366,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
             OnWindowsTransparentChanged(defaults.WindowsTransparent);
             OnAutoCheckUpdatesChanged(defaults.AutoCheckUpdates);
             OnAutoDownloadUpdatesChanged(defaults.AutoDownloadUpdates);
-            OnPrankOptionsChanged(PrankOptions.FromSettings(defaults));
             OnFocusModeChanged(defaults.FocusModeEnabled);
             OnPerformanceIslandChanged(defaults.PerformanceIslandEnabled);
             OnIslandAnchorsChanged(IslandAnchors.FromSettings(defaults));
@@ -421,7 +410,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _soundService.Dispose();
 
         _uninstallService.ExecuteUninstall(
-            restoreSystemState: _prankService.RestoreAll,
             removeAutoStart: () =>
             {
                 _autoStartService.TrySetEnabled(false, out _);
@@ -439,7 +427,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _selfReminderTimer.Stop();
         _usbWatchTimer.Stop();
         _transcriptHideTimer.Stop();
-        _prankService.RestoreAll();
         _windowHost.CloseAllSecondaryWindows(includeSettingsAndTerminal: true);
         _bubbleService.Close();
     }
@@ -462,7 +449,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
             timer.Stop();
             timer.Dispose();
         }
-        _prankService.Dispose();
         DisposeSpeechResourcesAsync();
         _discordRpcService.Dispose();
         _hotkeyService.Dispose();
