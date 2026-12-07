@@ -54,14 +54,20 @@
 
 Проверка: build 0/0, тесты 313/313 (SDK-style проект подхватывает подпапки glob'ом).
 
-## Фаза 3. Островки: общий ховер/геометрия — ⏳ отложено
+## Фаза 3. Островки: общий ховер/геометрия — 🟡 код готов, нужна живая проверка
 
-В `BatteryIslandWindow`, `MusicIslandWindow`, `PerformanceIslandWindow`
-повторяются hover-collapse таймер (180 мс), SizeChanged → `HudGeometryHelper`
-и реализация `IIslandLayoutParticipant`. План: вынести общее в helper-композицию,
-доменную логику окон не трогать. Блокер: нужна ручная визуальная проверка
-в интерактивной сессии (ховер раскрывает только в высоту, якоря, прозрачность) —
-автотестами UI не покрыт, только `IslandLayoutCalculatorTests`.
+Сделано: hover-collapse таймер (180 мс), tick-колбэк сворачивания и подписка
+`AttachHoverTracking` вынесены из трёх окон в `Views/IslandHoverController.cs`
+(семантика сохранена один в один: enter → Stop+expand, leave → Stop+Start,
+hide → `CancelPendingCollapse`); пара «chamfer + угловые скобки» в SizeChanged
+заменена одним `HudGeometryHelper.ApplyIslandChrome`. Доменная логика окон
+(`SetExpandedMode`, обновления данных) не тронута.
+
+Осталось: ручная визуальная проверка в интерактивной сессии — ховер раскрывает
+островки только в высоту, якоря и прозрачность не пострадали (автотестами UI
+не покрыт, только `IslandLayoutCalculatorTests`). Базовый класс окна с общей
+реализацией `IIslandLayoutParticipant` осознанно не делаем без живого прогона —
+вернуться, если дублирование plumbing'а начнёт мешать.
 
 ## Фаза 4. CommandDispatcher — ⏳ по пути за фичами
 

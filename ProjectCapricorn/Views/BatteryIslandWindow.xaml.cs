@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Threading;
 using ProjectCapricorn.Constants;
 using ProjectCapricorn.Services;
 
@@ -23,7 +22,7 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
     private const double CompactHeight = 48.0;
     private const double BatteryBarMaxWidth = 60.0;
 
-    private readonly DispatcherTimer _hoverCollapseTimer;
+    private readonly IslandHoverController _hoverController;
     private string? _lastMonitorDeviceName;
     private int _deviceCount;
     private bool _isExpanded;
@@ -60,24 +59,8 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
         InitializeComponent();
         IsVisibleChanged += (_, _) => LayoutChanged?.Invoke(this, EventArgs.Empty);
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
-        _hoverCollapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
-        _hoverCollapseTimer.Tick += (_, _) =>
-        {
-            _hoverCollapseTimer.Stop();
-            SetExpandedMode(false);
-        };
-        WindowClickThroughHelper.AttachHoverTracking(
-            this,
-            () =>
-            {
-                _hoverCollapseTimer.Stop();
-                SetExpandedMode(true);
-            },
-            () =>
-            {
-                _hoverCollapseTimer.Stop();
-                _hoverCollapseTimer.Start();
-            });
+        _hoverController = new IslandHoverController(() => SetExpandedMode(true), () => SetExpandedMode(false));
+        _hoverController.AttachHoverTracking(this);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -200,7 +183,7 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
     public void HideIsland()
     {
         if (!IsVisible || _isHiding) return;
-        _hoverCollapseTimer.Stop();
+        _hoverController.CancelPendingCollapse();
         if (_isLowAlertActive)
         {
             _isLowAlertActive = false;
@@ -252,17 +235,9 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
         activePanel.BeginAnimation(OpacityProperty, fadeAnim);
     }
 
-    private void Window_MouseEnter(object sender, MouseEventArgs e)
-    {
-        _hoverCollapseTimer.Stop();
-        SetExpandedMode(true);
-    }
+    private void Window_MouseEnter(object sender, MouseEventArgs e) => _hoverController.HandleHoverEnter();
 
-    private void Window_MouseLeave(object sender, MouseEventArgs e)
-    {
-        _hoverCollapseTimer.Stop();
-        _hoverCollapseTimer.Start();
-    }
+    private void Window_MouseLeave(object sender, MouseEventArgs e) => _hoverController.HandleHoverLeave();
 
     private void IslandContainer_SizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -270,8 +245,7 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
         double h = e.NewSize.Height;
         if (w <= 0 || h <= 0) return;
 
-        HudGeometryHelper.ApplyChamfer(IslandFrame, IslandContentClip, w, h, ChamferSize);
-        HudGeometryHelper.ApplyCornerBrackets(TopLeftBracket, BottomRightBracket, w, h, ChamferSize);
+        HudGeometryHelper.ApplyIslandChrome(IslandFrame, IslandContentClip, TopLeftBracket, BottomRightBracket, w, h, ChamferSize);
         LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 }

@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Threading;
 using ProjectCapricorn.Constants;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
@@ -18,7 +17,7 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
     private const double MeterBarMaxWidth = 150.0;
     private const int HistoryLimit = 24;
 
-    private readonly DispatcherTimer _hoverCollapseTimer;
+    private readonly IslandHoverController _hoverController;
     private readonly List<double> _cpuHistory = [];
     private string? _lastMonitorDeviceName;
     private bool _isExpanded;
@@ -53,16 +52,8 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
         InitializeComponent();
         IsVisibleChanged += (_, _) => LayoutChanged?.Invoke(this, EventArgs.Empty);
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
-        _hoverCollapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
-        _hoverCollapseTimer.Tick += (_, _) =>
-        {
-            _hoverCollapseTimer.Stop();
-            SetExpandedMode(false);
-        };
-        WindowClickThroughHelper.AttachHoverTracking(
-            this,
-            () => { _hoverCollapseTimer.Stop(); SetExpandedMode(true); },
-            () => { _hoverCollapseTimer.Stop(); _hoverCollapseTimer.Start(); });
+        _hoverController = new IslandHoverController(() => SetExpandedMode(true), () => SetExpandedMode(false));
+        _hoverController.AttachHoverTracking(this);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -115,7 +106,7 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
     public void HideIsland()
     {
         if (!IsVisible || _isHiding) return;
-        _hoverCollapseTimer.Stop();
+        _hoverController.CancelPendingCollapse();
         _isHiding = true;
         WindowAnimationHelper.PlayGlitchClose(this, WindowTranslate, WindowScale, sound: null, () =>
         {
@@ -180,23 +171,14 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
         panel.BeginAnimation(OpacityProperty, fade);
     }
 
-    private void Window_MouseEnter(object sender, MouseEventArgs e)
-    {
-        _hoverCollapseTimer.Stop();
-        SetExpandedMode(true);
-    }
+    private void Window_MouseEnter(object sender, MouseEventArgs e) => _hoverController.HandleHoverEnter();
 
-    private void Window_MouseLeave(object sender, MouseEventArgs e)
-    {
-        _hoverCollapseTimer.Stop();
-        _hoverCollapseTimer.Start();
-    }
+    private void Window_MouseLeave(object sender, MouseEventArgs e) => _hoverController.HandleHoverLeave();
 
     private void IslandContainer_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (e.NewSize.Width <= 0 || e.NewSize.Height <= 0) return;
-        HudGeometryHelper.ApplyChamfer(IslandFrame, IslandContentClip, e.NewSize.Width, e.NewSize.Height, ChamferSize);
-        HudGeometryHelper.ApplyCornerBrackets(TopLeftBracket, BottomRightBracket, e.NewSize.Width, e.NewSize.Height, ChamferSize);
+        HudGeometryHelper.ApplyIslandChrome(IslandFrame, IslandContentClip, TopLeftBracket, BottomRightBracket, e.NewSize.Width, e.NewSize.Height, ChamferSize);
         LayoutChanged?.Invoke(this, EventArgs.Empty);
         UpdateSparkline();
     }

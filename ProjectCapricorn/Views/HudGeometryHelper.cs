@@ -30,6 +30,19 @@ internal static class HudGeometryHelper
         clipTarget.Clip = geometry;
     }
 
+    public static void ApplyIslandChrome(
+        Path frame,
+        UIElement clipTarget,
+        Path topLeftBracket,
+        Path bottomRightBracket,
+        double width,
+        double height,
+        double chamferSize)
+    {
+        ApplyChamfer(frame, clipTarget, width, height, chamferSize);
+        ApplyCornerBrackets(topLeftBracket, bottomRightBracket, width, height, chamferSize);
+    }
+
     public static void ApplyCornerBrackets(
         Path topLeftBracket,
         Path bottomRightBracket,

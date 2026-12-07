@@ -4,7 +4,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 using ProjectCapricorn.Constants;
 using ProjectCapricorn.Services;
 
@@ -19,7 +18,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
 
     private readonly IMusicMediaService _musicService;
     private readonly ISoundPlayer? _sound;
-    private readonly DispatcherTimer _hoverCollapseTimer;
+    private readonly IslandHoverController _hoverController;
     private string? _lastCoverKey;
     private string? _lastMonitorDeviceName;
     private bool? _lastAppliedPlayingState;
@@ -63,25 +62,8 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
         _musicService = musicService;
         _sound = sound;
-        _hoverCollapseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
-        _hoverCollapseTimer.Tick += (_, _) =>
-        {
-            _hoverCollapseTimer.Stop();
-            SetExpandedMode(false);
-        };
-        WindowClickThroughHelper.AttachHoverTracking(
-            this,
-            () =>
-            {
-                _hoverCollapseTimer.Stop();
-                SetExpandedMode(true);
-            },
-            () =>
-            {
-                _hoverCollapseTimer.Stop();
-                _hoverCollapseTimer.Start();
-            },
-            ControlsPanel);
+        _hoverController = new IslandHoverController(() => SetExpandedMode(true), () => SetExpandedMode(false));
+        _hoverController.AttachHoverTracking(this, ControlsPanel);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -155,7 +137,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
     public void HideIsland()
     {
         if (!IsVisible || _isHiding) return;
-        _hoverCollapseTimer.Stop();
+        _hoverController.CancelPendingCollapse();
         _isHiding = true;
         WindowAnimationHelper.PlayGlitchClose(this, WindowTranslate, WindowScale, sound: null, () =>
         {
@@ -200,17 +182,9 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
         UpdateProgress(_lastPosition, _lastDuration);
     }
 
-    private void Window_MouseEnter(object sender, MouseEventArgs e)
-    {
-        _hoverCollapseTimer.Stop();
-        SetExpandedMode(true);
-    }
+    private void Window_MouseEnter(object sender, MouseEventArgs e) => _hoverController.HandleHoverEnter();
 
-    private void Window_MouseLeave(object sender, MouseEventArgs e)
-    {
-        _hoverCollapseTimer.Stop();
-        _hoverCollapseTimer.Start();
-    }
+    private void Window_MouseLeave(object sender, MouseEventArgs e) => _hoverController.HandleHoverLeave();
 
     private void UpdateCover(MusicTrackInfo track)
     {
@@ -312,8 +286,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
         double h = e.NewSize.Height;
         if (w <= 0 || h <= 0) return;
 
-        HudGeometryHelper.ApplyChamfer(IslandFrame, IslandContentClip, w, h, ChamferSize);
-        HudGeometryHelper.ApplyCornerBrackets(TopLeftBracket, BottomRightBracket, w, h, ChamferSize);
+        HudGeometryHelper.ApplyIslandChrome(IslandFrame, IslandContentClip, TopLeftBracket, BottomRightBracket, w, h, ChamferSize);
         LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 }
