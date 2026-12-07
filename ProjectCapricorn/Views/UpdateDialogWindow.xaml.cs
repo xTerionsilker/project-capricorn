@@ -1,7 +1,9 @@
 using System;
 using System.Threading;
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Navigation;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 
@@ -12,6 +14,7 @@ public partial class UpdateDialogWindow : Window, IDisposable
     private readonly UpdateInfo _updateInfo;
     private readonly IUpdateService _updateService;
     private readonly ISoundPlayer? _sound;
+    private readonly IExternalUrlOpenerService _urlOpener;
     private readonly Action<string> _onSkipVersion;
     private readonly Action? _beforeShutdown;
     private CancellationTokenSource? _downloadCts;
@@ -22,14 +25,20 @@ public partial class UpdateDialogWindow : Window, IDisposable
         IUpdateService updateService,
         Action<string> onSkipVersion,
         Action? beforeShutdown = null,
-        ISoundPlayer? sound = null)
+        ISoundPlayer? sound = null,
+        IExternalUrlOpenerService? urlOpener = null)
     {
+        ArgumentNullException.ThrowIfNull(urlOpener);
         InitializeComponent();
         _updateInfo = updateInfo;
         _updateService = updateService;
         _onSkipVersion = onSkipVersion;
         _beforeShutdown = beforeShutdown;
         _sound = sound;
+        _urlOpener = urlOpener;
+        ReleaseNotesViewer.AddHandler(
+            Hyperlink.RequestNavigateEvent,
+            new RequestNavigateEventHandler(OnReleaseNotesNavigate));
 
         VersionSummaryText.Text = $"[{App.AppVersion}]  ->  [{updateInfo.TagName}]";
         double sizeMb = updateInfo.FileSizeBytes > 0 ? updateInfo.FileSizeBytes / (1024.0 * 1024.0) : 0;
@@ -38,6 +47,13 @@ public partial class UpdateDialogWindow : Window, IDisposable
 
         WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
+    }
+
+    private void OnReleaseNotesNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        if (e.Uri.Scheme != Uri.UriSchemeHttp && e.Uri.Scheme != Uri.UriSchemeHttps) return;
+        _urlOpener.Open(e.Uri.AbsoluteUri);
+        e.Handled = true;
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

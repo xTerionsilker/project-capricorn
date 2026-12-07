@@ -167,4 +167,16 @@ public class AudioAndDisplayTests
         int interactiveStyle = WindowClickThroughHelper.ComputeHideFromTaskSwitcherExStyle(overlayStyle, preventActivation: false);
         Assert.Equal(wsExToolWindow, interactiveStyle);
     }
+
+    [Fact]
+    public void WindowClickThroughHelper_ComputeOverlayExStyle_AddsTransparentToolWindowAndNoActivate()
+    {
+        const int wsExTransparent = 0x00000020;
+        const int wsExToolWindow = 0x00000080;
+        const int wsExNoActivate = 0x08000000;
+
+        int overlayStyle = WindowClickThroughHelper.ComputeOverlayExStyle(0);
+
+        Assert.Equal(wsExTransparent | wsExToolWindow | wsExNoActivate, overlayStyle);
+    }
 }

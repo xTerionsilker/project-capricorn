@@ -1,5 +1,4 @@
 using System.Collections.Frozen;
-using System.Diagnostics;
 using ProjectCapricorn.Constants;
 using ProjectCapricorn.Models;
 
@@ -10,7 +9,7 @@ public partial class CommandDispatcher
     private readonly IMusicMediaService _musicMedia;
     private readonly ISpeechBubblePresenter _bubble;
     private readonly ISoundPlayer? _sound;
-    private readonly Action<string> _openUrl;
+    private readonly IExternalUrlOpenerService _urlOpener;
     private readonly Func<Task<string>>? _checkUpdates;
     private readonly IRegistryAuditService _registryAudit;
     private readonly ITempCleanupService _tempCleanup;
@@ -193,7 +192,7 @@ public partial class CommandDispatcher
         IProcessKillerService processKiller,
         IBrowserCleanupService browserCleanup,
         ISoundPlayer? sound = null,
-        Action<string>? openUrl = null,
+        IExternalUrlOpenerService? urlOpener = null,
         Func<Task<string>>? checkUpdates = null,
         Action<string>? onDetailedOutput = null,
         Action? shutdownApp = null,
@@ -211,11 +210,11 @@ public partial class CommandDispatcher
         _programLauncher = programLauncher ?? throw new ArgumentNullException(nameof(programLauncher));
         _processKiller = processKiller ?? throw new ArgumentNullException(nameof(processKiller));
         _browserCleanup = browserCleanup ?? throw new ArgumentNullException(nameof(browserCleanup));
-        _youTube = youTube ?? new YouTubeService();
+        _youTube = youTube ?? throw new ArgumentNullException(nameof(youTube));
         _focusMode = focusMode;
         _performance = performance;
         _sound = sound;
-        _openUrl = openUrl ?? OpenUrlInBrowser;
+        _urlOpener = urlOpener ?? throw new ArgumentNullException(nameof(urlOpener));
         _checkUpdates = checkUpdates;
         _onDetailedOutput = onDetailedOutput;
         _shutdownApp = shutdownApp;
@@ -355,7 +354,7 @@ public partial class CommandDispatcher
         string url = $"https://www.google.com/search?q={Uri.EscapeDataString(query)}";
         try
         {
-            _openUrl(url);
+            _urlOpener.Open(url);
             _sound?.Play(SoundEffect.CmdOk);
             _bubble.Show(CapriPhrases.GoogleSearch(query), "[CMD::GOOGLE]", "BROWSER", 4);
         }
@@ -401,7 +400,4 @@ public partial class CommandDispatcher
             _bubble.Show(CapriPhrases.UpdateCheckFailed, "[CMD::UPDATE]", "FAILED", 4);
         }
     }
-
-    private static void OpenUrlInBrowser(string url) =>
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 }

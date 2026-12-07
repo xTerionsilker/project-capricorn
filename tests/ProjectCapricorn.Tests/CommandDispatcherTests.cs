@@ -10,7 +10,7 @@ public class CommandDispatcherTests
         IMusicMediaService? media = null,
         ISpeechBubblePresenter? bubble = null,
         ISoundPlayer? sound = null,
-        Action<string>? openUrl = null,
+        IExternalUrlOpenerService? urlOpener = null,
         Func<Task<string>>? checkUpdates = null,
         IRegistryAuditService? registryAudit = null,
         ITempCleanupService? tempCleanup = null,
@@ -35,11 +35,11 @@ public class CommandDispatcherTests
             processKiller ?? new ProcessKillerService(),
             browserCleanup ?? new BrowserCleanupService(),
             sound: sound,
-            openUrl: openUrl,
+            urlOpener: urlOpener ?? new RecordingUrlOpener(),
             checkUpdates: checkUpdates,
             shutdownApp: shutdownApp,
             executePowerWithAnimation: executePowerWithAnimation,
-            youTube: youTube,
+            youTube: youTube ?? new FakeYouTubeService(),
             focusMode: focusMode,
             performance: performance);
     [Theory]
@@ -52,13 +52,13 @@ public class CommandDispatcherTests
     [InlineData("Google WPF", "https://www.google.com/search?q=WPF")]
     public void Execute_GoogleCommandWithAliases_OpensEncodedGoogleSearchUrl(string input, string expectedUrl)
     {
-        string? openedUrl = null;
-        var dispatcher = CreateDispatcher(openUrl: url => openedUrl = url);
+        var opener = new RecordingUrlOpener();
+        var dispatcher = CreateDispatcher(urlOpener: opener);
 
         bool result = dispatcher.Execute(input);
 
         Assert.True(result);
-        Assert.Equal(expectedUrl, openedUrl);
+        Assert.Equal(expectedUrl, opener.LastOpenedUrl);
     }
 
     [Theory]
@@ -67,13 +67,13 @@ public class CommandDispatcherTests
     [InlineData("")]
     public void Execute_EmptyGoogleQueryOrUnknownCommand_ReturnsFalseWithoutOpeningBrowser(string input)
     {
-        string? openedUrl = null;
-        var dispatcher = CreateDispatcher(openUrl: url => openedUrl = url);
+        var opener = new RecordingUrlOpener();
+        var dispatcher = CreateDispatcher(urlOpener: opener);
 
         bool result = dispatcher.Execute(input);
 
         Assert.False(result);
-        Assert.Null(openedUrl);
+        Assert.Null(opener.LastOpenedUrl);
     }
 
     [Theory]
@@ -566,6 +566,13 @@ public class CommandDispatcherTests
         }
     }
 
+    private sealed class RecordingUrlOpener : IExternalUrlOpenerService
+    {
+        public string? LastOpenedUrl { get; private set; }
+
+        public void Open(string url) => LastOpenedUrl = url;
+    }
+
     private sealed class FakeYouTubeService : IYouTubeService
     {
         public string? LastQuery { get; private set; }
@@ -598,13 +605,13 @@ public class CommandDispatcherTests
     [InlineData("youtube history", YouTubeService.HistoryUrl)]
     public void Execute_YouTubeNavigationCommands_OpenExpectedUrl(string input, string expectedUrl)
     {
-        string? openedUrl = null;
-        var dispatcher = CreateDispatcher(openUrl: url => openedUrl = url, youTube: new FakeYouTubeService());
+        var opener = new RecordingUrlOpener();
+        var dispatcher = CreateDispatcher(urlOpener: opener, youTube: new FakeYouTubeService());
 
         bool result = dispatcher.Execute(input);
 
         Assert.True(result);
-        Assert.Equal(expectedUrl, openedUrl);
+        Assert.Equal(expectedUrl, opener.LastOpenedUrl);
         Assert.False(dispatcher.HasPendingSelection);
     }
 
@@ -618,32 +625,32 @@ public class CommandDispatcherTests
         string selectionInput,
         string expectedVideoUrl)
     {
-        string? openedUrl = null;
+        var opener = new RecordingUrlOpener();
         var fakeYouTube = new FakeYouTubeService();
-        var dispatcher = CreateDispatcher(openUrl: url => openedUrl = url, youTube: fakeYouTube);
+        var dispatcher = CreateDispatcher(urlOpener: opener, youTube: fakeYouTube);
 
         Assert.True(dispatcher.Execute(command));
         Assert.Equal(expectedQuery, fakeYouTube.LastQuery);
         Assert.True(dispatcher.HasPendingSelection);
-        Assert.Null(openedUrl);
+        Assert.Null(opener.LastOpenedUrl);
 
         Assert.True(dispatcher.Execute(selectionInput));
         Assert.False(dispatcher.HasPendingSelection);
-        Assert.Equal(expectedVideoUrl, openedUrl);
+        Assert.Equal(expectedVideoUrl, opener.LastOpenedUrl);
     }
 
     [Fact]
     public void Execute_YouTubeSearchCancel_ClearsPendingSelectionWithoutOpening()
     {
-        string? openedUrl = null;
-        var dispatcher = CreateDispatcher(openUrl: url => openedUrl = url, youTube: new FakeYouTubeService());
+        var opener = new RecordingUrlOpener();
+        var dispatcher = CreateDispatcher(urlOpener: opener, youTube: new FakeYouTubeService());
 
         Assert.True(dispatcher.Execute("ютуб музыка"));
         Assert.True(dispatcher.HasPendingSelection);
 
         Assert.True(dispatcher.Execute("отмена"));
         Assert.False(dispatcher.HasPendingSelection);
-        Assert.Null(openedUrl);
+        Assert.Null(opener.LastOpenedUrl);
     }
 
     [Fact]

@@ -46,6 +46,7 @@ project-capricorn/
 │   ├── CommandDispatcherTests.cs
 │   ├── DeviceBatteryServiceTests.cs
 │   ├── DragThrowPhysicsTests.cs
+│   ├── ExternalUrlOpenerServiceTests.cs
 │   ├── FocusModeServiceTests.cs
 │   ├── IslandLayoutCalculatorTests.cs # Раскладка по 8 точкам крепления, зазоры, отсутствие пересечений
 │   ├── KeybindAndResourceTests.cs
@@ -110,6 +111,7 @@ project-capricorn/
     └── Services/                      # Сервисы, порты и Win32/WinRT-адаптеры
         ├── AppCoordinator.cs          # Главный оркестратор (+ SettingsAndPolling.cs, SpeechAndUpdates.cs)
         ├── AppCoordinatorServices.cs  # Контейнер зависимостей для AppCoordinator
+        ├── ExternalUrlOpenerService.cs # Единственная точка открытия http/https URL (+ IExternalUrlOpenerService.cs)
         ├── FocusModeService.cs        # Режим «Фокус / Не беспокоить» (+ IFocusModeService.cs)
         ├── PerformanceService.cs      # Телеметрия CPU/GPU/RAM/диск/сеть/t° (+ .Native.cs, .Format.cs, IPerformanceService.cs)
         ├── ICharacterView.cs          # Порт главного окна персонажа
@@ -190,7 +192,7 @@ project-capricorn/
 # Сборка решения
 dotnet build ProjectCapricorn.slnx -c Release
 
-# Запуск всех модульных тестов (25 тестовых наборов xUnit)
+# Запуск всех модульных тестов (26 тестовых наборов xUnit)
 dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release
 
 # Запуск приложения (потребует подтверждения UAC)

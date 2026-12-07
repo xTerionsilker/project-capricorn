@@ -116,6 +116,7 @@ public sealed class WpfHudWindowHost : IHudWindowHost
     public void ShowOrActivateUpdateDialog(
         UpdateInfo updateInfo,
         IUpdateService updateService,
+        IExternalUrlOpenerService urlOpener,
         ISoundPlayer soundService,
         Action<string> onSkipVersion,
         Action onBeforeRestart)
@@ -132,7 +133,8 @@ public sealed class WpfHudWindowHost : IHudWindowHost
                 _activeTerminalWindow?.Close();
                 onBeforeRestart();
             },
-            soundService);
+            soundService,
+            urlOpener);
         _activeUpdateDialog.Closed += (_, _) => _activeUpdateDialog = null;
         _activeUpdateDialog.Show();
         _activeUpdateDialog.Activate();

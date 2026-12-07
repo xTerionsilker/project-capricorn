@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
-using System.Windows.Navigation;
 
 namespace ProjectCapricorn.Services;
 
@@ -317,7 +315,6 @@ public static class MarkdownFlowDocumentRenderer
                         NavigateUri = uri,
                         Foreground = AccentBlueBrush
                     };
-                    link.RequestNavigate += OnHyperlinkNavigate;
                     inlines.Add(link);
                 }
                 else
@@ -408,12 +405,5 @@ public static class MarkdownFlowDocumentRenderer
         span = italic;
         nextIndex = singleClose + 1;
         return true;
-    }
-
-    private static void OnHyperlinkNavigate(object sender, RequestNavigateEventArgs e)
-    {
-        if (e.Uri.Scheme != Uri.UriSchemeHttp && e.Uri.Scheme != Uri.UriSchemeHttps) return;
-        Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
-        e.Handled = true;
     }
 }

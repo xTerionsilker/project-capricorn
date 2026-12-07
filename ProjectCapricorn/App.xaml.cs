@@ -88,6 +88,7 @@ public partial class App : Application
             hotkeyService,
             focusModeService,
             new PerformanceService(),
+            new ExternalUrlOpenerService(),
             AppVersion);
         var mainWindow = new MainWindow(
             view => new AppCoordinator(view, dispatcher, services, launchedViaUsb, usbTriggerSerial),

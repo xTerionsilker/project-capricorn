@@ -3,7 +3,9 @@ using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Navigation;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 
@@ -26,16 +28,20 @@ public partial class HelpWindow : Window, IDisposable
 {
     private readonly ISoundPlayer? _sound;
     private readonly IUpdateService _updateService;
+    private readonly IExternalUrlOpenerService _urlOpener;
     private CancellationTokenSource? _versionsCts;
     private bool _versionsLoaded;
     private bool _isLoadingVersions;
     private bool _disposed;
 
-    public HelpWindow(ISoundPlayer? sound = null, IUpdateService? updateService = null)
+    public HelpWindow(ISoundPlayer? sound, IUpdateService updateService, IExternalUrlOpenerService urlOpener)
     {
+        ArgumentNullException.ThrowIfNull(updateService);
+        ArgumentNullException.ThrowIfNull(urlOpener);
         InitializeComponent();
         _sound = sound;
-        _updateService = updateService ?? new UpdateService();
+        _updateService = updateService;
+        _urlOpener = urlOpener;
         CategoriesItemsControl.ItemsSource = GetCategories();
         WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
@@ -162,8 +168,23 @@ public partial class HelpWindow : Window, IDisposable
         _sound?.Play(SoundEffect.UiClick);
     }
 
+    private void OnReleaseNotesNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        if (e.Uri.Scheme != Uri.UriSchemeHttp && e.Uri.Scheme != Uri.UriSchemeHttps) return;
+        _urlOpener.Open(e.Uri.AbsoluteUri);
+        e.Handled = true;
+    }
+
     private void ReleaseNotesBox_Loaded(object sender, RoutedEventArgs e)
     {
+        if (sender is RichTextBox box && !Equals(box.Tag, "url-navigation-attached"))
+        {
+            box.Tag = "url-navigation-attached";
+            box.AddHandler(
+                Hyperlink.RequestNavigateEvent,
+                new RequestNavigateEventHandler(OnReleaseNotesNavigate));
+        }
+
         RenderReleaseNotes(sender);
     }
 

@@ -278,6 +278,7 @@ public sealed partial class AppCoordinator
         _windowHost.ShowOrActivateUpdateDialog(
             update,
             _updateService,
+            _urlOpener,
             _soundService,
             skipped => { _settings.SkippedUpdateVersion = skipped; SaveSettings(); },
             PrepareForUpdateRestart);

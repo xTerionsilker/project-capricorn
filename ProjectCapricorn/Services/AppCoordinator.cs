@@ -31,6 +31,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private readonly IGlobalHotkeyService _hotkeyService;
     private readonly IFocusModeService _focusMode;
     private readonly IPerformanceService _performance;
+    private readonly IExternalUrlOpenerService _urlOpener;
     private readonly IHudWindowHost _windowHost;
     private readonly string _appVersion;
 
@@ -96,6 +97,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _hotkeyService = services.HotkeyService;
         _focusMode = services.FocusMode;
         _performance = services.Performance;
+        _urlOpener = services.UrlOpener;
         _appVersion = services.AppVersion;
 
         _mediaPollTimer = _dispatcher.CreateTimer();
@@ -124,6 +126,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
             services.ProcessKiller,
             services.BrowserCleanup,
             _soundService,
+            urlOpener: _urlOpener,
             checkUpdates: CheckForUpdatesManualAsync,
             onDetailedOutput: WriteToCommandTerminal,
             shutdownApp: () => _dispatcher.BeginInvoke(_window.ShutdownWithAnimation),
@@ -303,7 +306,9 @@ public sealed partial class AppCoordinator : IHudCoordinator
         OnPerformanceIslandChanged,
         IslandAnchors.FromSettings(_settings),
         OnIslandAnchorsChanged,
-        ResetAllSettings);
+        ResetAllSettings,
+        _updateService,
+        _urlOpener);
 
     private bool OnAutoStartChanged(bool enabled)
     {

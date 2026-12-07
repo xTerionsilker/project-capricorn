@@ -76,6 +76,8 @@ public partial class SettingsWindow : Window
     private ModifierKeys _capturedModifiers;
     private Key _capturedKey;
     private readonly ISoundPlayer? _sound;
+    private readonly IUpdateService _updateService;
+    private readonly IExternalUrlOpenerService _urlOpener;
     private readonly Func<AppSettings>? _onResetAllSettings;
     private readonly System.Collections.Generic.List<string?> _microphoneNames = [];
     private readonly System.Collections.Generic.List<string?> _monitorDeviceNames = [];
@@ -124,6 +126,8 @@ public partial class SettingsWindow : Window
         _onOpenCommandTerminal = r.OnOpenCommandTerminal;
         _onExitApp = r.OnShutdownApp;
         _sound = r.SoundService;
+        _updateService = r.UpdateService;
+        _urlOpener = r.UrlOpener;
         _onResourceLimitChanged = r.OnResourceLimitChanged;
         _onKeybindsChanged = r.OnKeybindsChanged;
         _getFailedBindIds = r.GetFailedBindIds;
@@ -589,10 +593,7 @@ public partial class SettingsWindow : Window
     {
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url)
-            {
-                UseShellExecute = true
-            });
+            _urlOpener.Open(url);
         }
         catch (Exception ex)
         {
@@ -983,7 +984,7 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        _activeHelpWindow = new Views.HelpWindow(_sound);
+        _activeHelpWindow = new Views.HelpWindow(_sound, _updateService, _urlOpener);
         _activeHelpWindow.Closed += (_, _) => _activeHelpWindow = null;
         _activeHelpWindow.Show();
         _activeHelpWindow.Activate();

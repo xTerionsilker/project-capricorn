@@ -615,7 +615,7 @@ public partial class CommandDispatcher
     {
         try
         {
-            _openUrl(url);
+            _urlOpener.Open(url);
             _sound?.Play(SoundEffect.CmdOk);
             _bubble.Show(phrase, "[CMD::YOUTUBE]", statusTag, 4);
             return true;
@@ -677,7 +677,7 @@ public partial class CommandDispatcher
     {
         try
         {
-            _openUrl(candidate.Url);
+            _urlOpener.Open(candidate.Url);
             _sound?.Play(SoundEffect.CmdOk);
             _bubble.Show(CapriPhrases.YouTubeOpeningVideo(candidate.Title), "[CMD::YOUTUBE]", "PLAY", 4);
         }

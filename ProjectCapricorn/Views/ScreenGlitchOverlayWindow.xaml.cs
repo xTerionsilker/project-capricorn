@@ -1,8 +1,6 @@
 using System;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using ProjectCapricorn.Constants;
@@ -13,11 +11,6 @@ namespace ProjectCapricorn.Views;
 
 public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
 {
-    private const int GwlExStyle = -20;
-    private const int WsExTransparent = 0x00000020;
-    private const int WsExToolWindow = 0x00000080;
-    private const int WsExNoActivate = 0x08000000;
-
     private static SolidColorBrush[] GlitchBrushes => CapriPalette.GlitchColors;
 
     private readonly Random _rand = new();
@@ -54,9 +47,7 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        var hwnd = new WindowInteropHelper(this).Handle;
-        int exStyle = GetWindowLong(hwnd, GwlExStyle);
-        _ = SetWindowLong(hwnd, GwlExStyle, exStyle | WsExTransparent | WsExToolWindow | WsExNoActivate);
+        WindowClickThroughHelper.MakeOverlayClickThrough(this);
     }
 
     public void ClearArtifacts()
@@ -204,10 +195,4 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
         Canvas.SetLeft(rect, x);
         Canvas.SetTop(rect, y);
     }
-
-    [DllImport("user32.dll")]
-    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
-
-    [DllImport("user32.dll")]
-    private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 }

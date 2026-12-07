@@ -27,4 +27,5 @@ public sealed record AppCoordinatorServices(
     IGlobalHotkeyService HotkeyService,
     IFocusModeService FocusMode,
     IPerformanceService Performance,
+    IExternalUrlOpenerService UrlOpener,
     string AppVersion);

@@ -71,7 +71,9 @@ public sealed record SettingsWindowRequest(
     Action<bool> OnPerformanceIslandChanged,
     IslandAnchors IslandAnchors,
     Action<IslandAnchors> OnIslandAnchorsChanged,
-    Func<AppSettings> OnResetAllSettings);
+    Func<AppSettings> OnResetAllSettings,
+    IUpdateService UpdateService,
+    IExternalUrlOpenerService UrlOpener);
 
 public interface IHudWindowHost
 {
@@ -110,6 +112,7 @@ public interface IHudWindowHost
     void ShowOrActivateUpdateDialog(
         UpdateInfo updateInfo,
         IUpdateService updateService,
+        IExternalUrlOpenerService urlOpener,
         ISoundPlayer soundService,
         Action<string> onSkipVersion,
         Action onBeforeRestart);

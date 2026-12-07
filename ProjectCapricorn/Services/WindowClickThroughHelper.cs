@@ -18,6 +18,22 @@ public static class WindowClickThroughHelper
         return preventActivation ? (updated | WsExNoActivate) : (updated & ~WsExNoActivate);
     }
 
+    internal static int ComputeOverlayExStyle(int exStyle) =>
+        exStyle | WsExTransparent | WsExToolWindow | WsExNoActivate;
+
+    public static void MakeOverlayClickThrough(Window window)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == IntPtr.Zero) return;
+
+        int exStyle = GetWindowLong(hwnd, GwlExStyle);
+        int updated = ComputeOverlayExStyle(exStyle);
+        if (updated != exStyle)
+        {
+            _ = SetWindowLong(hwnd, GwlExStyle, updated);
+        }
+    }
+
     public static void HideFromTaskSwitcher(Window window, bool preventActivation = true)
     {
         var hwnd = new WindowInteropHelper(window).Handle;
