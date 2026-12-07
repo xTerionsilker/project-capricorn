@@ -109,7 +109,7 @@ public sealed partial class AppCoordinator
             {
                 SpeechRecognitionEngine.Sherpa => "SHERPA",
                 SpeechRecognitionEngine.GigaAM => "GIGAAM-V4",
-                _ => "SHERPA"
+                _ => throw new ArgumentOutOfRangeException(nameof(_settings.SpeechEngine), _settings.SpeechEngine, "Неизвестный движок распознавания речи.")
             };
             _windowHost.ShowTranscript(engineLabel, _lastTranscriptAnchor);
         }

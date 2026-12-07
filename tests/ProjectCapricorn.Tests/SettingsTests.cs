@@ -71,6 +71,11 @@ public class SettingsTests
     }
 
     [Fact]
+    public void DiscordRichPresenceService_BuildState_UnknownEngine_Throws() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            DiscordRichPresenceService.BuildState((SpeechRecognitionEngine)99));
+
+    [Fact]
     public void AppSettings_DefaultDiscordRpcEnabled_IsTrue()
     {
         var settings = new AppSettings();
@@ -303,6 +308,46 @@ public class SettingsTests
             Assert.Equal(reset.ScalePercent, reloaded.ScalePercent);
             Assert.Equal(reset.SpeechEngine, reloaded.SpeechEngine);
             Assert.Empty(reloaded.Keybinds);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("{\"ScalePercent\":200,\"NoSuchProperty\":1}")]
+    [InlineData("{\"ScalePercent\":200,\"SpeechEngine\":3}")]
+    [InlineData("{\"ScalePercent\":200,\"Keybinds\":null}")]
+    public void SettingsService_Load_InvalidFile_ResetsToDefaults(string json)
+    {
+        AppSettings loaded = LoadSettingsFromJson(json);
+
+        Assert.Equal(100, loaded.ScalePercent);
+        Assert.Equal(SpeechRecognitionEngine.Sherpa, loaded.SpeechEngine);
+        Assert.NotNull(loaded.Keybinds);
+        Assert.Empty(loaded.Keybinds);
+    }
+
+    [Fact]
+    public void SettingsService_Load_PartialValidFile_KeepsProvidedValues()
+    {
+        AppSettings loaded = LoadSettingsFromJson("{\"ScalePercent\":200}");
+
+        Assert.Equal(200, loaded.ScalePercent);
+        Assert.Equal(SpeechRecognitionEngine.Sherpa, loaded.SpeechEngine);
+    }
+
+    private static AppSettings LoadSettingsFromJson(string json)
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"CapriSettingsTest_{Guid.NewGuid():N}");
+        try
+        {
+            Directory.CreateDirectory(tempDir);
+            string settingsPath = Path.Combine(tempDir, "settings.json");
+            File.WriteAllText(settingsPath, json);
+            return new SettingsService(settingsPath).Load();
         }
         finally
         {

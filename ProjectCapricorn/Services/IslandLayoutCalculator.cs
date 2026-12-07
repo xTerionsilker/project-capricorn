@@ -33,7 +33,6 @@ public static class IslandLayoutCalculator
 
         var visible = items
             .Where(i => i.Visible && i.Width > 0 && i.Height > 0)
-            .Select(i => i with { Anchor = Enum.IsDefined(i.Anchor) ? i.Anchor : IslandAnchor.TopRight })
             .ToList();
         if (visible.Count == 0) return [];
 
@@ -118,7 +117,7 @@ public static class IslandLayoutCalculator
         IslandAnchor.BottomCenter => (HorizontalSlot.Center, VerticalFlow.FromBottom),
         IslandAnchor.BottomLeft => (HorizontalSlot.Left, VerticalFlow.FromBottom),
         IslandAnchor.LeftCenter => (HorizontalSlot.Left, VerticalFlow.Center),
-        _ => (HorizontalSlot.Right, VerticalFlow.FromTop)
+        _ => throw new ArgumentOutOfRangeException(nameof(anchor), anchor, "Неизвестная точка крепления островка.")
     };
 
     private static void ResolveCrossGroupOverlaps(List<LayoutGroup> groups, ScreenBounds workArea, double gap)

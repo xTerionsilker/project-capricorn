@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
@@ -22,6 +23,11 @@ public class SettingsService : ISettingsService
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
+    private static readonly JsonSerializerOptions LoadOptions = new()
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
+    };
+
     private readonly string _settingsFile;
 
     public SettingsService() : this(DefaultSettingsFile)
@@ -35,23 +41,39 @@ public class SettingsService : ISettingsService
 
     public AppSettings Load()
     {
+        if (!File.Exists(_settingsFile))
+        {
+            return new AppSettings();
+        }
+
         try
         {
-            if (File.Exists(_settingsFile))
+            string json = File.ReadAllText(_settingsFile);
+            AppSettings? settings = JsonSerializer.Deserialize<AppSettings>(json, LoadOptions);
+            if (settings is not null && IsValid(settings))
             {
-                string json = File.ReadAllText(_settingsFile);
-                var settings = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
-                settings.Keybinds ??= [];
                 return settings;
             }
         }
         catch
         {
-            // Fallback к настройкам по умолчанию при повреждении файла
+            // Несовместимый или повреждённый файл не мигрируем: полный сброс ниже
         }
 
-        return new AppSettings();
+        var defaults = new AppSettings();
+        Save(defaults);
+        return defaults;
     }
+
+    private static bool IsValid(AppSettings settings) =>
+        Enum.IsDefined(settings.ScreenGlitchLevel) &&
+        Enum.IsDefined(settings.SpeechEngine) &&
+        Enum.IsDefined(settings.MusicProvider) &&
+        Enum.IsDefined(settings.MusicIslandAnchor) &&
+        Enum.IsDefined(settings.BatteryIslandAnchor) &&
+        Enum.IsDefined(settings.PerformanceIslandAnchor) &&
+        settings.Keybinds is not null &&
+        settings.Keybinds.All(keybind => Enum.IsDefined(keybind.Setting));
 
     public void Save(AppSettings settings)
     {

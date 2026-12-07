@@ -150,25 +150,30 @@ public partial class SettingsWindow : Window
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
         int scaleIndex = Array.IndexOf(AllowedScales, r.ScalePercent);
-        if (scaleIndex < 0) scaleIndex = 3;
+        if (scaleIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(r.ScalePercent), r.ScalePercent, "Неизвестный масштаб персонажа.");
         ScaleSlider.Value = scaleIndex;
         ScaleLabel.Text = $"[{AllowedScales[scaleIndex]}%]";
 
         TimeoutSlider.Maximum = AllowedTimeouts.Length - 1;
         int timeoutIndex = Array.IndexOf(AllowedTimeouts, r.IdleTimeoutSeconds);
-        if (timeoutIndex < 0) timeoutIndex = 1;
+        if (timeoutIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(r.IdleTimeoutSeconds), r.IdleTimeoutSeconds, "Неизвестный таймер бездействия.");
         TimeoutSlider.Value = timeoutIndex;
         TimeoutLabel.Text = $"[{AllowedTimeouts[timeoutIndex]} сек]";
 
         GlitchSlider.Maximum = AllowedGlitchLevels.Length - 1;
         int glitchIndex = Array.IndexOf(AllowedGlitchLevels, r.GlitchLevel);
-        if (glitchIndex < 0) glitchIndex = 0;
+        if (glitchIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(r.GlitchLevel), r.GlitchLevel, "Неизвестный уровень глитчей.");
         GlitchSlider.Value = glitchIndex;
         GlitchLabel.Text = $"[{GlitchLevelLabels[glitchIndex]}]";
 
         SpeechEngineComboBox.ItemsSource = SpeechEngineLabels;
         int speechIndex = Array.IndexOf(AllowedSpeechEngines, r.SpeechEngine);
-        SpeechEngineComboBox.SelectedIndex = speechIndex >= 0 ? speechIndex : 0;
+        if (speechIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(r.SpeechEngine), r.SpeechEngine, "Неизвестный движок распознавания речи.");
+        SpeechEngineComboBox.SelectedIndex = speechIndex;
 
         SoundEnabledCheckBox.IsChecked = r.SoundEnabled;
         int volumePercent = (int)Math.Round(Math.Clamp(r.SoundVolume, 0.0, 1.0) * 100);
@@ -200,11 +205,15 @@ public partial class SettingsWindow : Window
         MusicIslandEnabledCheckBox.IsChecked = r.MusicIslandEnabled;
         MusicProviderComboBox.ItemsSource = MusicProviderLabels;
         int musicProviderIndex = Array.IndexOf(AllowedMusicProviders, r.MusicProvider);
-        MusicProviderComboBox.SelectedIndex = musicProviderIndex >= 0 ? musicProviderIndex : 0;
+        if (musicProviderIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(r.MusicProvider), r.MusicProvider, "Неизвестный музыкальный провайдер.");
+        MusicProviderComboBox.SelectedIndex = musicProviderIndex;
         BatteryIslandEnabledCheckBox.IsChecked = r.BatteryIslandEnabled;
         BatteryThresholdComboBox.ItemsSource = AllowedBatteryThresholds.Select(t => $"{t}%").ToArray();
         int thresholdIndex = Array.IndexOf(AllowedBatteryThresholds, r.BatteryLowThresholdPercent);
-        BatteryThresholdComboBox.SelectedIndex = thresholdIndex >= 0 ? thresholdIndex : 2;
+        if (thresholdIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(r.BatteryLowThresholdPercent), r.BatteryLowThresholdPercent, "Неизвестный порог заряда батареи.");
+        BatteryThresholdComboBox.SelectedIndex = thresholdIndex;
         BatteryThresholdComboBox.IsEnabled = r.BatteryIslandEnabled;
         PerformanceIslandEnabledCheckBox.IsChecked = r.PerformanceIslandEnabled;
         string[] anchorLabels = IslandAnchorInfo.All.Select(IslandAnchorInfo.GetLabel).ToArray();
@@ -503,25 +512,30 @@ public partial class SettingsWindow : Window
         _isInitialized = false;
 
         int scaleIndex = Array.IndexOf(AllowedScales, settings.ScalePercent);
-        if (scaleIndex < 0) scaleIndex = 3;
+        if (scaleIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(settings.ScalePercent), settings.ScalePercent, "Неизвестный масштаб персонажа.");
         ScaleSlider.Value = scaleIndex;
         ScaleLabel.Text = $"[{AllowedScales[scaleIndex]}%]";
         _lastScaleIndex = scaleIndex;
 
         int timeoutIndex = Array.IndexOf(AllowedTimeouts, settings.IdleTimeoutSeconds);
-        if (timeoutIndex < 0) timeoutIndex = 1;
+        if (timeoutIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(settings.IdleTimeoutSeconds), settings.IdleTimeoutSeconds, "Неизвестный таймер бездействия.");
         TimeoutSlider.Value = timeoutIndex;
         TimeoutLabel.Text = $"[{AllowedTimeouts[timeoutIndex]} сек]";
         _lastTimeoutIndex = timeoutIndex;
 
         int glitchIndex = Array.IndexOf(AllowedGlitchLevels, settings.ScreenGlitchLevel);
-        if (glitchIndex < 0) glitchIndex = 0;
+        if (glitchIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(settings.ScreenGlitchLevel), settings.ScreenGlitchLevel, "Неизвестный уровень глитчей.");
         GlitchSlider.Value = glitchIndex;
         GlitchLabel.Text = $"[{GlitchLevelLabels[glitchIndex]}]";
         _lastGlitchIndex = glitchIndex;
 
         int speechIndex = Array.IndexOf(AllowedSpeechEngines, settings.SpeechEngine);
-        SpeechEngineComboBox.SelectedIndex = speechIndex >= 0 ? speechIndex : 0;
+        if (speechIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(settings.SpeechEngine), settings.SpeechEngine, "Неизвестный движок распознавания речи.");
+        SpeechEngineComboBox.SelectedIndex = speechIndex;
 
         int volumePercent = (int)Math.Round(Math.Clamp(settings.SoundVolume, 0.0, 1.0) * 100);
         SoundVolumeSlider.Value = volumePercent;
@@ -541,10 +555,14 @@ public partial class SettingsWindow : Window
         DiscordShowAssetsCheckBox.IsChecked = settings.DiscordShowAssets;
 
         int musicProviderIndex = Array.IndexOf(AllowedMusicProviders, settings.MusicProvider);
-        MusicProviderComboBox.SelectedIndex = musicProviderIndex >= 0 ? musicProviderIndex : 0;
+        if (musicProviderIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(settings.MusicProvider), settings.MusicProvider, "Неизвестный музыкальный провайдер.");
+        MusicProviderComboBox.SelectedIndex = musicProviderIndex;
 
         int thresholdIndex = Array.IndexOf(AllowedBatteryThresholds, settings.BatteryLowThresholdPercent);
-        BatteryThresholdComboBox.SelectedIndex = thresholdIndex >= 0 ? thresholdIndex : 2;
+        if (thresholdIndex < 0)
+            throw new ArgumentOutOfRangeException(nameof(settings.BatteryLowThresholdPercent), settings.BatteryLowThresholdPercent, "Неизвестный порог заряда батареи.");
+        BatteryThresholdComboBox.SelectedIndex = thresholdIndex;
 
         int minRem = Math.Clamp(settings.SelfReminderMinMinutes, 1, 120);
         int maxRem = Math.Clamp(settings.SelfReminderMaxMinutes, minRem, 120);
@@ -734,7 +752,9 @@ public partial class SettingsWindow : Window
     {
         IReadOnlyList<IslandAnchor> all = IslandAnchorInfo.All;
         int index = all.ToList().IndexOf(anchor);
-        return index >= 0 ? index : all.ToList().IndexOf(IslandAnchor.TopRight);
+        if (index < 0)
+            throw new ArgumentOutOfRangeException(nameof(anchor), anchor, "Неизвестная точка крепления островка.");
+        return index;
     }
 
     private void FocusModeEnabledCheckBox_Changed(object sender, RoutedEventArgs e)

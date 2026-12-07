@@ -166,7 +166,7 @@ public sealed class DiscordRichPresenceService : IDiscordRichPresenceService
         {
             SpeechRecognitionEngine.Sherpa => "SHERPA",
             SpeechRecognitionEngine.GigaAM => "GIGAAM-V4",
-            _ => "SHERPA"
+            _ => throw new ArgumentOutOfRangeException(nameof(engine), engine, "Неизвестный движок распознавания речи.")
         };
         return $"Модель STT: {engineName}";
     }
