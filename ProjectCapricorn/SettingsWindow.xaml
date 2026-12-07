@@ -341,7 +341,9 @@
                     <Run Text="CAPRI//CONFIG_LINK" Foreground="#f0f1f5" FontWeight="Bold" />
                     <Run x:Name="VersionRun" Text="" Foreground="#4280f1" FontSize="11.5" FontWeight="Normal" />
                 </TextBlock>
-                <Button Content="[X]" Width="32" Height="24" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
+                <Button Content="[X]" Width="34" Height="26" Padding="0"
+                        Style="{StaticResource CyberHudButtonStyle}"
+                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
                         BorderBrush="#fe092b" BorderThickness="1" Cursor="Hand" Click="CloseButton_Click"
                         AutomationProperties.Name="Закрыть настройки" ToolTip="Закрыть (Esc)"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
@@ -372,7 +374,7 @@
                                     <ColumnDefinition Width="10" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                <Border Grid.Column="0" Style="{StaticResource CyberCardBorderStyle}">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions>
@@ -391,7 +393,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions>
@@ -411,7 +413,7 @@
                                 </Border>
                             </Grid>
 
-                            <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,10">
                                         <CheckBox x:Name="SelfReminderEnabledCheckBox" Content="[REMINDER_PROTOCOL] Напоминание о себе"
@@ -491,7 +493,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                <Border Style="{StaticResource CyberCardBorderStyle}">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions>
@@ -545,10 +547,10 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                <Border Style="{StaticResource CyberCardBorderStyle}">
                                     <StackPanel>
                                         <TextBlock Text="[ANCHOR_PROTOCOL] Расположение островков" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
-                                        <Grid Margin="0,0,0,6">
+                                        <Grid Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="8" />
@@ -560,7 +562,7 @@
                                                       AutomationProperties.Name="Расположение музыкального островка"
                                                       SelectionChanged="IslandAnchorComboBox_SelectionChanged" />
                                         </Grid>
-                                        <Grid Margin="0,0,0,6">
+                                        <Grid Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="8" />
@@ -572,7 +574,7 @@
                                                       AutomationProperties.Name="Расположение островка заряда"
                                                       SelectionChanged="IslandAnchorComboBox_SelectionChanged" />
                                         </Grid>
-                                        <Grid Margin="0,0,0,6">
+                                        <Grid Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="8" />
@@ -589,7 +591,7 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                <Border Style="{StaticResource CyberCardBorderStyle}">
                                     <StackPanel>
                                         <TextBlock Text="[TRANSPARENCY_PROTOCOL] Прозрачность" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                         <CheckBox x:Name="IslandsTransparentCheckBox" Content="Прозрачный фон островков"
@@ -672,7 +674,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <StackPanel>
                                     <DockPanel Margin="0,0,0,8">
                                         <CheckBox x:Name="SoundEnabledCheckBox" Content="[AUDIO_PROTOCOL] Звуки 16-bit"
@@ -714,7 +716,7 @@
                                 </Grid>
                             </Border>
 
-                            <Border Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <StackPanel>
                                     <CheckBox x:Name="DiscordRpcCheckBox" Content="[DISCORD_PROTOCOL] Discord Rich Presence"
                                               Style="{StaticResource CyberCheckBoxStyle}"
@@ -779,7 +781,7 @@
                                     <ColumnDefinition Width="10" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                <Border Grid.Column="0" Style="{StaticResource CyberCardBorderStyle}">
                                     <StackPanel>
                                         <CheckBox x:Name="AutoStartCheckBox" Content="[STARTUP_PROTOCOL] Автозагрузка"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
@@ -789,7 +791,7 @@
                                                    Style="{StaticResource MutedHintStyle}" Margin="23,6,0,0" />
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}">
                                     <StackPanel>
                                         <CheckBox x:Name="ResourceLimitCheckBox" Content="[ECO_PROTOCOL] Экономия ресурсов"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
@@ -807,7 +809,7 @@
                                     <ColumnDefinition Width="10" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                <Border Grid.Column="0" Style="{StaticResource CyberCardBorderStyle}">
                                     <StackPanel>
                                         <CheckBox x:Name="AutoUpdateCheckBox" Content="[OTA_PROTOCOL] Автообновление"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
@@ -833,22 +835,22 @@
                                         </Grid>
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                                <Border Grid.Column="2" Style="{StaticResource CyberCardBorderStyle}">
                                     <StackPanel>
                                         <TextBlock Text="[TOOLS_PROTOCOL] Инструменты" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="10" />
                                                 <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="6" />
+                                                <ColumnDefinition Width="10" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <Button x:Name="OpenTerminalBtn" Grid.Column="0" Content="[ТЕРМИНАЛ]" Padding="4,5"
+                                            <Button x:Name="OpenTerminalBtn" Grid.Column="0" Content="[ТЕРМИНАЛ]" Padding="8,5"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="OpenTerminalButton_Click" />
-                                            <Button x:Name="OpenTrelloBtn" Grid.Column="2" Content="[TRELLO]" Padding="4,5"
+                                            <Button x:Name="OpenTrelloBtn" Grid.Column="2" Content="[TRELLO]" Padding="8,5"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="OpenTrelloButton_Click" />
-                                            <Button x:Name="OpenWebsiteBtn" Grid.Column="4" Content="[САЙТ]" Padding="4,5"
+                                            <Button x:Name="OpenWebsiteBtn" Grid.Column="4" Content="[САЙТ]" Padding="8,5"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="OpenWebsiteButton_Click" />
                                         </Grid>
                                     </StackPanel>
@@ -857,7 +859,7 @@
 
                             <Border Style="{StaticResource CyberCardBorderStyle}">
                                 <StackPanel>
-                                    <Grid Margin="0,0,0,6">
+                                    <Grid Margin="0,0,0,8">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="8" />
@@ -880,7 +882,7 @@
                                                   Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}" />
                                         <Button x:Name="RefreshUsbDrivesBtn" Grid.Column="2" Content="[↻]" ToolTip="Обновить список флешек"
                                                 AutomationProperties.Name="Обновить список флешек"
-                                                Height="28" Width="36" Style="{StaticResource CyberActionButtonStyle}"
+                                                Height="28" Width="38" Padding="0" Style="{StaticResource CyberActionButtonStyle}"
                                                 Click="RefreshUsbDrivesButton_Click" />
                                         <Button x:Name="SaveUsbTriggerBtn" Grid.Column="4" Content="[СОХРАНИТЬ]"
                                                 Height="28" Style="{StaticResource CyberSuccessButtonStyle}"
@@ -922,7 +924,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource CyberDangerCardBorderStyle}" Margin="0">
+                            <Border Style="{StaticResource CyberDangerCardBorderStyle}">
                                 <StackPanel>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -989,7 +991,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Row="1" Style="{StaticResource CyberCardBorderStyle}" Margin="0">
+                        <Border Grid.Row="1" Style="{StaticResource CyberCardBorderStyle}">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />

@@ -41,34 +41,46 @@
                 </DockPanel>
                 <UniformGrid Grid.Row="1" Columns="6" Margin="0,1,0,0">
                     <StackPanel>
-                        <TextBlock Text="CPU" Foreground="#4280f1" FontSize="8.5" />
+                        <TextBlock Text="CPU" Foreground="#4280f1" FontSize="8.5" HorizontalAlignment="Center" />
                         <TextBlock x:Name="CpuText" Text="--%" Foreground="#4280f1"
-                                   FontSize="11" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
+                                   FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
+                                   MaxWidth="46" TextTrimming="CharacterEllipsis"
+                                   Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="GPU" Foreground="#4280f1" FontSize="8.5" />
-                        <TextBlock x:Name="GpuText" Text="--%" Foreground="#4280f1"
-                                   FontSize="11" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="GPU" Foreground="#4280f1" FontSize="8.5" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="GpuText" Text="—" Foreground="#4280f1"
+                                   FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
+                                   MaxWidth="46" TextTrimming="CharacterEllipsis"
+                                   Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="RAM" Foreground="#0fff55" FontSize="8.5" />
+                        <TextBlock Text="RAM" Foreground="#0fff55" FontSize="8.5" HorizontalAlignment="Center" />
                         <TextBlock x:Name="RamText" Text="--%" Foreground="#0fff55"
-                                   FontSize="11" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
+                                   FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
+                                   MaxWidth="46" TextTrimming="CharacterEllipsis"
+                                   Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="DSK" Foreground="#f0f1f5" FontSize="8.5" />
+                        <TextBlock Text="DSK" Foreground="#f0f1f5" FontSize="8.5" HorizontalAlignment="Center" />
                         <TextBlock x:Name="DiskText" Text="--%" Foreground="#f0f1f5"
-                                   FontSize="11" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
+                                   FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
+                                   MaxWidth="46" TextTrimming="CharacterEllipsis"
+                                   Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="NET" Foreground="#4280f1" FontSize="8.5" />
-                        <TextBlock x:Name="NetText" Text="--" Foreground="#4280f1"
-                                   FontSize="11" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="NET" Foreground="#4280f1" FontSize="8.5" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="NetText" Text="↓--" Foreground="#4280f1"
+                                   FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
+                                   MaxWidth="46" TextTrimming="CharacterEllipsis"
+                                   Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="T°" Foreground="#f0f1f5" FontSize="8.5" />
-                        <TextBlock x:Name="TempText" Text="--°" Foreground="#f0f1f5"
-                                   FontSize="11" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="T°" Foreground="#f0f1f5" FontSize="8.5" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="TempText" Text="—°" Foreground="#f0f1f5"
+                                   FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
+                                   MaxWidth="46" TextTrimming="CharacterEllipsis"
+                                   Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                 </UniformGrid>
             </Grid>
@@ -94,7 +106,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="34" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="74" />
+                        <ColumnDefinition Width="92" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="CPU" Foreground="#4280f1"
                                FontSize="9" FontWeight="Bold" VerticalAlignment="Center" />
@@ -104,8 +116,8 @@
                                 Background="#4280f1" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
                     </Border>
                     <TextBlock x:Name="ExpandedCpuText" Grid.Row="0" Grid.Column="2" Text="0%"
-                               Foreground="#4280f1" FontSize="9.5" FontWeight="Bold"
-                               HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                               Foreground="#4280f1" FontSize="9" FontWeight="Bold"
+                               HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular" />
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="RAM" Foreground="#0fff55"
                                FontSize="9" FontWeight="Bold" VerticalAlignment="Center" />
                     <Border Grid.Row="1" Grid.Column="1" Height="5" Background="#220fff55"
@@ -114,8 +126,8 @@
                                 Background="#0fff55" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
                     </Border>
                     <TextBlock x:Name="ExpandedRamText" Grid.Row="1" Grid.Column="2" Text="0 ГБ"
-                               Foreground="#0fff55" FontSize="9.5" FontWeight="Bold"
-                               HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                               Foreground="#0fff55" FontSize="9" FontWeight="Bold"
+                               HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular" />
                     <TextBlock Grid.Row="2" Grid.Column="0" Text="DSK" Foreground="#f0f1f5"
                                FontSize="9" FontWeight="Bold" VerticalAlignment="Center" />
                     <Border Grid.Row="2" Grid.Column="1" Height="5" Background="#22f0f1f5"
@@ -124,8 +136,8 @@
                                 Background="#f0f1f5" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
                     </Border>
                     <TextBlock x:Name="ExpandedDiskText" Grid.Row="2" Grid.Column="2" Text="0 ГБ"
-                               Foreground="#f0f1f5" FontSize="9.5" FontWeight="Bold"
-                               HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                               Foreground="#f0f1f5" FontSize="9" FontWeight="Bold"
+                               HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular" />
                 </Grid>
                 <Border Grid.Row="2" Margin="0,5,0,0" BorderBrush="#4280f1" BorderThickness="1">
                     <Canvas x:Name="GraphCanvas" ClipToBounds="True">

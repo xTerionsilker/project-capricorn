@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -14,7 +15,7 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
     private const double ChamferSize = 9.0;
     private const double CompactHeight = 48.0;
     private const double ExpandedHeight = 128.0;
-    private const double MeterBarMaxWidth = 168.0;
+    private const double MeterBarMaxWidth = 150.0;
     private const int HistoryLimit = 24;
 
     private readonly DispatcherTimer _hoverCollapseTimer;
@@ -75,16 +76,16 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
     {
         _lastMonitorDeviceName = monitorDeviceName;
 
-        CpuText.Text = $"CPU {snapshot.CpuPercent:F0}%";
-        GpuText.Text = snapshot.GpuPercent is null ? "GPU —" : $"GPU {snapshot.GpuPercent.Value:F0}%";
-        RamText.Text = $"RAM {snapshot.RamPercent:F0}%";
-        DiskText.Text = $"DSK {snapshot.DiskPercent:F0}%";
-        NetText.Text = $"NET ↓{PerformanceService.FormatRate(snapshot.DownloadKbps)}";
-        TempText.Text = $"T° {PerformanceService.FormatTemperature(snapshot.TemperatureC)}";
+        CpuText.Text = $"{snapshot.CpuPercent:F0}%";
+        GpuText.Text = snapshot.GpuPercent is null ? "—" : $"{snapshot.GpuPercent.Value:F0}%";
+        RamText.Text = $"{snapshot.RamPercent:F0}%";
+        DiskText.Text = $"{snapshot.DiskPercent:F0}%";
+        NetText.Text = $"↓{FormatCompactRate(snapshot.DownloadKbps)}";
+        TempText.Text = PerformanceService.FormatTemperature(snapshot.TemperatureC);
 
-        ExpandedCpuText.Text = $"CPU {snapshot.CpuPercent:F0}%";
-        ExpandedRamText.Text = $"RAM {snapshot.RamUsedGb:F1}/{snapshot.RamTotalGb:F1} ГБ";
-        ExpandedDiskText.Text = $"DISK {snapshot.DiskUsedGb:F1}/{snapshot.DiskTotalGb:F1} ГБ";
+        ExpandedCpuText.Text = $"{snapshot.CpuPercent:F0}%";
+        ExpandedRamText.Text = $"{snapshot.RamUsedGb:F1}/{snapshot.RamTotalGb:F1} ГБ";
+        ExpandedDiskText.Text = $"{snapshot.DiskUsedGb:F1}/{snapshot.DiskTotalGb:F1} ГБ";
         CpuBar.Width = MeterBarMaxWidth * Math.Clamp(snapshot.CpuPercent / 100.0, 0.0, 1.0);
         RamBar.Width = MeterBarMaxWidth * Math.Clamp(snapshot.RamPercent / 100.0, 0.0, 1.0);
         DiskBar.Width = MeterBarMaxWidth * Math.Clamp(snapshot.DiskPercent / 100.0, 0.0, 1.0);
@@ -124,6 +125,11 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
             Hide();
         });
     }
+
+    private static string FormatCompactRate(double kbps) =>
+        string.Format(CultureInfo.InvariantCulture,
+            kbps >= 1000 ? "{0:F1}M" : "{0:F0}K",
+            kbps >= 1000 ? kbps / 1000 : kbps);
 
     private void UpdateSparkline()
     {
