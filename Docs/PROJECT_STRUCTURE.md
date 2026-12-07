@@ -119,7 +119,7 @@ project-capricorn/
         │   ├── IHudWindowHost.cs      # Порт управления дочерними окнами и островками
         │   ├── IUiDispatcher.cs       # Абстракция UI-потока и таймеров (+ WpfUiDispatcher.cs)
         │   └── ...                    # SettingsService, SingleInstanceGuard, FocusModeService (+ IFocusModeService.cs), IslandLayoutCalculator, TrayIconService, GlobalHotkeyService, ExternalUrlOpenerService
-        ├── Speech/                    # STT и команды (11 файлов): Sherpa/GigaAM, SpeechAudioPipeline, WakeWordDetector, CommandDispatcher (+ .SystemHandlers.cs)
+        ├── Speech/                    # STT и команды (14 файлов): Sherpa/GigaAM, SpeechAudioPipeline, WakeWordDetector, CommandDispatcher (+ .Cleanup/.VolumePower/.Programs/.YouTube.cs)
         ├── Media/                     # Музыка и интеграции (3 файла): MusicMediaService, YouTubeService, DiscordRichPresenceService
         ├── Effects/                   # Звук, реплики, глитчи, физика (10 файлов): SoundService, SpeechBubbleService, ScreenGlitchService (+ IScreenGlitchService.cs), DragThrowPhysics, MarkdownFlowDocumentRenderer
         └── System/                    # Система и обслуживание (20 файлов): PerformanceService (+ .Native.cs, .Format.cs, IPerformanceService.cs), AutoStart/UsbTrigger, Update/Uninstall, очистка, громкость/питание
@@ -155,7 +155,7 @@ project-capricorn/
 - `AudioInputDeviceHelper.cs`, `MicrophoneMonitorService.cs` — перечисление, выбор и самопрослушивание микрофонов с живым усилением (`MicrophoneGain`).
 - `ModelDownloadHelper.cs` — скачивание и распаковка моделей в `%AppData%/ProjectCapricorn/models/`.
 - `WakeWordDetector.cs` — распознавание обращения («Капри» / «Каприкорн» / «Capri» / «Capricorn») и окно диалога.
-- `CommandDispatcher.cs` (+ `CommandDispatcher.SystemHandlers.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко; команды `фокус`/`паника` и `нагрузка` (телеметрия).
+- `CommandDispatcher.cs` (+ `CommandDispatcher.Cleanup.cs`, `CommandDispatcher.VolumePower.cs`, `CommandDispatcher.Programs.cs`, `CommandDispatcher.YouTube.cs` — обработчики по доменам, общие хелперы выбора — в `.Programs.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко; команды `фокус`/`паника` и `нагрузка` (телеметрия).
 - `FocusModeService.cs` — единый флаг режима «Фокус / Не беспокоить»: подавление напоминаний, глитчей и островков, сохранение в `AppSettings`, событие `StateChanged` для оркестратора; откат — команда «паника», бинд или средний клик по трею.
 
 ### Эффекты, звук и анимации (`Services/Effects/`)

@@ -69,14 +69,16 @@ hide → `CancelPendingCollapse`); пара «chamfer + угловые скоб�
 реализацией `IIslandLayoutParticipant` осознанно не делаем без живого прогона —
 вернуться, если дублирование plumbing'а начнёт мешать.
 
-## Фаза 4. CommandDispatcher — ⏳ по пути за фичами
+## Фаза 4. CommandDispatcher — 🟡 4a сделано, 4b отложена
 
-Сейчас: `CommandDispatcher.cs` + `CommandDispatcher.SystemHandlers.cs`
-(~950 строк суммарно), конструктор на 18 параметров (9 обязательны).
+Конструктор диспетчера — на 18 параметров (9 обязательны), см. 4b ниже.
 
-- **4a (дёшево, когда коснёшься файла):** разнести `SystemHandlers` partials
-  по доменам — `.Cleanup.cs`, `.VolumePower.cs`, `.Programs.cs` (launch/kill +
-  pending-selection), `.YouTube.cs`. Класс и роутинг на `FrozenSet` не менять.
+- **4a — ✅ сделано:** `CommandDispatcher.SystemHandlers.cs` (~690 строк) разнесён
+  по доменным partials того же класса: `.Cleanup.cs` (реестр/TEMP/браузеры),
+  `.VolumePower.cs` (громкость и питание), `.Programs.cs` (launch/kill,
+  pending-selection и общие хелперы `ExtractPrefixArgument`/`FormatNumberedList`,
+  используемые несколькими доменами), `.YouTube.cs`. Роутинг на `FrozenSet`
+  и поведение не менялись; проверка — build 0/0, тесты 313/313.
 - **4b (отложенно):** handler-классы на узких портах; optional `Func`/`Action`
   колбэки (`checkUpdates`, `shutdownApp`, `executePowerWithAnimation`,
   `onDetailedOutput`) заменить интерфейсами; `youTube`/`focusMode`/`performance`
