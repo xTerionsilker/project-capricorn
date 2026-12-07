@@ -1,0 +1,211 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows;
+using ProjectCapricorn.Constants;
+using ProjectCapricorn.Models;
+using ProjectCapricorn.Services;
+
+namespace ProjectCapricorn;
+
+public partial class SettingsWindow
+{
+    private void AutoUpdateCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onAutoCheckUpdatesChanged?.Invoke(AutoUpdateCheckBox.IsChecked == true);
+        UpdateAutoDownloadAvailability();
+    }
+
+    private void AutoDownloadUpdatesCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onAutoDownloadUpdatesChanged?.Invoke(AutoDownloadUpdatesCheckBox.IsChecked == true);
+    }
+
+    private void UpdateAutoDownloadAvailability()
+    {
+        bool autoCheckEnabled = AutoUpdateCheckBox.IsChecked == true;
+        AutoDownloadUpdatesCheckBox.IsEnabled = autoCheckEnabled;
+        AutoDownloadHint.Text = autoCheckEnabled
+            ? "Скачает и перезапустится без окна-предложения"
+            : "Доступно при включённом автообновлении";
+    }
+
+    private void AutoStartCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        bool desired = AutoStartCheckBox.IsChecked == true;
+        if (_onAutoStartChanged != null && !_onAutoStartChanged(desired))
+        {
+            _isInitialized = false;
+            AutoStartCheckBox.IsChecked = !desired;
+            _isInitialized = true;
+        }
+    }
+
+    private void RefreshUsbDrivesButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        RefreshUsbDrivesList();
+    }
+
+    private void SaveUsbTriggerButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        int idx = UsbDriveComboBox.SelectedIndex;
+        UsbDriveInfo? selectedDrive = idx >= 0 && idx < _usbDrives.Count ? _usbDrives[idx] : null;
+        if (_onUsbTriggerSaved != null && !_onUsbTriggerSaved(selectedDrive))
+        {
+            return;
+        }
+
+        _savedUsbSerial = selectedDrive?.VolumeSerial;
+        _savedUsbLabel = selectedDrive?.DisplayLabel;
+        UpdateUsbTriggerStatus();
+    }
+
+    private void RefreshUsbDrivesList()
+    {
+        _usbDrives.Clear();
+        var labels = new System.Collections.Generic.List<string>();
+
+        _usbDrives.Add(null);
+        labels.Add("[НЕ ВЫБРАНО — ОТКЛЮЧИТЬ]");
+
+        var drives = _getRemovableDrives?.Invoke() ?? UsbTriggerService.EnumerateRemovableDrives();
+        int selectedIndex = 0;
+
+        foreach (UsbDriveInfo drive in drives)
+        {
+            _usbDrives.Add(drive);
+            labels.Add(drive.DisplayLabel);
+            if (!string.IsNullOrWhiteSpace(_savedUsbSerial) &&
+                string.Equals(drive.VolumeSerial, _savedUsbSerial, StringComparison.OrdinalIgnoreCase))
+            {
+                selectedIndex = _usbDrives.Count - 1;
+            }
+        }
+
+        UsbDriveComboBox.ItemsSource = labels;
+        UsbDriveComboBox.SelectedIndex = selectedIndex;
+    }
+
+    private void UpdateUsbTriggerStatus()
+    {
+        if (string.IsNullOrWhiteSpace(_savedUsbSerial))
+        {
+            UsbTriggerStatusText.Text = "[НЕ НАСТРОЕНО]";
+            UsbTriggerStatusText.Foreground = CapriPalette.MutedBlue;
+            return;
+        }
+
+        string display = string.IsNullOrWhiteSpace(_savedUsbLabel) ? $"[{_savedUsbSerial}]" : _savedUsbLabel;
+        UsbTriggerStatusText.Text = $"[АКТИВНО: {display}]";
+        UsbTriggerStatusText.Foreground = CapriPalette.NeonGreen;
+    }
+
+    private const string TrelloBoardUrl = "https://trello.com/b/9HtHksWT/project-capricorn";
+    private const string WebsiteUrl = "https://xterionsilker.github.io/ProjectCapricorn.github.io/";
+
+    private void OpenTerminalButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        _onOpenCommandTerminal?.Invoke();
+    }
+
+    private void OpenTrelloButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        OpenExternalUrl(TrelloBoardUrl, "Trello");
+    }
+
+    private void OpenWebsiteButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        OpenExternalUrl(WebsiteUrl, "сайт");
+    }
+
+    private void ResetSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        ResetSettingsBtn.Visibility = Visibility.Collapsed;
+        ResetSettingsConfirmPanel.Visibility = Visibility.Visible;
+    }
+
+    private void CancelResetSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        ResetSettingsConfirmPanel.Visibility = Visibility.Collapsed;
+        ResetSettingsBtn.Visibility = Visibility.Visible;
+    }
+
+    private void ConfirmResetSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        AppSettings resetSettings = _onResetAllSettings?.Invoke() ?? new AppSettings();
+        ApplyAllSettingsToUi(resetSettings);
+        ResetSettingsConfirmPanel.Visibility = Visibility.Collapsed;
+        ResetSettingsBtn.Visibility = Visibility.Visible;
+    }
+
+    private void UninstallButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        UninstallBtn.Visibility = Visibility.Collapsed;
+        UninstallConfirmPanel.Visibility = Visibility.Visible;
+    }
+
+    private void CancelUninstallButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        UninstallConfirmPanel.Visibility = Visibility.Collapsed;
+        UninstallBtn.Visibility = Visibility.Visible;
+    }
+
+    private void ConfirmUninstallButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.ShutdownPowerOff);
+        _isExiting = true;
+        _onFullUninstallRequested?.Invoke();
+    }
+
+    private void OpenExternalUrl(string url, string targetName)
+    {
+        try
+        {
+            _urlOpener.Open(url);
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Visibility = Visibility.Visible;
+            UpdateStatusText.Text = $"Не удалось открыть {targetName}: {ex.Message}";
+        }
+    }
+
+    private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_onCheckUpdatesNow == null) return;
+        _sound?.Play(SoundEffect.UiClick);
+        CheckUpdatesBtn.IsEnabled = false;
+        UpdateStatusText.Visibility = Visibility.Visible;
+        UpdateStatusText.Text = "Проверка релизов GitHub...";
+        try
+        {
+            UpdateStatusText.Text = await _onCheckUpdatesNow();
+        }
+        finally
+        {
+            CheckUpdatesBtn.IsEnabled = true;
+        }
+    }
+
+    private void ResourceLimitCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onResourceLimitChanged?.Invoke(ResourceLimitCheckBox.IsChecked == true);
+    }
+}
