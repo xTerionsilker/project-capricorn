@@ -38,6 +38,8 @@ public partial class SettingsWindow
             return;
         }
 
+        if (!ConfirmPrank(prankType)) return;
+
         bool started = _onTriggerPrank?.Invoke(prankType) == true;
         if (started)
         {
@@ -52,6 +54,17 @@ public partial class SettingsWindow
             PrankTriggerStatusText.Text = $"[BUSY] Пранк {prankType} уже активен или недоступен";
             PrankTriggerStatusText.Foreground = CapriPalette.HazardRed;
         }
+    }
+
+    private bool ConfirmPrank(CapriPrankType prankType)
+    {
+        return MessageBox.Show(
+            this,
+            $"Запустить пранк «{prankType}»? Действие может временно мешать работе системы.",
+            "Подтвердить пранк",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No) == MessageBoxResult.Yes;
     }
 
     private void RestoreAllPranksButton_Click(object sender, RoutedEventArgs e)

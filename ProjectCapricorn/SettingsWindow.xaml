@@ -1112,7 +1112,7 @@
                                             </Grid.ColumnDefinitions>
                                             <Button x:Name="EnableTaskMgrBtn" Grid.Column="0" Content="[ВКЛЮЧИТЬ]" Padding="6,5"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="EnableTaskMgrButton_Click" />
-                                            <Button Grid.Column="2" Content="[СБРОС ВСЕХ]" Padding="6,5"
+                                            <Button Grid.Column="2" Content="[СБРОС ВСЕХ]" Padding="6,5" AutomationProperties.Name="Сбросить все активные пранки"
                                                     Style="{StaticResource CyberSuccessButtonStyle}" Click="RestoreAllPranksButton_Click" />
                                         </Grid>
                                     </StackPanel>
@@ -1134,7 +1134,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Кнопки мыши 5–13 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerMousePrankBtn" Grid.Column="2" Content="[RUN]" Tag="MouseInversion" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerMousePrankBtn" Grid.Column="2" Content="[RUN]" Tag="MouseInversion" AutomationProperties.Name="Запустить пранк: [01] Инверсия мыши" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1153,7 +1153,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Поворот экрана 5–13 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerScreenFlipPrankBtn" Grid.Column="2" Content="[RUN]" Tag="ScreenFlip" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerScreenFlipPrankBtn" Grid.Column="2" Content="[RUN]" Tag="ScreenFlip" AutomationProperties.Name="Запустить пранк: [02] Переворот 180°" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1172,7 +1172,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Реестр на 1–10 мин" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerTaskMgrPrankBtn" Grid.Column="2" Content="[RUN]" Tag="DisableTaskManager" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerTaskMgrPrankBtn" Grid.Column="2" Content="[RUN]" Tag="DisableTaskManager" AutomationProperties.Name="Запустить пранк: [03] Блок TaskMgr" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1191,7 +1191,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Блокировка + мини-игра" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerWinlockerPrankBtn" Grid.Column="2" Content="[RUN]" Tag="Winlocker" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerWinlockerPrankBtn" Grid.Column="2" Content="[RUN]" Tag="Winlocker" AutomationProperties.Name="Запустить пранк: [04] Винлокер Капри" VerticalAlignment="Center"
                                                 Padding="10,4" Background="#26fe092b" Style="{StaticResource CyberDangerButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1210,7 +1210,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Перехват ввода 7–11 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerKeyboardLockPrankBtn" Grid.Column="2" Content="[RUN]" Tag="KeyboardLock" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerKeyboardLockPrankBtn" Grid.Column="2" Content="[RUN]" Tag="KeyboardLock" AutomationProperties.Name="Запустить пранк: [05] Блок клавиатуры" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1229,7 +1229,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Заморозка курсора 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerMouseLockPrankBtn" Grid.Column="2" Content="[RUN]" Tag="MouseLock" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerMouseLockPrankBtn" Grid.Column="2" Content="[RUN]" Tag="MouseLock" AutomationProperties.Name="Запустить пранк: [06] Блок мыши" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1248,7 +1248,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Отключение сети 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerDisconnectInternetPrankBtn" Grid.Column="2" Content="[RUN]" Tag="DisconnectInternet" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerDisconnectInternetPrankBtn" Grid.Column="2" Content="[RUN]" Tag="DisconnectInternet" AutomationProperties.Name="Запустить пранк: [07] Блок интернета" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1267,7 +1267,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Системный Mute 3–17 сек" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerMuteSoundPrankBtn" Grid.Column="2" Content="[RUN]" Tag="MuteSound" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerMuteSoundPrankBtn" Grid.Column="2" Content="[RUN]" Tag="MuteSound" AutomationProperties.Name="Запустить пранк: [08] Выключение звука" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1286,7 +1286,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Закрывает процесс Spotify" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerCrashSpotifyPrankBtn" Grid.Column="2" Content="[RUN]" Tag="CrashSpotify" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerCrashSpotifyPrankBtn" Grid.Column="2" Content="[RUN]" Tag="CrashSpotify" AutomationProperties.Name="Запустить пранк: [09] Краш Spotify" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1305,7 +1305,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Закрывает клиент Steam" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerCrashSteamPrankBtn" Grid.Column="2" Content="[RUN]" Tag="CrashSteam" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerCrashSteamPrankBtn" Grid.Column="2" Content="[RUN]" Tag="CrashSteam" AutomationProperties.Name="Запустить пранк: [10] Краш Steam" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1324,7 +1324,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Закрывает клиент Discord" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerCrashDiscordPrankBtn" Grid.Column="2" Content="[RUN]" Tag="CrashDiscord" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerCrashDiscordPrankBtn" Grid.Column="2" Content="[RUN]" Tag="CrashDiscord" AutomationProperties.Name="Запустить пранк: [11] Краш Discord" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1343,7 +1343,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Закрывает открытые браузеры" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerCrashBrowserPrankBtn" Grid.Column="2" Content="[RUN]" Tag="CrashBrowser" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerCrashBrowserPrankBtn" Grid.Column="2" Content="[RUN]" Tag="CrashBrowser" AutomationProperties.Name="Запустить пранк: [12] Краш браузера" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1362,7 +1362,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Безопасные окна сбоев Win" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerFakeSystemErrorsPrankBtn" Grid.Column="2" Content="[RUN]" Tag="FakeSystemErrors" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerFakeSystemErrorsPrankBtn" Grid.Column="2" Content="[RUN]" Tag="FakeSystemErrors" AutomationProperties.Name="Запустить пранк: [13] Фейк-ошибки" VerticalAlignment="Center"
                                                 Padding="10,4" Background="#26fe092b" Style="{StaticResource CyberDangerButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1381,7 +1381,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Случайный запрос про Капри" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerBrowserSearchPrankBtn" Grid.Column="2" Content="[RUN]" Tag="BrowserSearch" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerBrowserSearchPrankBtn" Grid.Column="2" Content="[RUN]" Tag="BrowserSearch" AutomationProperties.Name="Запустить пранк: [14] Поиск в браузере" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1400,7 +1400,7 @@
                                                       Checked="PrankOptionsCheckBox_Changed" Unchecked="PrankOptionsCheckBox_Changed" />
                                             <TextBlock Text="Китайская и арабская (11-37 сек)" Style="{StaticResource MutedHintStyle}" Margin="23,2,0,0" />
                                         </StackPanel>
-                                        <Button x:Name="TriggerKeyboardLayoutPrankBtn" Grid.Column="2" Content="[RUN]" Tag="KeyboardLayoutSwap" VerticalAlignment="Center"
+                                        <Button x:Name="TriggerKeyboardLayoutPrankBtn" Grid.Column="2" Content="[RUN]" Tag="KeyboardLayoutSwap" AutomationProperties.Name="Запустить пранк: [15] Смена раскладки" VerticalAlignment="Center"
                                                 Padding="10,4" Style="{StaticResource CyberActionButtonStyle}" Click="TriggerPrankButton_Click" />
                                     </Grid>
                                 </Border>
@@ -1455,7 +1455,7 @@
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="*" />
                                                     </Grid.ColumnDefinitions>
-                                                    <Image Source="{Binding Preview}" Width="34" Height="34"
+                                                    <Image Source="{Binding Preview}" Width="34" Height="34" AutomationProperties.Name="Превью мод-пака"
                                                            Stretch="UniformToFill" Margin="0,0,8,0" />
                                                     <StackPanel Grid.Column="1">
                                                         <TextBlock Text="{Binding DisplayLine}" Foreground="{Binding StatusColor}"
@@ -1492,11 +1492,11 @@
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Content="[SYNC] Готово" Height="32" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55"
+                <Button Grid.Column="0" Content="[SYNC] Готово" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55"
                         BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="CloseButton_Click" />
-                <Button x:Name="HelpButton" Grid.Column="2" Content="[HELP] Справка" Height="32" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
+                <Button x:Name="HelpButton" Grid.Column="2" Content="[HELP] Справка" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
                         BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="HelpButton_Click" />
-                <Button x:Name="ExitButton" Grid.Column="4" Content="[EXIT] Выход" Height="32" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
+                <Button x:Name="ExitButton" Grid.Column="4" Content="[EXIT] Выход" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
                         BorderBrush="#fe092b" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="ExitAppButton_Click" />
             </Grid>
         </Grid>

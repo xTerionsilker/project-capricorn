@@ -57,7 +57,7 @@
                                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
                                     <TextBlock x:Name="BreachRoundText" Text="ЭТАП 1/4"
                                                Foreground="#0fff55" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                    <Button x:Name="ReplaySequenceButton" Content="[ПОВТОР (2)]" Height="24" Padding="8,0"
+                                    <Button x:Name="ReplaySequenceButton" Content="[ПОВТОР (2)]" Height="24" AutomationProperties.Name="Повторить сигнал" Padding="8,0"
                                             Background="#1A4280f1" Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1"
                                             FontSize="10" FontWeight="Bold" Style="{StaticResource CyberHudButtonStyle}" Click="ReplaySequenceButton_Click" />
                                 </StackPanel>
@@ -92,7 +92,7 @@
                                      CaretBrush="#fe092b" FontSize="14" FontWeight="Bold" VerticalContentAlignment="Center"
                                      AutomationProperties.Name="Ключ разблокировки"
                                      KeyDown="PasswordInputBox_KeyDown" />
-                        <Button x:Name="UnlockButton" Grid.Column="2" Content="[РАЗБЛОКИРОВАТЬ]" Height="34" Padding="14,0"
+                        <Button x:Name="UnlockButton" Grid.Column="2" Content="[РАЗБЛОКИРОВАТЬ]" Height="34" AutomationProperties.Name="Разблокировать систему" Padding="14,0"
                                 Background="#26fe092b" Foreground="#fe092b" BorderBrush="#fe092b" BorderThickness="1"
                                 FontSize="12" FontWeight="Bold" Style="{StaticResource CyberHudButtonStyle}" Click="UnlockButton_Click" />
                     </Grid>

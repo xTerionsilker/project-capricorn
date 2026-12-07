@@ -85,7 +85,7 @@
                             <TextBlock x:Name="CompactCoverPlaceholder" Text="♫" Foreground="#4280f1"
                                        FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
-                            <Image x:Name="CompactCoverImage" Stretch="UniformToFill" Visibility="Collapsed"
+                            <Image x:Name="CompactCoverImage" Width="26" Height="26" Stretch="UniformToFill" Visibility="Collapsed"
                                    AutomationProperties.Name="Обложка трека"
                                    RenderOptions.BitmapScalingMode="HighQuality" />
                         </Grid>
@@ -127,7 +127,7 @@
                             <TextBlock x:Name="CoverPlaceholder" Text="♫" Foreground="#4280f1"
                                        FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
-                            <Image x:Name="CoverImage" Stretch="UniformToFill" Visibility="Collapsed"
+                            <Image x:Name="CoverImage" Width="52" Height="52" Stretch="UniformToFill" Visibility="Collapsed"
                                    AutomationProperties.Name="Обложка трека"
                                    RenderOptions.BitmapScalingMode="HighQuality" />
                         </Grid>
