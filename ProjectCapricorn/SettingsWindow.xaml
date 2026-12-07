@@ -1,11 +1,12 @@
 <Window x:Class="ProjectCapricorn.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Настройки" Width="880" Height="560"
+        Title="Настройки" Width="980" Height="640"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent"
-        Topmost="True" FontFamily="Consolas, 'Cascadia Code', monospace"
+        Topmost="True" FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
+        SnapsToDevicePixels="True"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
         PreviewKeyDown="Window_PreviewKeyDown"
         RenderTransformOrigin="0.5, 0.5">
@@ -21,9 +22,9 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Border x:Name="Box" Grid.Column="0" Width="15" Height="15" Background="{DynamicResource HudWindowBackgroundBrush}"
+                            <Border x:Name="Box" Grid.Column="0" Width="16" Height="16" Background="{DynamicResource HudWindowBackgroundBrush}"
                                     BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center">
-                                <Rectangle x:Name="CheckMark" Width="7" Height="7" Fill="#0fff55" Visibility="Collapsed" />
+                                <Rectangle x:Name="CheckMark" Width="8" Height="8" Fill="#0fff55" Visibility="Collapsed" />
                             </Border>
                             <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
                                 <ContentPresenter.Resources>
@@ -61,7 +62,7 @@
             <Setter Property="Foreground" Value="#f0f1f5" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -222,13 +223,13 @@
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Foreground" Value="#4280f1" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
                         <Border x:Name="TabBorder" Background="{DynamicResource HudPanelBackgroundBrush}"
-                                BorderBrush="#444280f1" BorderThickness="1" Margin="0,0,0,6" Padding="12,9">
+                                BorderBrush="#444280f1" BorderThickness="1" Margin="0,0,0,6" Padding="14,11">
                             <DockPanel LastChildFill="False">
                                 <Rectangle x:Name="Indicator" Width="3" Height="14" Fill="#4280f1" Margin="0,0,8,0" DockPanel.Dock="Left" />
                                 <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
@@ -260,41 +261,13 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style TargetType="Button">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="BtnBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#184280f1" />
-                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f0f1f5" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#220fff55" />
-                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#0fff55" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#280fff55" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource Capricorn.Button}" />
 
         <Style x:Key="CyberCardBorderStyle" TargetType="Border">
             <Setter Property="BorderBrush" Value="#664280f1" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Background" Value="{DynamicResource HudPanelBackgroundBrush}" />
-            <Setter Property="Padding" Value="14,11" />
+            <Setter Property="Padding" Value="16,12" />
             <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
         <Style x:Key="CyberDangerCardBorderStyle" TargetType="Border" BasedOn="{StaticResource CyberCardBorderStyle}">
@@ -302,12 +275,12 @@
         </Style>
         <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="#0fff55" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
         <Style x:Key="ValueBadgeStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="#4280f1" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
@@ -344,17 +317,17 @@
     </Window.RenderTransform>
 
     <Grid>
-        <!-- Корпус окна 880x560 со срезанными углами (Chamfer) -->
-        <Path Data="M 18,0 L 880,0 L 880,542 L 862,560 L 0,560 L 0,18 Z"
+        <!-- Корпус окна 980x640 со срезанными углами (Chamfer) -->
+        <Path Data="M 18,0 L 980,0 L 980,622 L 962,640 L 0,640 L 0,18 Z"
               Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
-        <Path Data="M 18,0 L 880,0 L 880,542 L 862,560 L 0,560 L 0,18 Z"
+        <Path Data="M 18,0 L 980,0 L 980,622 L 962,640 L 0,640 L 0,18 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
         <Path Data="M 0,28 L 0,18 L 18,0 L 32,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
-        <Path Data="M 848,560 L 862,560 L 880,542 L 880,528" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
-        <Path Data="M 864,0 L 880,0 L 880,16" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
-        <Path Data="M 0,544 L 0,560 L 16,560" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Path Data="M 948,640 L 962,640 L 980,622 L 980,608" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 964,0 L 980,0 L 980,16" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Path Data="M 0,624 L 0,640 L 16,640" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
 
-        <Grid x:Name="RootContentGrid" Margin="20,16,20,16">
+        <Grid x:Name="RootContentGrid" Margin="24,18,24,18">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -384,8 +357,8 @@
                         SelectionChanged="SettingsTabControl_SelectionChanged">
                 <TabControl.Resources>
                     <Style TargetType="TabPanel">
-                        <Setter Property="Width" Value="196" />
-                        <Setter Property="Margin" Value="0,0,14,0" />
+                        <Setter Property="Width" Value="224" />
+                        <Setter Property="Margin" Value="0,0,16,0" />
                     </Style>
                 </TabControl.Resources>
 

@@ -109,6 +109,8 @@ project-capricorn/
     │   ├── UpdateDialogWindow.xaml(.cs)          # Диалог подтверждения и загрузки OTA
     │   ├── WinlockerOverlayWindow.xaml(.cs)      # Полноэкранный пранк-винлокер
     │   └── WpfHudWindowHost.cs                   # WPF-реализация порта IHudWindowHost
+    ├── Themes/
+    │   └── CapricornTheme.xaml              # Общая дизайн-система HUD: токены палитры, типографика, стили карточек/кнопок/полей/прогресс-бара/тултипов
     ├── Resources/
     │   └── app.ico                    # Иконка приложения и окна
     ├── Assets/

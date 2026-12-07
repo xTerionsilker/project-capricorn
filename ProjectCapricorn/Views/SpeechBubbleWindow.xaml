@@ -10,7 +10,7 @@
         Focusable="False"
         ShowInTaskbar="False"
         SizeToContent="WidthAndHeight"
-        FontFamily="Consolas, 'Cascadia Code', monospace"
+        FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
         RenderTransformOrigin="0.5, 0.5">
     <Window.RenderTransform>
@@ -21,8 +21,8 @@
     </Window.RenderTransform>
     <Grid Margin="12">
         <Grid x:Name="BubbleContainer"
-              MaxWidth="380"
-              MinWidth="180"
+              MaxWidth="420"
+              MinWidth="200"
               SnapsToDevicePixels="True"
               UseLayoutRounding="True"
               SizeChanged="BubbleContainer_SizeChanged">
@@ -33,7 +33,7 @@
             <Grid x:Name="BubbleContentClip">
                 <Rectangle Fill="{StaticResource CrtScanlinesBrush}"
                            IsHitTestVisible="False" />
-                <StackPanel Margin="14,10">
+                <StackPanel Margin="16,11">
                     <Grid Margin="0,0,0,5">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />

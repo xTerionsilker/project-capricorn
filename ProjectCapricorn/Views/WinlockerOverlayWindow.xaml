@@ -8,7 +8,7 @@
         Topmost="True"
         ShowInTaskbar="False"
         ResizeMode="NoResize"
-        FontFamily="Consolas"
+        FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
         PreviewMouseDown="Window_PreviewMouseDown"
         PreviewKeyDown="Window_PreviewKeyDown"
         Closing="Window_Closing">
@@ -17,7 +17,7 @@
         <Border BorderBrush="#fe092b" BorderThickness="3" Margin="8" IsHitTestVisible="False" />
 
         <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
-            <Grid x:Name="CardRoot" Width="580">
+            <Grid x:Name="CardRoot" Width="640">
                 <Grid.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="CardScale" ScaleY="1" />

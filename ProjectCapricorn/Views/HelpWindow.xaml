@@ -1,11 +1,11 @@
 <Window x:Class="ProjectCapricorn.Views.HelpWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Справка Капри" Width="820" Height="580"
+        Title="Справка Капри" Width="880" Height="640"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent"
-        Topmost="True" FontFamily="Consolas, 'Cascadia Code', monospace"
+        Topmost="True" FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
         PreviewKeyDown="Window_PreviewKeyDown"
         RenderTransformOrigin="0.5, 0.5">
@@ -99,16 +99,16 @@
         </TransformGroup>
     </Window.RenderTransform>
     <Grid>
-        <Path Data="M 18,0 L 820,0 L 820,562 L 802,580 L 0,580 L 0,18 Z"
+        <Path Data="M 18,0 L 880,0 L 880,622 L 862,640 L 0,640 L 0,18 Z"
               Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
-        <Path Data="M 18,0 L 820,0 L 820,562 L 802,580 L 0,580 L 0,18 Z"
+        <Path Data="M 18,0 L 880,0 L 880,622 L 862,640 L 0,640 L 0,18 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
         <Path Data="M 0,28 L 0,18 L 18,0 L 32,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
-        <Path Data="M 788,580 L 802,580 L 820,562 L 820,548" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
-        <Path Data="M 804,0 L 820,0 L 820,16" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
-        <Path Data="M 0,564 L 0,580 L 16,580" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Path Data="M 848,640 L 862,640 L 880,622 L 880,608" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 864,0 L 880,0 L 880,16" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Path Data="M 0,624 L 0,640 L 16,640" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
 
-        <Grid x:Name="RootContentGrid" Margin="20,16,20,16">
+        <Grid x:Name="RootContentGrid" Margin="24,18,24,18">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -326,7 +326,7 @@
                                                Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
                                     <TextBlock Text="2. Положи в неё manifest.json со следующим содержимым (поля appMin/appMax, description, preview и dependencies необязательны):"
                                                Foreground="#f0f1f5" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                    <TextBlock FontFamily="Consolas" FontSize="10" Foreground="#4280f1"
+                                    <TextBlock FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace" FontSize="10" Foreground="#4280f1"
                                                TextWrapping="Wrap" Margin="10,0,0,6"
                                                Text="{}{&#x0a;  &quot;schema&quot;: 1,&#x0a;  &quot;id&quot;: &quot;my-pack&quot;,&#x0a;  &quot;name&quot;: &quot;Мой пак&quot;,&#x0a;  &quot;version&quot;: &quot;1.0.0&quot;,&#x0a;  &quot;author&quot;: &quot;Ты&quot;,&#x0a;  &quot;enabled&quot;: true,&#x0a;  &quot;appMin&quot;: &quot;1.8.0&quot;,&#x0a;  &quot;preview&quot;: &quot;preview.png&quot;,&#x0a;  &quot;dependencies&quot;: [{&quot;id&quot;: &quot;base-pack&quot;, &quot;minVersion&quot;: &quot;1.0.0&quot;}]&#x0a;}" />
                                     <TextBlock Text="3. Добавь папки sprites\ и/или sounds\ с файлами. Имена должны совпадать со встроенными (1.png, cmd_ok.wav) для замены или быть новыми (7.png, cmd_ok_custom.wav) для добавления."

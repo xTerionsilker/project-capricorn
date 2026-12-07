@@ -3,6 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:ProjectCapricorn">
     <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/CapricornTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
         <SolidColorBrush x:Key="IslandBackgroundBrush" Color="#FF040014" />
         <SolidColorBrush x:Key="HudWindowBackgroundBrush" Color="#FF040014" />
         <SolidColorBrush x:Key="HudPanelBackgroundBrush" Color="#FF080220" />
@@ -171,5 +176,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

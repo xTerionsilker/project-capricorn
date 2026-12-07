@@ -17,7 +17,7 @@ public static class MarkdownFlowDocumentRenderer
     private static readonly SolidColorBrush AccentBlueBrush = CreateFrozenBrush("#4280f1");
     private static readonly SolidColorBrush CodeBackgroundBrush = CreateFrozenBrush("#040014");
     private static readonly SolidColorBrush BorderBlueBrush = CreateFrozenBrush("#1c3566");
-    private static readonly FontFamily MonoFont = new("Consolas, 'Cascadia Code', monospace");
+    private static readonly FontFamily MonoFont = new("Cascadia Code, Cascadia Mono, Consolas, monospace");
 
     public static FlowDocument Render(string? markdown)
     {

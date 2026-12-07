@@ -11,7 +11,7 @@
         ShowInTaskbar="False"
         IsHitTestVisible="False"
         SizeToContent="WidthAndHeight"
-        FontFamily="Consolas, 'Cascadia Code', monospace"
+        FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
         RenderTransformOrigin="0.5, 0.5">
     <Window.RenderTransform>
         <TransformGroup>
@@ -21,8 +21,8 @@
     </Window.RenderTransform>
     <Grid Margin="10">
         <Grid x:Name="TranscriptContainer"
-              MinWidth="190"
-              MaxWidth="320"
+              MinWidth="200"
+              MaxWidth="340"
               SnapsToDevicePixels="True"
               UseLayoutRounding="True"
               SizeChanged="TranscriptContainer_SizeChanged">

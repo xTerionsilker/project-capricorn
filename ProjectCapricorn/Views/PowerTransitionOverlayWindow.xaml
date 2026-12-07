@@ -23,7 +23,7 @@
             </Grid.RenderTransform>
 
             <Border x:Name="HudPanel"
-                    Width="480"
+                    Width="520"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Background="#F0040014"
@@ -36,13 +36,13 @@
                         <TextBlock x:Name="HeaderTagText"
                                    Text="[SYS::POWER_DOWN]"
                                    Foreground="#fe092b"
-                                   FontFamily="Consolas"
+                                   FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
                                    FontSize="12"
                                    FontWeight="Bold" />
                         <TextBlock x:Name="TelemetryCodeText"
                                    Text="0x000000FF"
                                    Foreground="#A6f0f1f5"
-                                   FontFamily="Consolas"
+                                   FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
                                    FontSize="11"
                                    DockPanel.Dock="Right"
                                    HorizontalAlignment="Right" />
@@ -51,7 +51,7 @@
                     <TextBlock x:Name="TitleText"
                                Text="INITIATING SYSTEM SHUTDOWN…"
                                Foreground="#f0f1f5"
-                               FontFamily="Consolas"
+                               FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
                                FontSize="17"
                                FontWeight="Bold"
                                Margin="0,0,0,6" />
@@ -59,7 +59,7 @@
                     <TextBlock x:Name="SubStatusText"
                                Text="FLUSHING BUFFERS // CUTTING POWER RAIL"
                                Foreground="#A6f0f1f5"
-                               FontFamily="Consolas"
+                               FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
                                FontSize="11"
                                Margin="0,0,0,16" />
 
