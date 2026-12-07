@@ -291,20 +291,12 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
 
     private void InitializeSprites()
     {
-        ModAssetService.EnsureModDirectoriesExist();
         _characterBitmaps.Clear();
 
-        foreach (SpriteAssetSource source in ModAssetService.ResolveCharacterSprites(CharacterSpriteUris))
+        foreach (string relativeUri in CharacterSpriteUris)
         {
-            BitmapImage? bmp = source.IsModFile && source.FilePath != null
-                ? TryLoadBitmap(new Uri(source.FilePath, UriKind.Absolute))
-                : null;
-
-            if (bmp == null && source.BuiltInRelativeUri != null)
-            {
-                bmp = TryLoadBitmap(new Uri($"pack://application:,,,/ProjectCapricorn;component/{source.BuiltInRelativeUri}", UriKind.Absolute));
-            }
-
+            BitmapImage? bmp = TryLoadBitmap(
+                new Uri($"pack://application:,,,/ProjectCapricorn;component/{relativeUri}", UriKind.Absolute));
             if (bmp != null) _characterBitmaps.Add(bmp);
         }
 

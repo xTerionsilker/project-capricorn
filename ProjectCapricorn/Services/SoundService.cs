@@ -92,42 +92,16 @@ public sealed class SoundService : ISoundPlayer
 
     private void PreloadSounds(Func<string, Stream?> resourceStreamProvider)
     {
-        ModAssetService.EnsureModDirectoriesExist();
-        var resolvedByEffect = ModAssetService.ResolveSoundEffects(ResourcePaths);
-
-        foreach (var (effect, sources) in resolvedByEffect)
+        foreach (var (effect, relativePaths) in ResourcePaths)
         {
-            var variants = new List<float[]>(sources.Count);
-            foreach (SoundAssetSource source in sources)
+            var variants = new List<float[]>(relativePaths.Length);
+            foreach (string relativePath in relativePaths)
             {
-                float[]? samples = null;
-                if (source.IsModFile && source.FilePath != null)
-                {
-                    samples = TryLoadModSamples(source.FilePath);
-                }
-
-                if (samples == null && source.BuiltInRelativePath != null)
-                {
-                    samples = TryLoadResourceSamples(resourceStreamProvider, source.BuiltInRelativePath);
-                }
-
+                float[]? samples = TryLoadResourceSamples(resourceStreamProvider, relativePath);
                 if (samples is { Length: > 0 }) variants.Add(samples);
             }
 
             if (variants.Count > 0) _cachedSounds[effect] = variants;
-        }
-    }
-
-    private float[]? TryLoadModSamples(string filePath)
-    {
-        try
-        {
-            using var reader = new AudioFileReader(filePath);
-            return ReadAndNormalizeSamples(reader);
-        }
-        catch
-        {
-            return null;
         }
     }
 
