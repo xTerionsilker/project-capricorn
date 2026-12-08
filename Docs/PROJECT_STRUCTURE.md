@@ -75,7 +75,7 @@ project-capricorn/
     ├── SettingsWindow.xaml(.cs)       # Окно настроек (+ .Capri/.Hud/.Audio/.Media/.System.cs по вкладкам, Navigation.cs, Keybinds.cs)
     ├── Constants/
     │   ├── CapriPalette.cs            # Замороженные кисти фирменной палитры HUD
-    │   └── CapriPhrases.cs            # Шаблоны реплик и заголовков Капри (строго по 5 вариантов)
+    │   └── CapriPhrases.cs            # Шаблоны реплик и заголовков Капри (строго по 10 вариантов, переписаны с нуля без неактуальных функций)
     ├── Models/
     │   ├── AppSettings.cs             # Модель настроек приложения
     │   ├── IslandAnchor.cs           # 8 точек крепления островков, подписи и независимые расположения
