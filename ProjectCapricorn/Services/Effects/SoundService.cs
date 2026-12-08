@@ -65,7 +65,7 @@ public sealed class SoundService : ISoundPlayer
     private int _disposed;
 
     public bool IsEnabled { get; set; } = true;
-    public double Volume { get; set; } = 0.7;
+    public double Volume { get; set; } = 0.3;
 
     public static IReadOnlyDictionary<SoundEffect, string[]> BuiltInResourcePaths => ResourcePaths;
 

@@ -681,7 +681,7 @@
                                                   Style="{StaticResource CyberCheckBoxStyle}"
                                                   Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="SoundEnabledCheckBox_Changed" Unchecked="SoundEnabledCheckBox_Changed" />
-                                        <TextBlock x:Name="SoundVolumeLabel" Text="[70%]" Style="{StaticResource ValueBadgeStyle}" Typography.NumeralAlignment="Tabular" />
+                                        <TextBlock x:Name="SoundVolumeLabel" Text="[30%]" Style="{StaticResource ValueBadgeStyle}" Typography.NumeralAlignment="Tabular" />
                                     </DockPanel>
                                     <Slider x:Name="SoundVolumeSlider" Minimum="0" Maximum="100" TickFrequency="10"
                                             IsSnapToTickEnabled="True" TickPlacement="BottomRight"

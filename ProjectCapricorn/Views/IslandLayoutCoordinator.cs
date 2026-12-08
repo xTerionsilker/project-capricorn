@@ -12,9 +12,9 @@ internal sealed class IslandLayoutCoordinator
     private readonly List<IIslandLayoutParticipant> _participants = [];
     private readonly Dictionary<string, IslandAnchor> _anchors = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["music"] = IslandAnchor.TopRight,
+        ["music"] = IslandAnchor.TopCenter,
         ["battery"] = IslandAnchor.TopRight,
-        ["performance"] = IslandAnchor.TopRight
+        ["performance"] = IslandAnchor.TopLeft
     };
     private bool _isArranging;
 

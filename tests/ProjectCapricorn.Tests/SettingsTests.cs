@@ -25,10 +25,10 @@ public class SettingsTests
     }
 
     [Fact]
-    public void AppSettings_DefaultScreenGlitchLevel_IsOff()
+    public void AppSettings_DefaultScreenGlitchLevel_IsWeak()
     {
         var settings = new AppSettings();
-        Assert.Equal(ScreenGlitchLevel.Off, settings.ScreenGlitchLevel);
+        Assert.Equal(ScreenGlitchLevel.Weak, settings.ScreenGlitchLevel);
     }
 
     [Fact]
@@ -47,10 +47,10 @@ public class SettingsTests
     }
 
     [Fact]
-    public void AppSettings_DefaultSpeechEngine_IsSherpa()
+    public void AppSettings_DefaultSpeechEngine_IsGigaAM()
     {
         var settings = new AppSettings();
-        Assert.Equal(SpeechRecognitionEngine.Sherpa, settings.SpeechEngine);
+        Assert.Equal(SpeechRecognitionEngine.GigaAM, settings.SpeechEngine);
     }
 
     [Fact]
@@ -84,10 +84,10 @@ public class SettingsTests
     }
 
     [Fact]
-    public void AppSettings_DefaultAutoDownloadUpdates_IsFalse()
+    public void AppSettings_DefaultAutoDownloadUpdates_IsTrue()
     {
         var settings = new AppSettings();
-        Assert.False(settings.AutoDownloadUpdates);
+        Assert.True(settings.AutoDownloadUpdates);
     }
 
     [Fact]
@@ -201,14 +201,14 @@ public class SettingsTests
     }
 
     [Fact]
-    public void AppSettings_DefaultIslandAnchors_AreIndependent()
+    public void AppSettings_DefaultIslandAnchors_MatchExpectedDefaults()
     {
         var settings = new AppSettings();
         var anchors = IslandAnchors.FromSettings(settings);
 
-        Assert.Equal(IslandAnchor.TopRight, anchors.Music);
+        Assert.Equal(IslandAnchor.TopCenter, anchors.Music);
         Assert.Equal(IslandAnchor.TopRight, anchors.Battery);
-        Assert.Equal(IslandAnchor.TopRight, anchors.Performance);
+        Assert.Equal(IslandAnchor.TopLeft, anchors.Performance);
         Assert.Equal(8, IslandAnchorInfo.All.Count);
     }
 
@@ -237,11 +237,11 @@ public class SettingsTests
     }
 
     [Fact]
-    public void AppSettings_DefaultTransparencyFlags_AreFalse()
+    public void AppSettings_DefaultTransparencyFlags_AreTrue()
     {
         var settings = new AppSettings();
-        Assert.False(settings.IslandsTransparent);
-        Assert.False(settings.WindowsTransparent);
+        Assert.True(settings.IslandsTransparent);
+        Assert.True(settings.WindowsTransparent);
     }
 
     [Fact]
@@ -281,7 +281,7 @@ public class SettingsTests
                 ScalePercent = 200,
                 IdleTimeoutSeconds = 10,
                 ScreenGlitchLevel = ScreenGlitchLevel.Horrible,
-                SpeechEngine = SpeechRecognitionEngine.GigaAM,
+                SpeechEngine = SpeechRecognitionEngine.Sherpa,
                 SoundEnabled = false,
                 SoundVolume = 0.2,
                 DiscordRpcEnabled = false,
@@ -296,10 +296,10 @@ public class SettingsTests
 
             Assert.Equal(100, reset.ScalePercent);
             Assert.Equal(5, reset.IdleTimeoutSeconds);
-            Assert.Equal(ScreenGlitchLevel.Off, reset.ScreenGlitchLevel);
-            Assert.Equal(SpeechRecognitionEngine.Sherpa, reset.SpeechEngine);
+            Assert.Equal(ScreenGlitchLevel.Weak, reset.ScreenGlitchLevel);
+            Assert.Equal(SpeechRecognitionEngine.GigaAM, reset.SpeechEngine);
             Assert.True(reset.SoundEnabled);
-            Assert.Equal(0.7, reset.SoundVolume);
+            Assert.Equal(0.3, reset.SoundVolume);
             Assert.True(reset.DiscordRpcEnabled);
             Assert.Equal(MusicProvider.Spotify, reset.MusicProvider);
             Assert.False(reset.ResourceLimitEnabled);
@@ -326,7 +326,7 @@ public class SettingsTests
         AppSettings loaded = LoadSettingsFromJson(json);
 
         Assert.Equal(100, loaded.ScalePercent);
-        Assert.Equal(SpeechRecognitionEngine.Sherpa, loaded.SpeechEngine);
+        Assert.Equal(SpeechRecognitionEngine.GigaAM, loaded.SpeechEngine);
         Assert.NotNull(loaded.Keybinds);
         AssertDefaultKeybinds(loaded.Keybinds);
     }
@@ -337,7 +337,7 @@ public class SettingsTests
         AppSettings loaded = LoadSettingsFromJson("{\"ScalePercent\":200}");
 
         Assert.Equal(200, loaded.ScalePercent);
-        Assert.Equal(SpeechRecognitionEngine.Sherpa, loaded.SpeechEngine);
+        Assert.Equal(SpeechRecognitionEngine.GigaAM, loaded.SpeechEngine);
     }
 
     private static void AssertDefaultKeybinds(List<SettingKeybind> keybinds)
