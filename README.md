@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="ProjectCapricorn/Assets/Sprites/Character/1.png" alt="Капри" width="150" />
+  <img src="ProjectCapricorn/Resources/app.ico" alt="Иконка приложения Project Capricorn" width="150" />
   <h1>Project Capricorn</h1>
   <p><strong>Официальная документация</strong></p>
   <p>Интерактивный десктопный ассистент и цифровой компаньон («Капри») для Windows 11 в эстетике тёмного ретро-футуризма.</p>
