@@ -4,7 +4,7 @@
   <p><strong>цифровой компаньон «Капри» для Windows 11</strong></p>
   <p>Живой персонаж на рабочем столе, оффлайн-голосовой ассистент,<br/>текстовый терминал и компактные HUD-островки — в эстетике тёмного ретро-футуризма.</p>
   <p>
-    <img src="https://img.shields.io/badge/Version-2.1.0--release-0fff55?style=flat-square&labelColor=040014" alt="Версия 2.1.0-release" />
+    <img src="https://img.shields.io/badge/Version-2.2.0--release-0fff55?style=flat-square&labelColor=040014" alt="Версия 2.2.0-release" />
     <img src="https://img.shields.io/badge/Windows%2011-x64-040014?style=flat-square&labelColor=400a18&color=fe092b" alt="Windows 11 x64" />
     <img src="https://img.shields.io/badge/Voice-100%25%20offline-4280f1?style=flat-square&labelColor=040014" alt="Распознавание речи полностью офлайн" />
     <img src="https://img.shields.io/badge/License-MIT-0fff55?style=flat-square&labelColor=040014" alt="Лицензия MIT" />
