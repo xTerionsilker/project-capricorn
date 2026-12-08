@@ -16,14 +16,15 @@
         </TransformGroup>
     </Window.RenderTransform>
     <Grid>
-        <Path Data="M 16,0 L 560,0 L 560,444 L 544,460 L 0,460 L 0,16 Z"
+        <Path Data="M 24,0 L 560,0 L 560,436 L 536,460 L 0,460 L 0,24 Z"
               Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
-        <Path Data="M 16,0 L 560,0 L 560,444 L 544,460 L 0,460 L 0,16 Z"
+        <Path Data="M 24,0 L 560,0 L 560,436 L 536,460 L 0,460 L 0,24 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
-        <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
-        <Path Data="M 512,460 L 544,460 L 560,444 L 560,412" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 0,34 L 0,24 L 24,0 L 38,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 504,460 L 536,460 L 560,436 L 560,404" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
         <Path Data="M 546,0 L 560,0 L 560,14" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
         <Path Data="M 0,446 L 0,460 L 14,460" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Rectangle Width="6" HorizontalAlignment="Left" Margin="0,24,0,24" Fill="#fe092b" IsHitTestVisible="False" />
 
         <Grid x:Name="RootContentGrid" Margin="24,18,24,18">
             <Grid.RowDefinitions>
@@ -36,23 +37,22 @@
             </Grid.RowDefinitions>
 
             <DockPanel Grid.Row="0" LastChildFill="False">
-                <TextBlock FontSize="13.5" VerticalAlignment="Center">
+                <TextBlock FontSize="20" VerticalAlignment="Center">
                     <Run Text="[UPDATE] " Foreground="#0fff55" FontWeight="Bold" />
                     <Run Text="CAPRI//OTA_LINK" Foreground="#f0f1f5" FontWeight="Bold" />
                 </TextBlock>
-                <Button x:Name="CloseBtn" Content="[X]" Width="32" Height="24"
+                <Button x:Name="CloseBtn" Content="[X]" Width="40" Height="30" Style="{StaticResource CyberHudButtonPlainStyle}"
                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b" BorderBrush="#fe092b"
                         BorderThickness="1" Click="LaterButton_Click"
-                        Style="{StaticResource CyberHudButtonStyle}"
                         AutomationProperties.Name="Закрыть окно обновления" ToolTip="Отложить (Esc)"
-                        DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
+                        DockPanel.Dock="Right" FontWeight="Bold" FontSize="13" />
                 <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
                         Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
                     <TextBlock Text="GITHUB://RELEASES_API" Foreground="#4280f1" FontSize="10" FontWeight="Bold" />
                 </Border>
             </DockPanel>
 
-            <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,10,0,10" />
+            <Rectangle Grid.Row="1" Height="2" Fill="#fe092b" Margin="0,12,0,12" />
 
             <Border Grid.Row="2" BorderBrush="#664280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="12,10" Margin="0,0,0,10">
                 <Grid>
@@ -61,7 +61,7 @@
                         <ColumnDefinition Width="10" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="VersionSummaryText" Grid.Column="0" Foreground="#0fff55" FontSize="12.5" FontWeight="Bold"
+                    <TextBlock x:Name="VersionSummaryText" Grid.Column="0" Foreground="#0fff55" FontSize="16" FontWeight="Bold"
                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     <Border Grid.Column="2" BorderBrush="#4280f1" BorderThickness="1" Background="#144280f1" Padding="8,2" VerticalAlignment="Center">
                         <TextBlock x:Name="SizeText" Foreground="#4280f1" FontSize="11" FontWeight="Bold" />
@@ -91,9 +91,9 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Button x:Name="UpdateBtn" Grid.Column="0" Content="[ОБНОВИТЬ]" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}"
-                        Foreground="#0fff55" BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold"
-                        Style="{StaticResource CyberHudButtonStyle}" Click="UpdateButton_Click" />
+                <Button x:Name="UpdateBtn" Grid.Column="0" Content="[ОБНОВИТЬ]" Height="38" Background="#0fff55"
+                        Foreground="#040014" BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold"
+                        Style="{StaticResource CyberHudButtonSolidStyle}" Click="UpdateButton_Click" />
                 <Button x:Name="LaterBtn" Grid.Column="2" Content="[ПОЗЖЕ]" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}"
                         Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold"
                         Style="{StaticResource CyberHudButtonStyle}" Click="LaterButton_Click" />

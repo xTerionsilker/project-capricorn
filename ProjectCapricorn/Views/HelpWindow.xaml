@@ -20,10 +20,10 @@
                               Cursor="Hand" FocusVisualStyle="{x:Null}">
                     <ToggleButton.Template>
                         <ControlTemplate TargetType="ToggleButton">
-                            <Border x:Name="HeaderBorder" Background="Transparent" Padding="12,10">
+                            <Border x:Name="HeaderBorder" Background="Transparent" Padding="14,12">
                                 <DockPanel>
                                     <TextBlock x:Name="ToggleMarker" Text="[+]" Foreground="#4280f1"
-                                               FontSize="13" FontWeight="Bold" Margin="0,0,8,0"
+                                               FontSize="16" FontWeight="Bold" Margin="0,0,10,0"
                                                VerticalAlignment="Center" />
                                     <ContentPresenter ContentSource="Content" VerticalAlignment="Center" />
                                 </DockPanel>
@@ -45,7 +45,7 @@
                         </ControlTemplate>
                     </ToggleButton.Template>
                 </ToggleButton>
-                <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" Margin="12,2,12,10" />
+                <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" Margin="16,4,16,12" />
             </StackPanel>
             <ControlTemplate.Triggers>
                 <Trigger Property="IsExpanded" Value="True">
@@ -66,7 +66,7 @@
                         <Border x:Name="TabBorder" Background="{DynamicResource HudPanelBackgroundBrush}"
                                 BorderBrush="#664280f1" BorderThickness="1" Margin="0,0,10,10" Padding="14,8">
                             <StackPanel Orientation="Horizontal">
-                                <Rectangle x:Name="Indicator" Width="3" Height="12" Fill="#4280f1" Margin="0,0,8,0" />
+                                <Rectangle x:Name="Indicator" Width="6" Height="14" Fill="#4280f1" Margin="0,0,10,0" />
                                 <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
@@ -74,7 +74,7 @@
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="TabBorder" Property="Background" Value="#160fff55" />
                                 <Setter TargetName="TabBorder" Property="BorderBrush" Value="#0fff55" />
-                                <Setter TargetName="Indicator" Property="Fill" Value="#0fff55" />
+                                <Setter TargetName="Indicator" Property="Fill" Value="#fe092b" />
                                 <Setter Property="Foreground" Value="#0fff55" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -99,14 +99,15 @@
         </TransformGroup>
     </Window.RenderTransform>
     <Grid>
-        <Path Data="M 18,0 L 880,0 L 880,622 L 862,640 L 0,640 L 0,18 Z"
+        <Path Data="M 28,0 L 880,0 L 880,612 L 852,640 L 0,640 L 0,28 Z"
               Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
-        <Path Data="M 18,0 L 880,0 L 880,622 L 862,640 L 0,640 L 0,18 Z"
+        <Path Data="M 28,0 L 880,0 L 880,612 L 852,640 L 0,640 L 0,28 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
-        <Path Data="M 0,28 L 0,18 L 18,0 L 32,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
-        <Path Data="M 848,640 L 862,640 L 880,622 L 880,608" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 0,38 L 0,28 L 28,0 L 42,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 838,640 L 852,640 L 880,612 L 880,598" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
         <Path Data="M 864,0 L 880,0 L 880,16" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
         <Path Data="M 0,624 L 0,640 L 16,640" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Rectangle Width="6" HorizontalAlignment="Left" Margin="0,28,0,28" Fill="#fe092b" IsHitTestVisible="False" />
 
         <Grid x:Name="RootContentGrid" Margin="24,18,24,18">
             <Grid.RowDefinitions>
@@ -117,23 +118,23 @@
             </Grid.RowDefinitions>
 
             <DockPanel Grid.Row="0" LastChildFill="False">
-                <TextBlock FontSize="13.5" VerticalAlignment="Center">
+                <TextBlock FontSize="20" VerticalAlignment="Center">
                     <Run Text="[HELP] " Foreground="#0fff55" FontWeight="Bold" />
                     <Run Text="CAPRI//COMMAND_REFERENCE" Foreground="#f0f1f5" FontWeight="Bold" />
                 </TextBlock>
-                <Button Content="[X]" Width="32" Height="24"
+                <Button Content="[X]" Width="40" Height="30"
                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b" BorderBrush="#fe092b"
                         BorderThickness="1" Click="CloseButton_Click"
-                        Style="{StaticResource CyberHudButtonStyle}"
+                        Style="{StaticResource CyberHudButtonPlainStyle}"
                         AutomationProperties.Name="Закрыть справку" ToolTip="Закрыть (Esc)"
-                        DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
+                        DockPanel.Dock="Right" FontWeight="Bold" FontSize="13" />
                 <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
                         Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
                     <TextBlock Text="DB://EMBEDDED_JSON · SYNC://GITHUB" Foreground="#4280f1" FontSize="10" FontWeight="Bold" />
                 </Border>
             </DockPanel>
 
-            <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,10,0,12" />
+            <Rectangle Grid.Row="1" Height="2" Fill="#fe092b" Margin="0,12,0,14" />
 
             <TabControl x:Name="HelpTabControl" Grid.Row="2" Background="Transparent" BorderThickness="0"
                         Padding="0" SelectionChanged="HelpTabControl_SelectionChanged">

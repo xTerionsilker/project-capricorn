@@ -73,11 +73,11 @@
             <Border x:Name="FocusIndicator"
                     Visibility="Collapsed"
                     VerticalAlignment="Bottom" HorizontalAlignment="Center"
-                    Margin="0,0,0,-20" Padding="10,4"
-                    Background="#040014" BorderBrush="#0fff55" BorderThickness="1"
+                    Margin="0,0,0,-20" Padding="14,6"
+                    Background="#040014" BorderBrush="#0fff55" BorderThickness="4,1,1,1"
                     IsHitTestVisible="False">
                 <TextBlock Text="[FOCUS//DND]" Foreground="#0fff55"
-                           FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace" FontSize="10" />
+                           FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace" FontSize="11" />
             </Border>
         </Grid>
     </Grid>

@@ -157,16 +157,16 @@
                     <ControlTemplate TargetType="Slider">
                         <Grid>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="20" />
+                                <RowDefinition Height="24" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Border Grid.Row="0" Height="6" Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center" />
+                            <Border Grid.Row="0" Height="8" Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center" />
                             <Track x:Name="PART_Track" Grid.Row="0">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="4" Background="#4280f1" Margin="1,0,0,0" VerticalAlignment="Center" />
+                                                <Border Height="6" Background="#4280f1" Margin="1,0,0,0" VerticalAlignment="Center" />
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
@@ -184,9 +184,9 @@
                                     <Thumb>
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border x:Name="ThumbBorder" Width="10" Height="18" Background="{DynamicResource HudWindowBackgroundBrush}"
+                                                <Border x:Name="ThumbBorder" Width="12" Height="22" Background="{DynamicResource HudWindowBackgroundBrush}"
                                                         BorderBrush="#0fff55" BorderThickness="1.5">
-                                                    <Rectangle x:Name="ThumbCore" Width="2" Height="10" Fill="#0fff55" />
+                                                    <Rectangle x:Name="ThumbCore" Width="3" Height="12" Fill="#0fff55" />
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
@@ -223,15 +223,15 @@
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Foreground" Value="#4280f1" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="14" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
                         <Border x:Name="TabBorder" Background="{DynamicResource HudPanelBackgroundBrush}"
-                                BorderBrush="#444280f1" BorderThickness="1" Margin="0,0,0,6" Padding="14,11">
+                                BorderBrush="#444280f1" BorderThickness="1" Margin="0,0,0,6" Padding="16,12">
                             <DockPanel LastChildFill="False">
-                                <Rectangle x:Name="Indicator" Width="3" Height="14" Fill="#4280f1" Margin="0,0,8,0" DockPanel.Dock="Left" />
+                                <Rectangle x:Name="Indicator" Width="6" Height="16" Fill="#4280f1" Margin="0,0,10,0" DockPanel.Dock="Left" />
                                 <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
                                 <TextBlock x:Name="ArrowMarker" Text="&gt;" Foreground="#4280f1" FontSize="11"
                                            DockPanel.Dock="Right" VerticalAlignment="Center" Opacity="0.4" />
@@ -241,7 +241,7 @@
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="TabBorder" Property="Background" Value="#160fff55" />
                                 <Setter TargetName="TabBorder" Property="BorderBrush" Value="#0fff55" />
-                                <Setter TargetName="Indicator" Property="Fill" Value="#0fff55" />
+                                <Setter TargetName="Indicator" Property="Fill" Value="#fe092b" />
                                 <Setter TargetName="ArrowMarker" Property="Foreground" Value="#0fff55" />
                                 <Setter TargetName="ArrowMarker" Property="Opacity" Value="1" />
                                 <Setter Property="Foreground" Value="#0fff55" />
@@ -265,9 +265,9 @@
 
         <Style x:Key="CyberCardBorderStyle" TargetType="Border">
             <Setter Property="BorderBrush" Value="#664280f1" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderThickness" Value="3,1,1,1" />
             <Setter Property="Background" Value="{DynamicResource HudPanelBackgroundBrush}" />
-            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="Padding" Value="18,14" />
             <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
         <Style x:Key="CyberDangerCardBorderStyle" TargetType="Border" BasedOn="{StaticResource CyberCardBorderStyle}">
@@ -275,12 +275,12 @@
         </Style>
         <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="#0fff55" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
         <Style x:Key="ValueBadgeStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="#4280f1" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
@@ -307,6 +307,16 @@
             <Setter Property="Foreground" Value="#fe092b" />
             <Setter Property="BorderBrush" Value="#fe092b" />
         </Style>
+        <Style x:Key="CyberActionButtonPlainStyle" TargetType="Button" BasedOn="{StaticResource Capricorn.ButtonPlain}">
+            <Setter Property="Background" Value="{DynamicResource HudWindowBackgroundBrush}" />
+            <Setter Property="Foreground" Value="#4280f1" />
+            <Setter Property="BorderBrush" Value="#4280f1" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
     </Window.Resources>
 
     <Window.RenderTransform>
@@ -318,14 +328,15 @@
 
     <Grid>
         <!-- Корпус окна 980x640 со срезанными углами (Chamfer) -->
-        <Path Data="M 18,0 L 980,0 L 980,622 L 962,640 L 0,640 L 0,18 Z"
+        <Path Data="M 28,0 L 980,0 L 980,612 L 952,640 L 0,640 L 0,28 Z"
               Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
-        <Path Data="M 18,0 L 980,0 L 980,622 L 962,640 L 0,640 L 0,18 Z"
+        <Path Data="M 28,0 L 980,0 L 980,612 L 952,640 L 0,640 L 0,28 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
-        <Path Data="M 0,28 L 0,18 L 18,0 L 32,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
-        <Path Data="M 948,640 L 962,640 L 980,622 L 980,608" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 0,38 L 0,28 L 28,0 L 42,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 938,640 L 952,640 L 980,612 L 980,598" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
         <Path Data="M 964,0 L 980,0 L 980,16" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
         <Path Data="M 0,624 L 0,640 L 16,640" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Rectangle Width="6" HorizontalAlignment="Left" Margin="0,28,0,28" Fill="#fe092b" IsHitTestVisible="False" />
 
         <Grid x:Name="RootContentGrid" Margin="24,18,24,18">
             <Grid.RowDefinitions>
@@ -336,31 +347,31 @@
             </Grid.RowDefinitions>
 
             <DockPanel Grid.Row="0" LastChildFill="False">
-                <TextBlock FontSize="13.5" VerticalAlignment="Center">
+                <TextBlock FontSize="20" VerticalAlignment="Center">
                     <Run Text="[ONLINE] " Foreground="#fe092b" FontWeight="Bold" />
                     <Run Text="CAPRI//CONFIG_LINK" Foreground="#f0f1f5" FontWeight="Bold" />
                     <Run x:Name="VersionRun" Text="" Foreground="#4280f1" FontSize="11.5" FontWeight="Normal" />
                 </TextBlock>
-                <Button Content="[X]" Width="34" Height="26" Padding="0"
-                        Style="{StaticResource CyberHudButtonStyle}"
+                <Button Content="[X]" Width="42" Height="32" Padding="0"
+                        Style="{StaticResource CyberHudButtonPlainStyle}"
                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
                         BorderBrush="#fe092b" BorderThickness="1" Cursor="Hand" Click="CloseButton_Click"
                         AutomationProperties.Name="Закрыть настройки" ToolTip="Закрыть (Esc)"
-                        DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
+                        DockPanel.Dock="Right" FontWeight="Bold" FontSize="13" />
                 <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
-                        Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
-                    <TextBlock Text="SYS://WIN11_X64 · ADMIN" Foreground="#4280f1" FontSize="10" FontWeight="Bold" />
+                        Padding="10,4" Margin="0,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="SYS://WIN11_X64 · ADMIN" Foreground="#4280f1" FontSize="11" FontWeight="Bold" />
                 </Border>
             </DockPanel>
-            <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,10,0,12" />
+            <Rectangle Grid.Row="1" Height="2" Fill="#fe092b" Margin="0,12,0,14" />
 
             <TabControl x:Name="SettingsTabControl" Grid.Row="2" TabStripPlacement="Left"
                         Background="Transparent" BorderThickness="0" Margin="0,0,0,12"
                         SelectionChanged="SettingsTabControl_SelectionChanged">
                 <TabControl.Resources>
                     <Style TargetType="TabPanel">
-                        <Setter Property="Width" Value="224" />
-                        <Setter Property="Margin" Value="0,0,16,0" />
+                        <Setter Property="Width" Value="204" />
+                        <Setter Property="Margin" Value="0,0,18,0" />
                     </Style>
                 </TabControl.Resources>
 
@@ -884,7 +895,7 @@
                                                   Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}" />
                                         <Button x:Name="RefreshUsbDrivesBtn" Grid.Column="2" Content="[↻]" ToolTip="Обновить список флешек"
                                                 AutomationProperties.Name="Обновить список флешек"
-                                                Height="28" Width="38" Padding="0" Style="{StaticResource CyberActionButtonStyle}"
+                                                Height="28" Width="38" Padding="0" Style="{StaticResource CyberActionButtonPlainStyle}"
                                                 Click="RefreshUsbDrivesButton_Click" />
                                         <Button x:Name="SaveUsbTriggerBtn" Grid.Column="4" Content="[СОХРАНИТЬ]"
                                                 Height="28" Style="{StaticResource CyberSuccessButtonStyle}"

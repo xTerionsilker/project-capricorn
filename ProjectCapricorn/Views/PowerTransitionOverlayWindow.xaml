@@ -29,15 +29,16 @@
                     Background="#F0040014"
                     BorderBrush="#fe092b"
                     BorderThickness="1.5"
-                    Padding="24,20"
+                    Padding="28,24"
                     Opacity="0">
                 <StackPanel>
+                    <Rectangle Height="3" Fill="#fe092b" Margin="0,0,0,12" />
                     <DockPanel Margin="0,0,0,10">
                         <TextBlock x:Name="HeaderTagText"
                                    Text="[SYS::POWER_DOWN]"
                                    Foreground="#fe092b"
                                    FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
-                                   FontSize="12"
+                                   FontSize="13"
                                    FontWeight="Bold" />
                         <TextBlock x:Name="TelemetryCodeText"
                                    Text="0x000000FF"
@@ -52,7 +53,7 @@
                                Text="INITIATING SYSTEM SHUTDOWN…"
                                Foreground="#f0f1f5"
                                FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
-                               FontSize="17"
+                               FontSize="22"
                                FontWeight="Bold"
                                Margin="0,0,0,6" />
 
@@ -60,14 +61,15 @@
                                Text="FLUSHING BUFFERS // CUTTING POWER RAIL"
                                Foreground="#A6f0f1f5"
                                FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
-                               FontSize="11"
-                               Margin="0,0,0,16" />
+                               FontSize="12"
+                               Margin="0,0,0,18" />
 
-                    <Border Height="8" Background="#144280f1" BorderBrush="#4280f1" BorderThickness="1">
+                    <Border Height="12" Background="#144280f1" BorderBrush="#4280f1" BorderThickness="1">
                         <Rectangle x:Name="ProgressFill"
                                    HorizontalAlignment="Left"
                                    Width="0"
-                                   Fill="#fe092b" />
+                                   Fill="#fe092b"
+                                   OpacityMask="{StaticResource HudSegmentMaskBrush}" />
                     </Border>
                 </StackPanel>
             </Border>

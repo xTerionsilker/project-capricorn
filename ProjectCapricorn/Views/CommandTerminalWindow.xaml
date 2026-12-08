@@ -15,14 +15,15 @@
         </TransformGroup>
     </Window.RenderTransform>
     <Grid>
-        <Path Data="M 16,0 L 720,0 L 720,464 L 704,480 L 0,480 L 0,16 Z"
+        <Path Data="M 24,0 L 720,0 L 720,456 L 696,480 L 0,480 L 0,24 Z"
               Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
-        <Path Data="M 16,0 L 720,0 L 720,464 L 704,480 L 0,480 L 0,16 Z"
+        <Path Data="M 24,0 L 720,0 L 720,456 L 696,480 L 0,480 L 0,24 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
-        <Path Data="M 0,24 L 0,16 L 16,0 L 28,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
-        <Path Data="M 672,480 L 704,480 L 720,464 L 720,432" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 0,34 L 0,24 L 24,0 L 38,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 664,480 L 696,480 L 720,456 L 720,424" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
         <Path Data="M 706,0 L 720,0 L 720,14" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
         <Path Data="M 0,466 L 0,480 L 14,480" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Rectangle Width="6" HorizontalAlignment="Left" Margin="0,24,0,24" Fill="#fe092b" IsHitTestVisible="False" />
 
         <Grid x:Name="RootContentGrid" Margin="24,18,24,18">
             <Grid.RowDefinitions>
@@ -34,30 +35,30 @@
             </Grid.RowDefinitions>
 
             <DockPanel Grid.Row="0" LastChildFill="False">
-                <TextBlock FontSize="13.5" VerticalAlignment="Center">
+                <TextBlock FontSize="20" VerticalAlignment="Center">
                     <Run Text="[TERMINAL] " Foreground="#0fff55" FontWeight="Bold" />
                     <Run Text="CAPRI//CMD_INPUT" Foreground="#f0f1f5" FontWeight="Bold" />
                 </TextBlock>
-                <Button Content="[X]" Width="32" Height="24"
+                <Button Content="[X]" Width="40" Height="30"
                         Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b" BorderBrush="#fe092b"
                         BorderThickness="1" Click="CloseButton_Click"
-                        Style="{StaticResource CyberHudButtonStyle}"
+                        Style="{StaticResource CyberHudButtonPlainStyle}"
                         AutomationProperties.Name="Закрыть терминал" ToolTip="Закрыть (Esc)"
-                        DockPanel.Dock="Right" FontWeight="Bold" FontSize="11" />
+                        DockPanel.Dock="Right" FontWeight="Bold" FontSize="13" />
                 <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
                         Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
                     <TextBlock Text="SHELL://DIRECT_DISPATCH" Foreground="#4280f1" FontSize="10" FontWeight="Bold" />
                 </Border>
             </DockPanel>
 
-            <Rectangle Grid.Row="1" Height="1" Fill="#fe092b" Margin="0,10,0,8" />
+            <Rectangle Grid.Row="1" Height="2" Fill="#fe092b" Margin="0,12,0,10" />
 
             <DockPanel Grid.Row="2" LastChildFill="False" Margin="0,0,0,8">
                 <TextBlock Text="HINT: &quot;help&quot; / &quot;?&quot; — список · &quot;cls&quot; — очистить" Foreground="#A6f0f1f5" FontSize="10.5" />
                 <TextBlock Text="ENTER: ВЫПОЛНИТЬ" Foreground="#0fff55" FontSize="10.5" FontWeight="Bold" DockPanel.Dock="Right" />
             </DockPanel>
 
-            <Border Grid.Row="3" BorderBrush="#664280f1" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="12,10" Margin="0,0,0,10">
+            <Border Grid.Row="3" BorderBrush="#664280f1" BorderThickness="3,1,1,1" Background="{DynamicResource HudPanelBackgroundBrush}" Padding="16,14" Margin="0,0,0,10">
                 <ScrollViewer x:Name="OutputScrollViewer" VerticalScrollBarVisibility="Auto">
                     <TextBox x:Name="OutputTextBlock" Foreground="#f0f1f5" FontSize="12"
                              Background="Transparent" BorderThickness="0" Padding="0"
@@ -87,10 +88,10 @@
                     <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" BorderBrush="#0fff55" BorderThickness="1" Background="#140fff55" Padding="8,0" Height="32" Margin="0,0,8,0">
-                    <TextBlock Text="CAPRI:\&gt;" Foreground="#0fff55" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                <Border Grid.Column="0" BorderBrush="#0fff55" BorderThickness="3,1,1,1" Background="#140fff55" Padding="12,0" Height="38" Margin="0,0,8,0">
+                    <TextBlock Text="CAPRI:\&gt;" Foreground="#0fff55" FontSize="13" FontWeight="Bold" VerticalAlignment="Center" />
                 </Border>
-                <TextBox x:Name="CommandInputBox" Grid.Column="1" Height="32" Padding="10,5"
+                <TextBox x:Name="CommandInputBox" Grid.Column="1" Height="38" Padding="12,5"
                          Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#f0f1f5" CaretBrush="#0fff55"
                          BorderThickness="1" FontSize="12"
                          AutomationProperties.Name="Поле ввода команды"
@@ -106,10 +107,10 @@
                         </Style>
                     </TextBox.Style>
                 </TextBox>
-                <Button Grid.Column="3" Content="[RUN]" Width="84" Height="32" AutomationProperties.Name="Выполнить команду"
-                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55" BorderBrush="#0fff55"
-                        BorderThickness="1" FontWeight="Bold" FontSize="11.5"
-                        Style="{StaticResource CyberHudButtonStyle}" Click="RunButton_Click" />
+                <Button Grid.Column="3" Content="[RUN]" Width="96" Height="38" AutomationProperties.Name="Выполнить команду"
+                        Background="#0fff55" Foreground="#040014" BorderBrush="#0fff55"
+                        BorderThickness="1" FontWeight="Bold" FontSize="12.5"
+                        Style="{StaticResource CyberHudButtonSolidStyle}" Click="RunButton_Click" />
             </Grid>
         </Grid>
     </Grid>

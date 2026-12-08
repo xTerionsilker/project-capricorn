@@ -30,13 +30,13 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" LastChildFill="False">
-                    <TextBlock Text="[03/TELEMETRY]" Foreground="#4280f1" FontSize="9" FontWeight="Bold" />
+                    <TextBlock Text="[03/TELEMETRY]" Foreground="#f0f1f5" FontSize="10" FontWeight="Bold" />
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <TextBlock x:Name="AlertBadge" Text="[!]" Foreground="#fe092b"
-                                   FontSize="9" FontWeight="Bold" Margin="0,0,4,0"
+                                   FontSize="10.5" FontWeight="Bold" Margin="0,0,4,0"
                                    Visibility="Collapsed" />
                         <TextBlock x:Name="CompactStatusBadge" Text="[OK]" Foreground="#0fff55"
-                                   FontSize="9" FontWeight="Bold" />
+                                   FontSize="10.5" FontWeight="Bold" />
                     </StackPanel>
                 </DockPanel>
                 <UniformGrid Grid.Row="1" Columns="6" Margin="0,1,0,0">
@@ -93,9 +93,9 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,5">
-                    <TextBlock Text="[03/TELEMETRY]" Foreground="#4280f1" FontSize="9" FontWeight="Bold" />
+                    <TextBlock Text="[03/TELEMETRY]" Foreground="#f0f1f5" FontSize="10" FontWeight="Bold" />
                     <TextBlock x:Name="ExpandedStatusBadge" Text="[OK]" Foreground="#0fff55"
-                               FontSize="9" FontWeight="Bold" DockPanel.Dock="Right" />
+                               FontSize="10.5" FontWeight="Bold" DockPanel.Dock="Right" />
                 </DockPanel>
                 <Grid Grid.Row="1">
                     <Grid.RowDefinitions>
@@ -155,7 +155,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Rectangle Grid.Row="0" Width="6" Height="1" Fill="#4280f1" HorizontalAlignment="Right" />
-            <Rectangle x:Name="SpineBar" Grid.Row="1" Width="3" Margin="0,2,4,2"
+            <Rectangle x:Name="SpineBar" Grid.Row="1" Width="5" Margin="0,2,3,2"
                        Fill="#0fff55" HorizontalAlignment="Right" />
             <Rectangle Grid.Row="2" Width="6" Height="1" Fill="#4280f1" HorizontalAlignment="Right" />
         </Grid>

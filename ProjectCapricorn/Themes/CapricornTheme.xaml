@@ -37,19 +37,19 @@
 
     <Style x:Key="Capricorn.Title" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Capricorn.FontMono}" />
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="17" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{StaticResource Capricorn.White}" />
     </Style>
     <Style x:Key="Capricorn.SectionTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Capricorn.FontMono}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{StaticResource Capricorn.Green}" />
     </Style>
     <Style x:Key="Capricorn.Badge" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Capricorn.FontMono}" />
-        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{StaticResource Capricorn.Blue}" />
     </Style>
@@ -61,9 +61,9 @@
 
     <Style x:Key="Capricorn.Card" TargetType="Border">
         <Setter Property="BorderBrush" Value="{StaticResource Capricorn.Blue28}" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderThickness" Value="3,1,1,1" />
         <Setter Property="Background" Value="{StaticResource Capricorn.Panel}" />
-        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="Padding" Value="16,14" />
         <Setter Property="Margin" Value="0,0,0,10" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
@@ -87,7 +87,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="BtnBorder" Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="3,1,1,1"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
@@ -116,6 +116,35 @@
     <Style x:Key="Capricorn.ButtonDanger" TargetType="Button" BasedOn="{StaticResource Capricorn.Button}">
         <Setter Property="Foreground" Value="{StaticResource Capricorn.Red}" />
         <Setter Property="BorderBrush" Value="{StaticResource Capricorn.Red}" />
+    </Style>
+
+    <!-- Plain-вариант без левой кромки: для иконочных кнопок (крестик, обновить), где акцент сжимает глиф -->
+    <Style x:Key="Capricorn.ButtonPlain" TargetType="Button" BasedOn="{StaticResource Capricorn.Button}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="BtnBorder" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource Capricorn.Blue18}" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource Capricorn.White}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource Capricorn.Green14}" />
+                            <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource Capricorn.Green}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource Capricorn.Green22}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style x:Key="Capricorn.TextBox" TargetType="TextBox">
