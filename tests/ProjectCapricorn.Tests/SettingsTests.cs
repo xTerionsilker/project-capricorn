@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Input;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 using Xunit;
@@ -303,11 +304,11 @@ public class SettingsTests
             Assert.Equal(MusicProvider.Spotify, reset.MusicProvider);
             Assert.False(reset.ResourceLimitEnabled);
             Assert.Null(reset.UsbTriggerVolumeSerial);
-            Assert.Empty(reset.Keybinds);
+            AssertDefaultKeybinds(reset.Keybinds);
 
             Assert.Equal(reset.ScalePercent, reloaded.ScalePercent);
             Assert.Equal(reset.SpeechEngine, reloaded.SpeechEngine);
-            Assert.Empty(reloaded.Keybinds);
+            AssertDefaultKeybinds(reloaded.Keybinds);
         }
         finally
         {
@@ -327,7 +328,7 @@ public class SettingsTests
         Assert.Equal(100, loaded.ScalePercent);
         Assert.Equal(SpeechRecognitionEngine.Sherpa, loaded.SpeechEngine);
         Assert.NotNull(loaded.Keybinds);
-        Assert.Empty(loaded.Keybinds);
+        AssertDefaultKeybinds(loaded.Keybinds);
     }
 
     [Fact]
@@ -337,6 +338,17 @@ public class SettingsTests
 
         Assert.Equal(200, loaded.ScalePercent);
         Assert.Equal(SpeechRecognitionEngine.Sherpa, loaded.SpeechEngine);
+    }
+
+    private static void AssertDefaultKeybinds(List<SettingKeybind> keybinds)
+    {
+        var modifiers = ModifierKeys.Control | ModifierKeys.Alt;
+        Assert.Equal(3, keybinds.Count);
+        Assert.Equal(
+            [BindableSetting.ResourceLimit, BindableSetting.DiscordRpc, BindableSetting.FocusMode],
+            keybinds.Select(b => b.Setting).ToArray());
+        Assert.All(keybinds, bind => Assert.Equal(modifiers, bind.Modifiers));
+        Assert.Equal([Key.Space, Key.A, Key.Z], keybinds.Select(b => b.Key).ToArray());
     }
 
     private static AppSettings LoadSettingsFromJson(string json)

@@ -374,7 +374,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
             OnFocusModeChanged(defaults.FocusModeEnabled);
             OnPerformanceIslandChanged(defaults.PerformanceIslandEnabled);
             OnIslandAnchorsChanged(IslandAnchors.FromSettings(defaults));
-            OnKeybindsChanged([]);
+            OnKeybindsChanged(defaults.Keybinds);
         }
         finally
         {

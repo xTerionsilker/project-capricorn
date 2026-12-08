@@ -176,7 +176,7 @@ project-capricorn/
 - `GlobalHotkeyService.cs` — глобальные бинды (`RegisterHotKey` / `WM_HOTKEY`).
 
 ### Система, обслуживание и жизненный цикл (`Services/System/`)
-- `SettingsService.cs`, `SingleInstanceGuard.cs` — хранение JSON-настроек в `%AppData%/ProjectCapricorn` и защита от двойного запуска (`Mutex`). Загрузка настроек строгая (`UnmappedMemberHandling.Disallow`, проверка `Enum.IsDefined` всех persisted enum и непустого `Keybinds`): повреждённый или несовместимый `settings.json` не мигрируется, а целиком сбрасывается к настройкам по умолчанию с перезаписью файла; отсутствующий файл — первый запуск с дефолтами.
+- `SettingsService.cs`, `SingleInstanceGuard.cs` — хранение JSON-настроек в `%AppData%/ProjectCapricorn` и защита от двойного запуска (`Mutex`). Загрузка настроек строгая (`UnmappedMemberHandling.Disallow`, проверка `Enum.IsDefined` всех persisted enum и непустого `Keybinds`): повреждённый или несовместимый `settings.json` не мигрируется, а целиком сбрасывается к настройкам по умолчанию с перезаписью файла; отсутствующий файл — первый запуск с дефолтами. Дефолтные бинды (`AppSettings.Keybinds`): `Ctrl+Alt+Space` → `ResourceLimit`, `Ctrl+Alt+A` → `DiscordRpc`, `Ctrl+Alt+Z` → `FocusMode`; валидный существующий файл загружается как есть, бинды в него не подмешиваются.
 - `AutoStartService.cs`, `UsbTriggerService.cs` (+ `TaskSchedulerHelper.cs`) — автозапуск через Планировщик заданий и триггер запуска/выхода по USB-флешке.
 - `ResourceLimiterService.cs` — режим экономии ресурсов (EcoQoS, приоритет процесса, сжатие памяти).
 - `UpdateService.cs`, `UninstallService.cs` — проверка/загрузка релизов GitHub и полное автоудаление приложения.

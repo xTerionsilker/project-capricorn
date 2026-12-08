@@ -1,3 +1,5 @@
+using System.Windows.Input;
+
 namespace ProjectCapricorn.Models;
 
 public enum ScreenGlitchLevel
@@ -60,7 +62,12 @@ public class AppSettings
     public bool ResourceLimitEnabled { get; set; }
     public string? UsbTriggerVolumeSerial { get; set; }
     public string? UsbTriggerDriveLabel { get; set; }
-    public List<SettingKeybind> Keybinds { get; set; } = [];
+    public List<SettingKeybind> Keybinds { get; set; } =
+    [
+        new SettingKeybind { Setting = BindableSetting.ResourceLimit, Modifiers = ModifierKeys.Control | ModifierKeys.Alt, Key = Key.Space },
+        new SettingKeybind { Setting = BindableSetting.DiscordRpc, Modifiers = ModifierKeys.Control | ModifierKeys.Alt, Key = Key.A },
+        new SettingKeybind { Setting = BindableSetting.FocusMode, Modifiers = ModifierKeys.Control | ModifierKeys.Alt, Key = Key.Z }
+    ];
 }
 
 public readonly record struct DiscordPresenceOptions(

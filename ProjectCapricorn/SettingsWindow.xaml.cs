@@ -335,6 +335,16 @@ public partial class SettingsWindow : Window
         UpdateUsbTriggerStatus();
 
         _keybinds.Clear();
+        if (settings.Keybinds != null)
+        {
+            _keybinds.AddRange(settings.Keybinds.Select(b => new SettingKeybind
+            {
+                Id = b.Id,
+                Setting = b.Setting,
+                Modifiers = b.Modifiers,
+                Key = b.Key
+            }));
+        }
         RefreshKeybindsList();
         InitializeMicrophoneSelector(settings.MicrophoneDeviceName);
         InitializeMonitorSelector(settings.SelectedMonitorDeviceName);
