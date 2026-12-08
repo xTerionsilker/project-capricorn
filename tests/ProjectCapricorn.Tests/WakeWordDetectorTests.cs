@@ -12,6 +12,9 @@ public class WakeWordDetectorTests
     [InlineData("каприкорн следующий трек", "следующий трек")]
     [InlineData("Capri play", "play")]
     [InlineData("КАПРИКОРН найди трек metallica", "найди трек metallica")]
+    [InlineData("любимая пауза", "пауза")]
+    [InlineData("милая играй", "играй")]
+    [InlineData("эй любимая следующий трек", "следующий трек")]
     public void ProcessInput_DirectCommandWithWakeWord_ReturnsExtractedCommand(string input, string expectedCommand)
     {
         var detector = new WakeWordDetector();
@@ -29,6 +32,8 @@ public class WakeWordDetectorTests
     [InlineData("каприкорн")]
     [InlineData("Capri")]
     [InlineData("CAPRICORN")]
+    [InlineData("любимая")]
+    [InlineData("милая")]
     public void ProcessInput_WakeWordOnly_ActivatesListeningWindow(string wakeWord)
     {
         var detector = new WakeWordDetector();

@@ -278,6 +278,7 @@ public partial class CommandDispatcher
         if (TryHandleLaunchPresetCommand(trimmed, out bool presetHandled)) return presetHandled;
         if (TryHandleLaunchCommand(trimmed, out bool launchHandled)) return launchHandled;
         if (TryHandleKillCommand(trimmed, out bool killHandled)) return killHandled;
+        if (TryHandleConversationCommand(cmd, out bool conversationHandled)) return conversationHandled;
         if (TryHandleGoogleSearch(trimmed)) return true;
         if (TryHandleMusicSearch(cmd)) return true;
 

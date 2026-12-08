@@ -9,7 +9,7 @@ public partial class WakeWordDetector
     private static partial Regex NonWordOrWhitespaceRegex();
 
     private static readonly FrozenSet<string> WakeWords =
-        new[] { "капри", "каприкорн", "capri", "capricorn" }.ToFrozenSet(StringComparer.Ordinal);
+        new[] { "капри", "каприкорн", "capri", "capricorn", "любимая", "милая" }.ToFrozenSet(StringComparer.Ordinal);
 
     private static readonly FrozenSet<string> IgnoredPrefixes =
         new[] { "эй", "привет", "слушай", "ну", "ок", "hey", "hello", "hi" }.ToFrozenSet(StringComparer.Ordinal);

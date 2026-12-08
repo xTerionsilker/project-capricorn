@@ -424,6 +424,58 @@ public class CommandDispatcherTests
         Assert.Empty(launcher.LaunchedAll);
     }
 
+    [Theory]
+    [InlineData("любимая", "[CAPRI//BELOVED]")]
+    [InlineData("моя любимая", "[CAPRI//BELOVED]")]
+    [InlineData("ты моя любимая", "[CAPRI//BELOVED]")]
+    [InlineData("капри любимая", "[CAPRI//BELOVED]")]
+    [InlineData("я тебя люблю", "[CAPRI//LOVE]")]
+    [InlineData("люблю тебя", "[CAPRI//LOVE]")]
+    [InlineData("красивая", "[CAPRI//COMPLIMENT]")]
+    [InlineData("ты умница", "[CAPRI//COMPLIMENT]")]
+    [InlineData("молодец", "[CAPRI//COMPLIMENT]")]
+    [InlineData("ты лучшая", "[CAPRI//COMPLIMENT]")]
+    [InlineData("как дела", "[CAPRI//STATUS]")]
+    [InlineData("привет", "[CAPRI//HELLO]")]
+    [InlineData("добрый день", "[CAPRI//HELLO]")]
+    public void Execute_ConversationTriggers_ShowBubbleAndReturnTrue(string input, string expectedHeader)
+    {
+        var bubble = new RecordingBubblePresenter();
+        var dispatcher = CreateDispatcher(bubble: bubble);
+
+        bool result = dispatcher.Execute(input);
+
+        Assert.True(result);
+        Assert.Equal(expectedHeader, bubble.LastHeader);
+        Assert.False(string.IsNullOrWhiteSpace(bubble.LastMessage));
+        Assert.False(dispatcher.HasPendingSelection);
+    }
+
+    private sealed class RecordingBubblePresenter : ISpeechBubblePresenter
+    {
+        public string? LastMessage { get; private set; }
+        public string? LastHeader { get; private set; }
+
+        public Func<(double Left, double Top, double Width, double Height)>? PositionProvider { get; set; }
+
+        public bool HasActivePriorityMessage(DateTimeOffset? nowUtc = null) => false;
+
+        public void Show(
+            string message,
+            string? header = null,
+            string? status = null,
+            int displaySeconds = 4,
+            SpeechBubblePriority priority = SpeechBubblePriority.Command)
+        {
+            LastMessage = message;
+            LastHeader = header;
+        }
+
+        public void UpdatePosition(double left, double top, double width, double height) { }
+
+        public void Close() { }
+    }
+
     private sealed class FakeVolumeService : ISystemVolumeService
     {
         public int Volume { get; set; }
