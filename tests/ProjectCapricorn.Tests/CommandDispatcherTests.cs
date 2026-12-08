@@ -23,7 +23,8 @@ public class CommandDispatcherTests
         Action<SystemPowerAction, Action>? executePowerWithAnimation = null,
         IYouTubeService? youTube = null,
         IFocusModeService? focusMode = null,
-        IPerformanceService? performance = null) =>
+        IPerformanceService? performance = null,
+        IReadOnlyList<LaunchPreset>? launchPresets = null) =>
         new(
             media ?? new MusicMediaService(),
             bubble ?? new SpeechBubbleService(),
@@ -41,7 +42,8 @@ public class CommandDispatcherTests
             executePowerWithAnimation: executePowerWithAnimation,
             youTube: youTube ?? new FakeYouTubeService(),
             focusMode: focusMode,
-            performance: performance);
+            performance: performance,
+            launchPresetsProvider: launchPresets is null ? null : () => launchPresets);
     [Theory]
     [InlineData("гугл погода в москве", "https://www.google.com/search?q=%D0%BF%D0%BE%D0%B3%D0%BE%D0%B4%D0%B0%20%D0%B2%20%D0%BC%D0%BE%D1%81%D0%BA%D0%B2%D0%B5")]
     [InlineData("загугли C# 13", "https://www.google.com/search?q=C%23%2013")]
@@ -216,7 +218,8 @@ public class CommandDispatcherTests
     {
         var categories = ProjectCapricorn.Views.HelpWindow.GetCategories();
 
-        Assert.Equal(6, categories.Count);
+        Assert.Equal(7, categories.Count);
+        Assert.Contains(categories, c => c.Title.Contains("ПРЕСЕТЫ", StringComparison.Ordinal));
         foreach (var category in categories)
         {
             Assert.False(string.IsNullOrWhiteSpace(category.Title));
@@ -308,6 +311,119 @@ public class CommandDispatcherTests
         Assert.Equal(1, performance.Calls);
     }
 
+    private static FakeProgramLauncher CreatePresetLauncher()
+    {
+        var launcher = new FakeProgramLauncher();
+        launcher.Candidates.Add(new("Spotify", @"C:\spotify.exe", "Пуск"));
+        launcher.Candidates.Add(new("Discord", @"C:\discord.exe", "Пуск"));
+        return launcher;
+    }
+
+    private static List<LaunchPreset> DefaultTestPresets() =>
+    [
+        new LaunchPreset { Name = "Хикка", Applications = ["chrome", "spotify", "discord"] },
+        new LaunchPreset { Name = "Тыж программист", Applications = ["chrome", "spotify"] }
+    ];
+
+    [Theory]
+    [InlineData("быстрый запуск хикка")]
+    [InlineData("быстрый запуск пресета хикка")]
+    [InlineData("пресет хикка")]
+    [InlineData("присет хикка")]
+    [InlineData("запусти пресет хикка")]
+    [InlineData("Пресет Хикка.")]
+    public void Execute_LaunchPresetCommand_LaunchesAllPresetApplications(string cmd)
+    {
+        var launcher = CreatePresetLauncher();
+        var dispatcher = CreateDispatcher(programLauncher: launcher, launchPresets: DefaultTestPresets());
+
+        bool result = dispatcher.Execute(cmd);
+
+        Assert.True(result);
+        Assert.Equal(["Google Chrome", "Spotify", "Discord"], launcher.LaunchedAll.Select(c => c.DisplayName).ToArray());
+    }
+
+    [Fact]
+    public void Execute_LaunchPresetCommand_MatchesNameWithoutSpacesOrCase()
+    {
+        var launcher = CreatePresetLauncher();
+        var dispatcher = CreateDispatcher(programLauncher: launcher, launchPresets: DefaultTestPresets());
+
+        bool result = dispatcher.Execute("пресет ТЫЖПРОГРАММИСТ");
+
+        Assert.True(result);
+        Assert.Equal(["Google Chrome", "Spotify"], launcher.LaunchedAll.Select(c => c.DisplayName).ToArray());
+    }
+
+    [Fact]
+    public void Execute_LaunchPresetCommand_SkipsMissingApplicationsAndLaunchesOthers()
+    {
+        var launcher = CreatePresetLauncher();
+        var presets = new List<LaunchPreset>
+        {
+            new() { Name = "Смешанный", Applications = ["chrome", "неттакойпрограммы", "spotify"] }
+        };
+        var dispatcher = CreateDispatcher(programLauncher: launcher, launchPresets: presets);
+
+        bool result = dispatcher.Execute("быстрый запуск смешанный");
+
+        Assert.True(result);
+        Assert.Equal(["Google Chrome", "Spotify"], launcher.LaunchedAll.Select(c => c.DisplayName).ToArray());
+    }
+
+    [Fact]
+    public void Execute_LaunchPresetCommand_ContinuesAfterLaunchFailure()
+    {
+        var launcher = CreatePresetLauncher();
+        launcher.ThrowFor.Add("Spotify");
+        var dispatcher = CreateDispatcher(programLauncher: launcher, launchPresets: DefaultTestPresets());
+
+        bool result = dispatcher.Execute("пресет хикка");
+
+        Assert.True(result);
+        Assert.Equal(["Google Chrome", "Discord"], launcher.LaunchedAll.Select(c => c.DisplayName).ToArray());
+    }
+
+    [Fact]
+    public void Execute_UnknownLaunchPresetLaunchesNothing()
+    {
+        var launcher = CreatePresetLauncher();
+        var dispatcher = CreateDispatcher(programLauncher: launcher, launchPresets: DefaultTestPresets());
+
+        bool result = dispatcher.Execute("пресет небывалый");
+
+        Assert.True(result);
+        Assert.Empty(launcher.LaunchedAll);
+    }
+
+    [Fact]
+    public void Execute_LaunchPresetCommand_WithoutProviderLaunchesNothing()
+    {
+        var launcher = CreatePresetLauncher();
+        var dispatcher = CreateDispatcher(programLauncher: launcher);
+
+        bool result = dispatcher.Execute("пресет хикка");
+
+        Assert.True(result);
+        Assert.Empty(launcher.LaunchedAll);
+    }
+
+    [Fact]
+    public void Execute_EmptyLaunchPresetLaunchesNothing()
+    {
+        var launcher = CreatePresetLauncher();
+        var presets = new List<LaunchPreset>
+        {
+            new() { Name = "Пустой", Applications = [] }
+        };
+        var dispatcher = CreateDispatcher(programLauncher: launcher, launchPresets: presets);
+
+        bool result = dispatcher.Execute("пресет пустой");
+
+        Assert.True(result);
+        Assert.Empty(launcher.LaunchedAll);
+    }
+
     private sealed class FakeVolumeService : ISystemVolumeService
     {
         public int Volume { get; set; }
@@ -337,9 +453,16 @@ public class CommandDispatcherTests
             new("Chrome Remote Desktop", @"C:\crd.exe", "AppPaths")
         ];
         public ProgramCandidate? Launched { get; private set; }
+        public List<ProgramCandidate> LaunchedAll { get; } = [];
+        public HashSet<string> ThrowFor { get; } = new(StringComparer.OrdinalIgnoreCase);
         public IReadOnlyList<ProgramCandidate> SearchTopMatches(string query, int limit = 5) =>
             Candidates.Where(c => c.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)).Take(limit).ToList();
-        public void Launch(ProgramCandidate candidate) => Launched = candidate;
+        public void Launch(ProgramCandidate candidate)
+        {
+            if (ThrowFor.Contains(candidate.DisplayName)) throw new InvalidOperationException("Launch failed.");
+            Launched = candidate;
+            LaunchedAll.Add(candidate);
+        }
     }
 
     private sealed class FakeProcessKiller : IProcessKillerService

@@ -269,6 +269,47 @@ public class SettingsTests
     }
 
     [Fact]
+    public void AppSettings_DefaultLaunchPresets_ContainHikkaAndTyZhProgrammist()
+    {
+        var settings = new AppSettings();
+
+        Assert.Equal(2, settings.LaunchPresets.Count);
+        Assert.Equal("Хикка", settings.LaunchPresets[0].Name);
+        Assert.Equal(["спотифай", "дискорд", "стим", "телеграм"], settings.LaunchPresets[0].Applications);
+        Assert.Equal("Тыж программист", settings.LaunchPresets[1].Name);
+        Assert.Equal(["вс код", "спотифай", "браузер"], settings.LaunchPresets[1].Applications);
+    }
+
+    [Fact]
+    public void SettingsService_SaveLoad_RoundTripsLaunchPresets()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"CapriSettingsTest_{Guid.NewGuid():N}");
+        string settingsPath = Path.Combine(tempDir, "settings.json");
+        try
+        {
+            var service = new SettingsService(settingsPath);
+            var modified = new AppSettings
+            {
+                LaunchPresets =
+                [
+                    new LaunchPreset { Name = "Мой пресет", Applications = ["chrome", "spotify"] }
+                ]
+            };
+            service.Save(modified);
+
+            AppSettings reloaded = service.Load();
+
+            Assert.Single(reloaded.LaunchPresets);
+            Assert.Equal("Мой пресет", reloaded.LaunchPresets[0].Name);
+            Assert.Equal(["chrome", "spotify"], reloaded.LaunchPresets[0].Applications);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
     public void SettingsService_Reset_RestoresAllDefaultsAndPersists()
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"CapriSettingsTest_{Guid.NewGuid():N}");
@@ -287,7 +328,8 @@ public class SettingsTests
                 DiscordRpcEnabled = false,
                 ResourceLimitEnabled = true,
                 UsbTriggerVolumeSerial = "ABCD-1234",
-                Keybinds = [new SettingKeybind { Setting = BindableSetting.SoundEnabled }]
+                Keybinds = [new SettingKeybind { Setting = BindableSetting.SoundEnabled }],
+                LaunchPresets = [new LaunchPreset { Name = "Временный", Applications = ["chrome"] }]
             };
             service.Save(modified);
 
@@ -304,6 +346,9 @@ public class SettingsTests
             Assert.Equal(MusicProvider.Spotify, reset.MusicProvider);
             Assert.False(reset.ResourceLimitEnabled);
             Assert.Null(reset.UsbTriggerVolumeSerial);
+            Assert.Equal(2, reset.LaunchPresets.Count);
+            Assert.Equal("Хикка", reset.LaunchPresets[0].Name);
+            Assert.Equal("Тыж программист", reset.LaunchPresets[1].Name);
             AssertDefaultKeybinds(reset.Keybinds);
 
             Assert.Equal(reset.ScalePercent, reloaded.ScalePercent);
@@ -321,6 +366,10 @@ public class SettingsTests
     [InlineData("{\"ScalePercent\":200,\"NoSuchProperty\":1}")]
     [InlineData("{\"ScalePercent\":200,\"SpeechEngine\":3}")]
     [InlineData("{\"ScalePercent\":200,\"Keybinds\":null}")]
+    [InlineData("{\"ScalePercent\":200,\"LaunchPresets\":null}")]
+    [InlineData("{\"ScalePercent\":200,\"LaunchPresets\":[{\"Name\":\"\",\"Applications\":[\"chrome\"]}]}")]
+    [InlineData("{\"ScalePercent\":200,\"LaunchPresets\":[{\"Name\":\"А\",\"Applications\":[\"\"]}]}")]
+    [InlineData("{\"ScalePercent\":200,\"LaunchPresets\":[{\"Name\":\"А\",\"Applications\":[\"chrome\"]},{\"Name\":\"а\",\"Applications\":[\"spotify\"]}]}")]
     public void SettingsService_Load_InvalidFile_ResetsToDefaults(string json)
     {
         AppSettings loaded = LoadSettingsFromJson(json);
@@ -329,6 +378,8 @@ public class SettingsTests
         Assert.Equal(SpeechRecognitionEngine.GigaAM, loaded.SpeechEngine);
         Assert.NotNull(loaded.Keybinds);
         AssertDefaultKeybinds(loaded.Keybinds);
+        Assert.Equal(2, loaded.LaunchPresets.Count);
+        Assert.Equal("Хикка", loaded.LaunchPresets[0].Name);
     }
 
     [Fact]
@@ -338,6 +389,8 @@ public class SettingsTests
 
         Assert.Equal(200, loaded.ScalePercent);
         Assert.Equal(SpeechRecognitionEngine.GigaAM, loaded.SpeechEngine);
+        Assert.Equal(2, loaded.LaunchPresets.Count);
+        Assert.Equal("Тыж программист", loaded.LaunchPresets[1].Name);
     }
 
     private static void AssertDefaultKeybinds(List<SettingKeybind> keybinds)

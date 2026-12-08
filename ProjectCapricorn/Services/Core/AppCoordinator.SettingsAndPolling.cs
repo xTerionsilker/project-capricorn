@@ -426,6 +426,12 @@ public sealed partial class AppCoordinator
         _performancePollTimer.Interval = TimeSpan.FromSeconds(limit ? 10 : 2);
     }
 
+    private void OnLaunchPresetsChanged(List<LaunchPreset> presets)
+    {
+        _settings.LaunchPresets = presets;
+        SaveSettings();
+    }
+
     private void OnKeybindsChanged(List<SettingKeybind> keybinds)
     {
         _settings.Keybinds = keybinds;

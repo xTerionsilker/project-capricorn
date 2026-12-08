@@ -24,6 +24,7 @@ public partial class CommandDispatcher
     private readonly Action<string>? _onDetailedOutput;
     private readonly Action? _shutdownApp;
     private readonly Action<SystemPowerAction, Action>? _executePowerWithAnimation;
+    private readonly Func<IReadOnlyList<LaunchPreset>>? _launchPresetsProvider;
     private readonly Lock _selectionLock = new();
     private PendingSelection? _pendingSelection;
 
@@ -154,6 +155,8 @@ public partial class CommandDispatcher
     private static readonly string[] PowerPrefixes = ["питание ", "система ", "power "];
     private static readonly string[] LaunchPrefixes =
         ["запусти ", "запустить ", "открой ", "открыть ", "включи программу ", "старт ", "launch ", "start ", "open ", "run "];
+    private static readonly string[] LaunchPresetPrefixes =
+        ["быстрый запуск пресета ", "быстрый запуск ", "запусти пресет ", "запусти присет ", "пресет ", "присет ", "quick launch "];
     private static readonly string[] KillPrefixes =
         ["убей ", "убить ", "закрой ", "закрыть ", "заверши ", "завершить ", "выруби ", "прибей ", "kill ", "close ", "terminate "];
 
@@ -199,7 +202,8 @@ public partial class CommandDispatcher
         Action<SystemPowerAction, Action>? executePowerWithAnimation = null,
         IYouTubeService? youTube = null,
         IFocusModeService? focusMode = null,
-        IPerformanceService? performance = null)
+        IPerformanceService? performance = null,
+        Func<IReadOnlyList<LaunchPreset>>? launchPresetsProvider = null)
     {
         _musicMedia = musicMedia ?? throw new ArgumentNullException(nameof(musicMedia));
         _bubble = bubble ?? throw new ArgumentNullException(nameof(bubble));
@@ -213,6 +217,7 @@ public partial class CommandDispatcher
         _youTube = youTube ?? throw new ArgumentNullException(nameof(youTube));
         _focusMode = focusMode;
         _performance = performance;
+        _launchPresetsProvider = launchPresetsProvider;
         _sound = sound;
         _urlOpener = urlOpener ?? throw new ArgumentNullException(nameof(urlOpener));
         _checkUpdates = checkUpdates;
@@ -270,6 +275,7 @@ public partial class CommandDispatcher
         if (TryHandleVolumeCommand(cmd, out bool volumeHandled)) return volumeHandled;
         if (TryHandlePowerCommand(cmd, out bool powerHandled)) return powerHandled;
         if (TryHandleYouTubeCommand(trimmed, cmd, out bool youTubeHandled)) return youTubeHandled;
+        if (TryHandleLaunchPresetCommand(trimmed, out bool presetHandled)) return presetHandled;
         if (TryHandleLaunchCommand(trimmed, out bool launchHandled)) return launchHandled;
         if (TryHandleKillCommand(trimmed, out bool killHandled)) return killHandled;
         if (TryHandleGoogleSearch(trimmed)) return true;

@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Globalization;
 using System.Text;
 using ProjectCapricorn.Constants;
+using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
 
@@ -190,6 +191,126 @@ public partial class CommandDispatcher
         }
 
         return SelectionNumberWords.TryGetValue(token, out number);
+    }
+
+    private bool TryHandleLaunchPresetCommand(string trimmed, out bool result)
+    {
+        result = false;
+        string? query = ExtractPrefixArgument(trimmed, LaunchPresetPrefixes);
+        if (query == null) return false;
+        result = true;
+
+        IReadOnlyList<LaunchPreset> presets = _launchPresetsProvider?.Invoke() ?? [];
+        var validPresets = presets
+            .Where(preset => preset is not null && !string.IsNullOrWhiteSpace(preset.Name))
+            .ToList();
+        if (validPresets.Count == 0)
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.NoLaunchPresets, "[CMD::PRESET]", "EMPTY", 5);
+            return true;
+        }
+
+        LaunchPreset? preset = FindLaunchPreset(validPresets, query);
+        if (preset == null)
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            string available = FormatNumberedList(validPresets.Select(p => p.Name));
+            _bubble.Show(CapriPhrases.LaunchPresetNotFound(query, available), "[CMD::PRESET]", "NOT FOUND", 6);
+            return true;
+        }
+
+        var applications = preset.Applications?
+            .Where(app => !string.IsNullOrWhiteSpace(app))
+            .Select(app => app.Trim())
+            .ToList() ?? [];
+        if (applications.Count == 0)
+        {
+            _sound?.Play(SoundEffect.CmdError);
+            _bubble.Show(CapriPhrases.LaunchPresetEmpty(preset.Name), "[CMD::PRESET]", "EMPTY", 5);
+            return true;
+        }
+
+        var launched = new List<string>();
+        var notFound = new List<string>();
+        var failed = new List<string>();
+        foreach (string app in applications)
+        {
+            try
+            {
+                IReadOnlyList<ProgramCandidate> matches = _programLauncher.SearchTopMatches(app, 1);
+                if (matches.Count == 0)
+                {
+                    notFound.Add(app);
+                    continue;
+                }
+
+                _programLauncher.Launch(matches[0]);
+                launched.Add(matches[0].DisplayName);
+            }
+            catch
+            {
+                failed.Add(app);
+            }
+        }
+
+        if (notFound.Count == 0 && failed.Count == 0)
+        {
+            _sound?.Play(SoundEffect.CmdOk);
+            _bubble.Show(CapriPhrases.LaunchPresetLaunched(preset.Name, FormatNumberedList(launched)), "[CMD::PRESET]", "DONE", 8);
+            return true;
+        }
+
+        var report = new List<string>();
+        if (launched.Count > 0) report.Add($"Запущено: {string.Join(", ", launched)}");
+        if (notFound.Count > 0) report.Add($"Не найдено: {string.Join(", ", notFound)}");
+        if (failed.Count > 0) report.Add($"Ошибка запуска: {string.Join(", ", failed)}");
+        _sound?.Play(launched.Count > 0 ? SoundEffect.UiClick : SoundEffect.CmdError);
+        _bubble.Show(CapriPhrases.LaunchPresetPartial(preset.Name, string.Join("\n", report)), "[CMD::PRESET]", launched.Count > 0 ? "PARTIAL" : "FAILED", 8);
+        return true;
+    }
+
+    private static LaunchPreset? FindLaunchPreset(IReadOnlyList<LaunchPreset> presets, string query)
+    {
+        string normalizedQuery = NormalizePresetName(query);
+        if (normalizedQuery.Length == 0) return null;
+
+        foreach (LaunchPreset preset in presets)
+        {
+            if (NormalizePresetName(preset.Name) == normalizedQuery) return preset;
+        }
+
+        var containsMatches = presets
+            .Where(preset =>
+            {
+                string normalizedName = NormalizePresetName(preset.Name);
+                return normalizedName.Contains(normalizedQuery, StringComparison.Ordinal) ||
+                    normalizedQuery.Contains(normalizedName, StringComparison.Ordinal);
+            })
+            .ToList();
+        if (containsMatches.Count == 1) return containsMatches[0];
+        if (containsMatches.Count > 1) return null;
+
+        IReadOnlyList<string> queryVariants = RussianPhoneticTranscriber.Transcribe(query);
+        if (queryVariants.Count == 0) return null;
+
+        var phoneticMatches = presets
+            .Where(preset => RussianPhoneticTranscriber.Transcribe(preset.Name)
+                .Any(variant => queryVariants.Contains(variant, StringComparer.Ordinal)))
+            .ToList();
+        return phoneticMatches.Count == 1 ? phoneticMatches[0] : null;
+    }
+
+    private static string NormalizePresetName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+        var builder = new StringBuilder(name.Length);
+        foreach (char c in name.Trim().ToLowerInvariant())
+        {
+            char normalized = c == 'ё' ? 'е' : c;
+            if (char.IsLetterOrDigit(normalized)) builder.Append(normalized);
+        }
+        return builder.ToString();
     }
 
     private bool TryHandleLaunchCommand(string trimmed, out bool result)

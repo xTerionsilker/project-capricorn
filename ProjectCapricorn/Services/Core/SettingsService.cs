@@ -73,7 +73,20 @@ public class SettingsService : ISettingsService
         Enum.IsDefined(settings.BatteryIslandAnchor) &&
         Enum.IsDefined(settings.PerformanceIslandAnchor) &&
         settings.Keybinds is not null &&
-        settings.Keybinds.All(keybind => Enum.IsDefined(keybind.Setting));
+        settings.Keybinds.All(keybind => Enum.IsDefined(keybind.Setting)) &&
+        IsValidLaunchPresets(settings.LaunchPresets);
+
+    private static bool IsValidLaunchPresets(List<LaunchPreset>? presets) =>
+        presets is not null &&
+        presets.All(preset =>
+            preset is not null &&
+            !string.IsNullOrWhiteSpace(preset.Name) &&
+            preset.Applications is not null &&
+            preset.Applications.Count > 0 &&
+            preset.Applications.All(app => !string.IsNullOrWhiteSpace(app))) &&
+        presets.Select(preset => preset!.Name.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count() == presets.Count;
 
     public void Save(AppSettings settings)
     {

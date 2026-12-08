@@ -73,7 +73,9 @@ public sealed record SettingsWindowRequest(
     Action<IslandAnchors> OnIslandAnchorsChanged,
     Func<AppSettings> OnResetAllSettings,
     IUpdateService UpdateService,
-    IExternalUrlOpenerService UrlOpener);
+    IExternalUrlOpenerService UrlOpener,
+    IReadOnlyList<LaunchPreset> LaunchPresets,
+    Action<List<LaunchPreset>> OnLaunchPresetsChanged);
 
 public interface IHudWindowHost
 {

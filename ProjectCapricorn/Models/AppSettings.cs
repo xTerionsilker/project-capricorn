@@ -62,6 +62,11 @@ public class AppSettings
     public bool ResourceLimitEnabled { get; set; }
     public string? UsbTriggerVolumeSerial { get; set; }
     public string? UsbTriggerDriveLabel { get; set; }
+    public List<LaunchPreset> LaunchPresets { get; set; } =
+    [
+        new LaunchPreset { Name = "Хикка", Applications = ["спотифай", "дискорд", "стим", "телеграм"] },
+        new LaunchPreset { Name = "Тыж программист", Applications = ["вс код", "спотифай", "браузер"] }
+    ];
     public List<SettingKeybind> Keybinds { get; set; } =
     [
         new SettingKeybind { Setting = BindableSetting.ResourceLimit, Modifiers = ModifierKeys.Control | ModifierKeys.Alt, Key = Key.Space },

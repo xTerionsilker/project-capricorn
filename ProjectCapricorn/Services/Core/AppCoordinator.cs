@@ -133,7 +133,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
             executePowerWithAnimation: ExecutePowerWithAnimation,
             youTube: services.YouTubeService,
             focusMode: _focusMode,
-            performance: _performance);
+            performance: _performance,
+            launchPresetsProvider: () => _settings.LaunchPresets);
     }
 
     public void Initialize()
@@ -308,7 +309,9 @@ public sealed partial class AppCoordinator : IHudCoordinator
         OnIslandAnchorsChanged,
         ResetAllSettings,
         _updateService,
-        _urlOpener);
+        _urlOpener,
+        _settings.LaunchPresets,
+        OnLaunchPresetsChanged);
 
     private bool OnAutoStartChanged(bool enabled)
     {

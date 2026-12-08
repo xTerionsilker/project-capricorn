@@ -72,7 +72,7 @@ project-capricorn/
     ├── App.xaml(.cs)                  # Точка входа, ресурсы UI, Composition Root
     ├── AssemblyInfo.cs                # Атрибуты темы WPF и InternalsVisibleTo для тестов
     ├── MainWindow.xaml(.cs)           # Оверлей персонажа (+ Animations.cs, Input.cs)
-    ├── SettingsWindow.xaml(.cs)       # Окно настроек (+ .Capri/.Hud/.Audio/.Media/.System.cs по вкладкам, Navigation.cs, Keybinds.cs)
+    ├── SettingsWindow.xaml(.cs)       # Окно настроек (+ .Capri/.Hud/.Audio/.Media/.System.cs по вкладкам, Navigation.cs, Keybinds.cs, Presets.cs)
     ├── Constants/
     │   ├── CapriPalette.cs            # Замороженные кисти фирменной палитры HUD
     │   └── CapriPhrases.cs            # Шаблоны реплик и заголовков Капри (строго по 10 вариантов, переписаны с нуля без неактуальных функций)
@@ -80,6 +80,7 @@ project-capricorn/
     │   ├── AppSettings.cs             # Модель настроек приложения
     │   ├── IslandAnchor.cs           # 8 точек крепления островков, подписи и независимые расположения
     │   ├── KeybindModels.cs           # Модели глобальных горячих клавиш
+    │   ├── LaunchPreset.cs            # Пресет быстрого запуска: имя и список приложений (поисковые запросы)
     │   ├── PerformanceSnapshot.cs     # Мгновенный снимок нагрузки системы для телеметрического HUD-островка и голосовой сводки (CPU/GPU/RAM/диск/сеть/t°, перегрев > 80 °C)
     │   ├── ReleaseHistoryItem.cs      # Элемент истории релизов GitHub
     │   ├── ScreenBounds.cs            # Границы и DPI монитора
@@ -136,13 +137,14 @@ project-capricorn/
 
 ### Главное окно и настройки
 - **`MainWindow.xaml(.cs)`** (+ `MainWindow.Animations.cs`, `MainWindow.Input.cs`) — прозрачный `Topmost`-оверлей Капри: анимации прилёта/улёта, аура, Drag&Drop с инерцией (`DragThrowPhysics`), реакция на команды и дискретный индикатор `[FOCUS//DND]` фокус-режима.
-- **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Capri.cs`, `SettingsWindow.Hud.cs`, `SettingsWindow.Audio.cs`, `SettingsWindow.Media.cs`, `SettingsWindow.System.cs` — обработчики по вкладкам, `SettingsWindow.Navigation.cs`, `SettingsWindow.Keybinds.cs`) — окно настроек (`980×640`) с 6 вкладками:
+- **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Capri.cs`, `SettingsWindow.Hud.cs`, `SettingsWindow.Audio.cs`, `SettingsWindow.Media.cs`, `SettingsWindow.System.cs` — обработчики по вкладкам, `SettingsWindow.Navigation.cs`, `SettingsWindow.Keybinds.cs`, `SettingsWindow.Presets.cs`) — окно настроек (`980×640`) с 7 вкладками:
   1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний, режим «Фокус / Не беспокоить».
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), полупрозрачность островков и окон, эффекты только на выбранном мониторе.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, звуковые эффекты.
   4. `[04] МЕДИА` — музыкальный сервис `Spotify`, параметры Discord Rich Presence.
   5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление.
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
+  7. `[07] ПРЕСЕТЫ` — пресеты быстрого запуска: создание, переименование, удаление; приложения задаются списком поисковых запросов (по одному на строку). Дефолты в `AppSettings.LaunchPresets`: «Хикка» (спотифай, дискорд, стим, телеграм) и «Тыж программист» (вс код, спотифай, браузер).
 
 ### Расположение HUD-островков
 - `BatteryIslandWindow`, `MusicIslandWindow`, `PerformanceIslandWindow` — три модуля с общим индексным заголовком, кромочным «позвоночником», сегментированными шкалами и CRT-полосами за текстом. При наведении модуль раскрывается только в высоту. В компактном режиме телеметрии подписи колонок (`CPU/GPU/RAM/DSK/NET/T°`) отделены от значений: значения центрируются по колонке и усекаются при переполнении, скорость сети выводится сокращённо (`Кбит/с` → `K`, `Мбит/с` → `M`); в раскрытом режиме шкалы и значения `RAM/DSK` используют формат `использовано/всего ГБ`. Общий hover-collapse вынесен в `IslandHoverController`, пара chamfer+скобки — в `HudGeometryHelper.ApplyIslandChrome`.
@@ -155,7 +157,7 @@ project-capricorn/
 - `AudioInputDeviceHelper.cs`, `MicrophoneMonitorService.cs` — перечисление, выбор и самопрослушивание микрофонов с живым усилением (`MicrophoneGain`).
 - `ModelDownloadHelper.cs` — скачивание и распаковка моделей в `%AppData%/ProjectCapricorn/models/`.
 - `WakeWordDetector.cs` — распознавание обращения («Капри» / «Каприкорн» / «Capri» / «Capricorn») и окно диалога.
-- `CommandDispatcher.cs` (+ `CommandDispatcher.Cleanup.cs`, `CommandDispatcher.VolumePower.cs`, `CommandDispatcher.Programs.cs`, `CommandDispatcher.YouTube.cs` — обработчики по доменам, общие хелперы выбора — в `.Programs.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко; команды `фокус`/`паника` и `нагрузка` (телеметрия).
+- `CommandDispatcher.cs` (+ `CommandDispatcher.Cleanup.cs`, `CommandDispatcher.VolumePower.cs`, `CommandDispatcher.Programs.cs`, `CommandDispatcher.YouTube.cs` — обработчики по доменам, общие хелперы выбора — в `.Programs.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко; команды `фокус`/`паника`, `нагрузка` (телеметрия) и пресеты быстрого запуска (`быстрый запуск <имя>` / `пресет <имя>` — обработчик в `.Programs.cs`, список пресетов поступает через провайдер из `AppSettings.LaunchPresets`, каждое приложение запускается по лучшему совпадению `IProgramLauncherService`, отсутствующие и ошибочные перечисляются в итоговой реплике).
 - `FocusModeService.cs` — единый флаг режима «Фокус / Не беспокоить»: подавление напоминаний, глитчей и островков, сохранение в `AppSettings`, событие `StateChanged` для оркестратора; откат — команда «паника», бинд или средний клик по трею.
 
 ### Эффекты, звук и анимации (`Services/Effects/`)
@@ -176,7 +178,7 @@ project-capricorn/
 - `GlobalHotkeyService.cs` — глобальные бинды (`RegisterHotKey` / `WM_HOTKEY`).
 
 ### Система, обслуживание и жизненный цикл (`Services/System/`)
-- `SettingsService.cs`, `SingleInstanceGuard.cs` — хранение JSON-настроек в `%AppData%/ProjectCapricorn` и защита от двойного запуска (`Mutex`). Загрузка настроек строгая (`UnmappedMemberHandling.Disallow`, проверка `Enum.IsDefined` всех persisted enum и непустого `Keybinds`): повреждённый или несовместимый `settings.json` не мигрируется, а целиком сбрасывается к настройкам по умолчанию с перезаписью файла; отсутствующий файл — первый запуск с дефолтами. Дефолтные бинды (`AppSettings.Keybinds`): `Ctrl+Alt+Space` → `ResourceLimit`, `Ctrl+Alt+A` → `DiscordRpc`, `Ctrl+Alt+Z` → `FocusMode`; валидный существующий файл загружается как есть, бинды в него не подмешиваются.
+- `SettingsService.cs`, `SingleInstanceGuard.cs` — хранение JSON-настроек в `%AppData%/ProjectCapricorn` и защита от двойного запуска (`Mutex`). Загрузка настроек строгая (`UnmappedMemberHandling.Disallow`, проверка `Enum.IsDefined` всех persisted enum, непустого `Keybinds` и валидности `LaunchPresets` — непустые уникальные имена и непустые списки приложений): повреждённый или несовместимый `settings.json` не мигрируется, а целиком сбрасывается к настройкам по умолчанию с перезаписью файла; отсутствующий файл — первый запуск с дефолтами. Дефолтные бинды (`AppSettings.Keybinds`): `Ctrl+Alt+Space` → `ResourceLimit`, `Ctrl+Alt+A` → `DiscordRpc`, `Ctrl+Alt+Z` → `FocusMode`; валидный существующий файл загружается как есть, бинды в него не подмешиваются.
 - `AutoStartService.cs`, `UsbTriggerService.cs` (+ `TaskSchedulerHelper.cs`) — автозапуск через Планировщик заданий и триггер запуска/выхода по USB-флешке.
 - `ResourceLimiterService.cs` — режим экономии ресурсов (EcoQoS, приоритет процесса, сжатие памяти).
 - `UpdateService.cs`, `UninstallService.cs` — проверка/загрузка релизов GitHub и полное автоудаление приложения.

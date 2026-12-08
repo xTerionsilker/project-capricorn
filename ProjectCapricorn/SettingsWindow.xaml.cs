@@ -63,12 +63,14 @@ public partial class SettingsWindow : Window
     private readonly Action? _onExitApp;
     private readonly Action<bool>? _onResourceLimitChanged;
     private readonly Action<System.Collections.Generic.List<SettingKeybind>>? _onKeybindsChanged;
+    private readonly Action<System.Collections.Generic.List<LaunchPreset>>? _onLaunchPresetsChanged;
     private readonly Func<System.Collections.Generic.IReadOnlyCollection<Guid>>? _getFailedBindIds;
     private readonly Func<TimeSpan?>? _getRemainingSelfReminderTime;
     private readonly Action? _onFullUninstallRequested;
     private readonly System.Windows.Threading.DispatcherTimer _reminderCountdownTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private string _lastCountdownText = string.Empty;
     private readonly System.Collections.Generic.List<SettingKeybind> _keybinds = [];
+    private readonly System.Collections.Generic.List<LaunchPreset> _launchPresets = [];
     private static readonly BindableSetting[] AllBindableSettings = Enum.GetValues<BindableSetting>();
     private bool _isCapturingKeybind;
     private ModifierKeys _capturedModifiers;
@@ -128,6 +130,7 @@ public partial class SettingsWindow : Window
         _urlOpener = r.UrlOpener;
         _onResourceLimitChanged = r.OnResourceLimitChanged;
         _onKeybindsChanged = r.OnKeybindsChanged;
+        _onLaunchPresetsChanged = r.OnLaunchPresetsChanged;
         _getFailedBindIds = r.GetFailedBindIds;
         _getRemainingSelfReminderTime = r.GetRemainingSelfReminderTime;
         _onFullUninstallRequested = r.OnPerformFullUninstall;
@@ -146,6 +149,10 @@ public partial class SettingsWindow : Window
                 Modifiers = b.Modifiers,
                 Key = b.Key
             }));
+        }
+        if (r.LaunchPresets != null)
+        {
+            _launchPresets.AddRange(CloneLaunchPresets(r.LaunchPresets));
         }
 
         ScaleSlider.Maximum = AllowedScales.Length - 1;
@@ -201,6 +208,7 @@ public partial class SettingsWindow : Window
         BindSettingComboBox.ItemsSource = AllBindableSettings.Select(KeybindFormatter.GetSettingLabel).ToArray();
         BindSettingComboBox.SelectedIndex = 0;
         RefreshKeybindsList();
+        RefreshLaunchPresetsList();
         EffectsSelectedMonitorCheckBox.IsChecked = r.EffectsOnSelectedMonitorOnly;
         MusicIslandEnabledCheckBox.IsChecked = r.MusicIslandEnabled;
         MusicProviderComboBox.ItemsSource = MusicProviderLabels;
@@ -346,6 +354,18 @@ public partial class SettingsWindow : Window
             }));
         }
         RefreshKeybindsList();
+
+        _launchPresets.Clear();
+        if (settings.LaunchPresets != null)
+        {
+            _launchPresets.AddRange(CloneLaunchPresets(settings.LaunchPresets));
+        }
+        _selectedPresetIndex = -1;
+        PresetNameTextBox.Text = string.Empty;
+        PresetAppsTextBox.Text = string.Empty;
+        PresetStatusText.Visibility = Visibility.Collapsed;
+        RefreshLaunchPresetsList();
+
         InitializeMicrophoneSelector(settings.MicrophoneDeviceName);
         InitializeMonitorSelector(settings.SelectedMonitorDeviceName);
 

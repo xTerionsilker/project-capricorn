@@ -1043,6 +1043,98 @@
                     </Grid>
                 </TabItem>
 
+                <TabItem Header="[07] ПРЕСЕТЫ" Style="{StaticResource CyberTabItemStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Style="{StaticResource CyberCardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="[PRESET_EDITOR] Пресет быстрого запуска" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
+                                <TextBlock Text="Название" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                <TextBox x:Name="PresetNameTextBox" Height="30"
+                                         AutomationProperties.Name="Название пресета"
+                                         Style="{StaticResource Capricorn.TextBox}" />
+                                <TextBlock Text="Приложения — по одному на строку (ищутся в системе по названию)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,10,0,4" />
+                                <TextBox x:Name="PresetAppsTextBox" Height="96" AcceptsReturn="True" TextWrapping="Wrap"
+                                         VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                                         AutomationProperties.Name="Приложения пресета"
+                                         Style="{StaticResource Capricorn.TextBox}" />
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Height="30" Content="[НОВЫЙ ПРЕСЕТ]"
+                                            Padding="12,5" Foreground="#f0f1f5" Style="{StaticResource CyberActionButtonStyle}"
+                                            Click="NewPresetButton_Click" />
+                                    <Button Grid.Column="2" Height="30" Content="[СОХРАНИТЬ]"
+                                            Padding="12,5" Style="{StaticResource CyberSuccessButtonStyle}"
+                                            Click="SavePresetButton_Click" />
+                                </Grid>
+                                <TextBlock Text="Запуск голосом: «Капри, быстрый запуск [название]» — например, «Капри, пресет хикка»."
+                                           Foreground="#4280f1" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                <TextBlock x:Name="PresetStatusText" Foreground="#fe092b" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Style="{StaticResource CyberCardBorderStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="[PRESET_LIST] Настроенные пресеты" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
+                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel>
+                                        <TextBlock x:Name="EmptyPresetsText" Text="Пресеты не настроены. Создайте первый пресет выше."
+                                                   Foreground="#A6f0f1f5" FontSize="11" TextWrapping="Wrap" />
+                                        <ItemsControl x:Name="PresetList" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <VirtualizingStackPanel />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="#444280f1" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="8" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="8" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding ApplicationsSummary}" Foreground="#A6f0f1f5" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                            <Button Grid.Column="2" Content="[ИЗМЕНИТЬ]" Tag="{Binding Index}"
+                                                                    VerticalAlignment="Center" Padding="8,3"
+                                                                    Background="Transparent" Foreground="#4280f1"
+                                                                    BorderBrush="#4280f1" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                                    Cursor="Hand" Click="EditPresetButton_Click" />
+                                                            <Button Grid.Column="4" Content="[УДАЛИТЬ]" Tag="{Binding Index}"
+                                                                    VerticalAlignment="Center" Padding="8,3"
+                                                                    Background="Transparent" Foreground="#fe092b"
+                                                                    BorderBrush="#fe092b" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                                    Cursor="Hand" Click="DeletePresetButton_Click" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
             </TabControl>
 
             <Grid Grid.Row="3">
