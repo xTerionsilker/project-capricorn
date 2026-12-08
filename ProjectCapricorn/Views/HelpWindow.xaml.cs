@@ -5,7 +5,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Navigation;
+using ProjectCapricorn.Constants;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 
@@ -86,6 +88,46 @@ public partial class HelpWindow : Window, IDisposable
         {
             e.Handled = true;
             Close();
+            return;
+        }
+
+        if (e.Key is Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Home or Key.End)
+        {
+            var scrollViewer = FindVisibleScrollViewer();
+            if (scrollViewer == null) return;
+
+            switch (e.Key)
+            {
+                case Key.Up: scrollViewer.LineUp(); break;
+                case Key.Down: scrollViewer.LineDown(); break;
+                case Key.PageUp: scrollViewer.PageUp(); break;
+                case Key.PageDown: scrollViewer.PageDown(); break;
+                case Key.Home: scrollViewer.ScrollToHome(); break;
+                case Key.End: scrollViewer.ScrollToEnd(); break;
+            }
+
+            e.Handled = true;
+        }
+    }
+
+    private ScrollViewer? FindVisibleScrollViewer()
+    {
+        foreach (var candidate in FindVisuals<ScrollViewer>(this))
+        {
+            if (candidate.ActualHeight > 0) return candidate;
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<T> FindVisuals<T>(DependencyObject root) where T : DependencyObject
+    {
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T typed) yield return typed;
+            foreach (var descendant in FindVisuals<T>(child)) yield return descendant;
         }
     }
 
@@ -130,6 +172,7 @@ public partial class HelpWindow : Window, IDisposable
 
         VersionsStatusPanel.Visibility = Visibility.Visible;
         RetryVersionsButton.Visibility = Visibility.Collapsed;
+        VersionsStatusText.Foreground = CapriPalette.ElectricBlue;
         VersionsStatusText.Text = "Загрузка списка релизов с GitHub…";
 
         try
@@ -154,6 +197,7 @@ public partial class HelpWindow : Window, IDisposable
         catch (Exception ex)
         {
             if (_disposed) return;
+            VersionsStatusText.Foreground = CapriPalette.HazardRed;
             VersionsStatusText.Text = $"Не удалось загрузить релизы: {ex.Message}";
             RetryVersionsButton.Visibility = Visibility.Visible;
         }

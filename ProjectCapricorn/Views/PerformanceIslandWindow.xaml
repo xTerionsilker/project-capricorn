@@ -24,7 +24,7 @@
             <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
 
             <!-- Компактный слот рейки: подпись над значением для каждой метрики -->
-            <Grid x:Name="CompactPanel" Margin="10,4,14,4" Visibility="Visible">
+            <Grid x:Name="CompactPanel" Margin="10,4,22,4" Visibility="Visible">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -86,7 +86,7 @@
             </Grid>
 
             <!-- Развёрнутый слот: сегментированные шкалы и шаговый график CPU -->
-            <Grid x:Name="ExpandedPanel" Margin="10,7,14,7" Visibility="Collapsed">
+            <Grid x:Name="ExpandedPanel" Margin="10,7,22,7" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />

@@ -38,11 +38,18 @@ public partial class SettingsWindow
         if (!_isInitialized) return;
         _sound?.Play(SoundEffect.UiClick);
         bool desired = AutoStartCheckBox.IsChecked == true;
-        if (_onAutoStartChanged != null && !_onAutoStartChanged(desired))
+        bool applied = _onAutoStartChanged?.Invoke(desired) ?? true;
+        if (!applied)
         {
             _isInitialized = false;
             AutoStartCheckBox.IsChecked = !desired;
             _isInitialized = true;
+            AutoStartStatusText.Text = "Не удалось настроить автозапуск. Проверьте Планировщик заданий и повторите попытку.";
+            AutoStartStatusText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            AutoStartStatusText.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -59,6 +66,8 @@ public partial class SettingsWindow
         UsbDriveInfo? selectedDrive = idx >= 0 && idx < _usbDrives.Count ? _usbDrives[idx] : null;
         if (_onUsbTriggerSaved != null && !_onUsbTriggerSaved(selectedDrive))
         {
+            UsbTriggerStatusText.Text = "[ОШИБКА СОХРАНЕНИЯ]";
+            UsbTriggerStatusText.Foreground = CapriPalette.HazardRed;
             return;
         }
 
@@ -181,6 +190,7 @@ public partial class SettingsWindow
         catch (Exception ex)
         {
             UpdateStatusText.Visibility = Visibility.Visible;
+            UpdateStatusText.Foreground = CapriPalette.HazardRed;
             UpdateStatusText.Text = $"Не удалось открыть {targetName}: {ex.Message}";
         }
     }
@@ -191,7 +201,8 @@ public partial class SettingsWindow
         _sound?.Play(SoundEffect.UiClick);
         CheckUpdatesBtn.IsEnabled = false;
         UpdateStatusText.Visibility = Visibility.Visible;
-        UpdateStatusText.Text = "Проверка релизов GitHub...";
+        UpdateStatusText.Foreground = CapriPalette.ElectricBlue;
+        UpdateStatusText.Text = "Проверка релизов GitHub…";
         try
         {
             UpdateStatusText.Text = await _onCheckUpdatesNow();

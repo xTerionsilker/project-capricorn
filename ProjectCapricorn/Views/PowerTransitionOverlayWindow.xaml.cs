@@ -43,19 +43,19 @@ public partial class PowerTransitionOverlayWindow : Window
             SystemPowerAction.Shutdown => (
                 "[SYS::POWER_DOWN]",
                 "0xDEAD0001",
-                "INITIATING SYSTEM SHUTDOWN...",
+                "INITIATING SYSTEM SHUTDOWN…",
                 "FLUSHING BUFFERS // CUTTING POWER RAIL",
                 "#fe092b"),
             SystemPowerAction.Restart => (
                 "[SYS::REBOOT_SEQ]",
                 "0xC0000409",
-                "INITIATING SYSTEM REBOOT...",
+                "INITIATING SYSTEM REBOOT…",
                 "CYCLING KERNEL // PREPARING WARM RESET",
                 "#4280f1"),
             _ => (
                 "[SYS::SESSION_LOCK]",
                 "0x00000501",
-                "SEALING WORKSTATION SESSION...",
+                "SEALING WORKSTATION SESSION…",
                 "ENCRYPTING CONSOLE // LOCKING INPUT",
                 "#0fff55")
         };

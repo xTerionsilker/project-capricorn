@@ -8,7 +8,7 @@ namespace ProjectCapricorn.Views;
 public partial class SpeechTranscriptWindow : Window
 {
     private const double ChamferSize = 10.0;
-    private const string IdlePlaceholder = "Слушаю команду...";
+    private const string IdlePlaceholder = "Слушаю команду…";
 
     private bool _isHiding;
 

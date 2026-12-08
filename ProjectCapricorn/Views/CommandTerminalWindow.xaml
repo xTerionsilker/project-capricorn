@@ -54,7 +54,7 @@
             <Rectangle Grid.Row="1" Height="2" Fill="#fe092b" Margin="0,12,0,10" />
 
             <DockPanel Grid.Row="2" LastChildFill="False" Margin="0,0,0,8">
-                <TextBlock Text="HINT: &quot;help&quot; / &quot;?&quot; — список · &quot;cls&quot; — очистить" Foreground="#A6f0f1f5" FontSize="10.5" />
+                <TextBlock Text="HINT: «help» / «?» — список · «cls» — очистить" Foreground="#A6f0f1f5" FontSize="10.5" />
                 <TextBlock Text="ENTER: ВЫПОЛНИТЬ" Foreground="#0fff55" FontSize="10.5" FontWeight="Bold" DockPanel.Dock="Right" />
             </DockPanel>
 
@@ -62,7 +62,7 @@
                 <ScrollViewer x:Name="OutputScrollViewer" VerticalScrollBarVisibility="Auto">
                     <TextBox x:Name="OutputTextBlock" Foreground="#f0f1f5" FontSize="12"
                              Background="Transparent" BorderThickness="0" Padding="0"
-                             IsReadOnly="True" IsReadOnlyCaretVisible="False" IsTabStop="False"
+                             IsReadOnly="True" IsReadOnlyCaretVisible="True"
                              TextWrapping="Wrap" VerticalScrollBarVisibility="Disabled"
                              AutomationProperties.Name="Вывод терминала"
                              AutomationProperties.LiveSetting="Polite">

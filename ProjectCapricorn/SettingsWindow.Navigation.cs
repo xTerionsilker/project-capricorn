@@ -26,7 +26,7 @@ public partial class SettingsWindow
         {
             e.Handled = true;
             _sound?.Play(SoundEffect.UiClick);
-            Close();
+            RequestWindowClose();
             return;
         }
 
@@ -66,7 +66,7 @@ public partial class SettingsWindow
     {
         if (Keyboard.FocusedElement is not DependencyObject focused) return;
 
-        if (e.Key is Key.Up or Key.Down)
+        if (e.Key is Key.Up or Key.Down && focused is not Slider)
         {
             var direction = e.Key == Key.Down ? FocusNavigationDirection.Next : FocusNavigationDirection.Previous;
             (focused as UIElement)?.MoveFocus(new TraversalRequest(direction));

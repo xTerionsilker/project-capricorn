@@ -95,4 +95,14 @@ public partial class SpeechBubbleWindow : Window, ISpeechBubbleView
         Hide();
         Hidden?.Invoke();
     }
+
+    private void Window_MouseEnter(object sender, MouseEventArgs e)
+    {
+        _autoHideTimer.Stop();
+    }
+
+    private void Window_MouseLeave(object sender, MouseEventArgs e)
+    {
+        if (IsVisible && !_isHiding) _autoHideTimer.Start();
+    }
 }

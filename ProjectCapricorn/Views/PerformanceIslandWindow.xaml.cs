@@ -119,7 +119,7 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
 
     private static string FormatCompactRate(double kbps) =>
         string.Format(CultureInfo.InvariantCulture,
-            kbps >= 1000 ? "{0:F1}M" : "{0:F0}K",
+            kbps >= 10000 ? "{0:F0}M" : kbps >= 1000 ? "{0:F1}M" : "{0:F0}K",
             kbps >= 1000 ? kbps / 1000 : kbps);
 
     private void UpdateSparkline()

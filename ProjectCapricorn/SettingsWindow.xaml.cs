@@ -262,6 +262,7 @@ public partial class SettingsWindow : Window
             _sound,
             canCloseImmediately: () => _isExiting);
         WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
+        AttachPresetCloseGuard();
         Loaded += (_, _) => (SettingsTabControl.SelectedItem as UIElement)?.Focus();
         Closed += (_, _) =>
         {
@@ -382,7 +383,7 @@ public partial class SettingsWindow : Window
     private void CloseButton_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
-        Close();
+        RequestWindowClose();
     }
 
     private void HelpButton_Click(object sender, RoutedEventArgs e)
@@ -406,17 +407,7 @@ public partial class SettingsWindow : Window
 
     private void ExitAppButton_Click(object sender, RoutedEventArgs e)
     {
-        _sound?.Play(SoundEffect.UiClick);
-        _isExiting = true;
-        Close();
-        if (_onExitApp != null)
-        {
-            _onExitApp();
-        }
-        else
-        {
-            Application.Current.Shutdown();
-        }
+        RequestExitApp();
     }
 
     public void SyncToggleStates(AppSettings settings)

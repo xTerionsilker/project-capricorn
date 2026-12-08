@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using ProjectCapricorn.Constants;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 
@@ -27,6 +28,7 @@ public partial class SettingsWindow
     {
         bool rpcEnabled = DiscordRpcCheckBox.IsChecked == true;
         DiscordElementsPanel.IsEnabled = rpcEnabled;
+        DiscordElementsHeaderText.Foreground = rpcEnabled ? CapriPalette.NeonGreen : CapriPalette.MutedBlue;
         DiscordShowTimestampsCheckBox.IsEnabled = DiscordShowTrackCheckBox.IsChecked == true;
     }
 

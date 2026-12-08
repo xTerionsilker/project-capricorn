@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Windows;
 using ProjectCapricorn.Models;
 
 namespace ProjectCapricorn.Services;
@@ -39,6 +40,8 @@ public sealed class ScreenGlitchService : IScreenGlitchService
     private bool _isSuppressed;
     private bool _isFocusModeActive;
     private bool _disposed;
+
+    private static bool IsReducedMotion => !SystemParameters.ClientAreaAnimation;
 
     public ScreenGlitchService(IUiDispatcher dispatcher, Func<IScreenGlitchOverlay> overlayFactory)
     {
@@ -113,7 +116,7 @@ public sealed class ScreenGlitchService : IScreenGlitchService
         _currentLevel = effective;
         _timer.Stop();
 
-        if (_isSuppressed || _isFocusModeActive || effective == ScreenGlitchLevel.Off || !Profiles.TryGetValue(effective, out var profile))
+        if (_isSuppressed || _isFocusModeActive || IsReducedMotion || effective == ScreenGlitchLevel.Off || !Profiles.TryGetValue(effective, out var profile))
         {
             CloseOverlay();
             return;
@@ -160,6 +163,13 @@ public sealed class ScreenGlitchService : IScreenGlitchService
 
     private void Timer_Tick(object? sender, EventArgs e)
     {
+        if (IsReducedMotion)
+        {
+            _timer.Stop();
+            CloseOverlay();
+            return;
+        }
+
         if (_disposed || _currentLevel == ScreenGlitchLevel.Off || !Profiles.TryGetValue(_currentLevel, out var profile))
         {
             _timer.Stop();

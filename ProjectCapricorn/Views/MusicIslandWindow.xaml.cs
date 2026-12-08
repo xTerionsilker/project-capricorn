@@ -14,7 +14,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
     private const double ChamferSize = 9.0;
     private const double RackWidth = 312.0;
     private const double CompactHeight = 48.0;
-    private const double ExpandedHeight = 116.0;
+    private const double ExpandedHeight = 120.0;
 
     private readonly IMusicMediaService _musicService;
     private readonly ISoundPlayer? _sound;

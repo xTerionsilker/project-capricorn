@@ -60,7 +60,8 @@
                                Foreground="#8c98b3"
                                FontSize="12.5"
                                TextWrapping="Wrap"
-                               LineHeight="16" />
+                               LineHeight="16"
+                               AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
             </Grid>
         </Grid>

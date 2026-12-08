@@ -18,7 +18,7 @@
         <Style x:Key="RackControlBtnStyle" TargetType="Button">
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Width" Value="30" />
-            <Setter Property="Height" Value="24" />
+            <Setter Property="Height" Value="28" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="#f0f1f5" />
             <Setter Property="BorderBrush" Value="#4280f1" />
@@ -62,7 +62,7 @@
             <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
 
             <!-- Компактный слот рейки: индекс + строка трека -->
-            <Grid x:Name="CompactPanel" Margin="10,4,14,4" Visibility="Visible">
+            <Grid x:Name="CompactPanel" Margin="10,4,22,4" Visibility="Visible">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -105,7 +105,7 @@
             </Grid>
 
             <!-- Развёрнутый слот: обложка, сегментированный прогресс, транспорт -->
-            <Grid x:Name="ExpandedPanel" Margin="10,7,14,7" Visibility="Collapsed">
+            <Grid x:Name="ExpandedPanel" Margin="10,7,22,7" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />

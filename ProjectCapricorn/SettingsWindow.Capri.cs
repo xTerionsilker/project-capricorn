@@ -117,7 +117,7 @@ public partial class SettingsWindow
     public static string FormatRemainingReminderTime(TimeSpan? remaining, bool enabled)
     {
         if (!enabled) return "[отключено]";
-        if (remaining is not { } span) return "[ожидание...]";
+        if (remaining is not { } span) return "[ожидание…]";
         if (span <= TimeSpan.Zero) return "[скоро]";
         int totalSeconds = (int)Math.Ceiling(span.TotalSeconds);
         int hours = totalSeconds / 3600;

@@ -14,7 +14,7 @@ public partial class SettingsWindow
         _isCapturingKeybind = !_isCapturingKeybind;
         BindStatusText.Visibility = Visibility.Collapsed;
         BindCaptureBtn.Content = _isCapturingKeybind
-            ? "[НАЖМИТЕ КЛАВИШИ... (ESC ОТМЕНА)]"
+            ? "[НАЖМИТЕ КЛАВИШИ… (ESC ОТМЕНА)]"
             : (_capturedKey != Key.None ? $"[{KeybindFormatter.FormatHotkey(_capturedModifiers, _capturedKey)}]" : "[НАЖМИТЕ ДЛЯ ЗАХВАТА КЛАВИШ]");
     }
 
@@ -59,11 +59,34 @@ public partial class SettingsWindow
         SaveAndRefreshKeybinds();
     }
 
+    private Guid _pendingBindDeleteId = Guid.Empty;
+
     private void DeleteBindButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button btn || btn.Tag is not Guid id) return;
         _sound?.Play(SoundEffect.UiClick);
-        _keybinds.RemoveAll(b => b.Id == id);
+        var bind = _keybinds.FirstOrDefault(b => b.Id == id);
+        _pendingBindDeleteId = id;
+        BindConfirmText.Text = bind != null
+            ? $"Удалить бинд «{KeybindFormatter.GetSettingLabel(bind.Setting)}» ({KeybindFormatter.FormatHotkey(bind.Modifiers, bind.Key)})? Действие нельзя отменить."
+            : "Удалить этот бинд? Действие нельзя отменить.";
+        BindConfirmPanel.Visibility = Visibility.Visible;
+        ScrollTabContentToTop();
+    }
+
+    private void CancelBindDeleteButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        _pendingBindDeleteId = Guid.Empty;
+        BindConfirmPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void ConfirmBindDeleteButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        _keybinds.RemoveAll(b => b.Id == _pendingBindDeleteId);
+        _pendingBindDeleteId = Guid.Empty;
+        BindConfirmPanel.Visibility = Visibility.Collapsed;
         SaveAndRefreshKeybinds();
     }
 

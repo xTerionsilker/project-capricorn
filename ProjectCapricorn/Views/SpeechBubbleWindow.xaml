@@ -12,6 +12,8 @@
         SizeToContent="WidthAndHeight"
         FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
+        MouseEnter="Window_MouseEnter"
+        MouseLeave="Window_MouseLeave"
         RenderTransformOrigin="0.5, 0.5">
     <Window.RenderTransform>
         <TransformGroup>
