@@ -471,6 +471,7 @@
                 <!-- Вкладка 2: Экран, эффекты и HUD-островки -->
                 <TabItem Header="[02] ЭКРАН И HUD" Style="{StaticResource CyberTabItemStyle}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                        <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -607,6 +608,7 @@
                                 </Border>
                             </StackPanel>
                         </Grid>
+                        </StackPanel>
                     </ScrollViewer>
                 </TabItem>
 
@@ -960,13 +962,9 @@
 
                 <!-- Вкладка 6: Бинды -->
                 <TabItem Header="[06] БИНДЫ" Style="{StaticResource CyberTabItemStyle}">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-
-                        <Border Grid.Row="0" Style="{StaticResource CyberCardBorderStyle}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                        <StackPanel>
+                        <Border Style="{StaticResource CyberCardBorderStyle}">
                             <StackPanel>
                                 <TextBlock Text="[BIND_EDITOR] Назначить бинд" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                 <Grid>
@@ -991,15 +989,9 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Row="1" Style="{StaticResource CyberCardBorderStyle}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="[BIND_LIST] Настроенные бинды" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
-                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                                    <StackPanel>
+                        <Border Style="{StaticResource CyberCardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="[BIND_LIST] Настроенные бинды" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                         <TextBlock x:Name="EmptyBindsText" Text="Бинды не настроены. Выберите настройку и назначьте клавишу выше."
                                                    Foreground="#A6f0f1f5" FontSize="11" TextWrapping="Wrap" />
                                         <ItemsControl x:Name="KeybindsList" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
@@ -1036,21 +1028,16 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                    </StackPanel>
-                                </ScrollViewer>
-                            </Grid>
+                            </StackPanel>
                         </Border>
-                    </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
                 </TabItem>
 
                 <TabItem Header="[07] ПРЕСЕТЫ" Style="{StaticResource CyberTabItemStyle}">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-
-                        <Border Grid.Row="0" Style="{StaticResource CyberCardBorderStyle}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                        <StackPanel>
+                        <Border Style="{StaticResource CyberCardBorderStyle}">
                             <StackPanel>
                                 <TextBlock Text="[PRESET_EDITOR] Пресет быстрого запуска" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                 <TextBlock Text="Название" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
@@ -1081,15 +1068,9 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Row="1" Style="{StaticResource CyberCardBorderStyle}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="[PRESET_LIST] Настроенные пресеты" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
-                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                                    <StackPanel>
+                        <Border Style="{StaticResource CyberCardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="[PRESET_LIST] Настроенные пресеты" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                         <TextBlock x:Name="EmptyPresetsText" Text="Пресеты не настроены. Создайте первый пресет выше."
                                                    Foreground="#A6f0f1f5" FontSize="11" TextWrapping="Wrap" />
                                         <ItemsControl x:Name="PresetList" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
@@ -1128,11 +1109,10 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                    </StackPanel>
-                                </ScrollViewer>
-                            </Grid>
+                            </StackPanel>
                         </Border>
-                    </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
                 </TabItem>
 
             </TabControl>
