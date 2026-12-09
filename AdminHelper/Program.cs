@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO.Pipes;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace CapricornAdminHelper;
@@ -8,7 +7,8 @@ namespace CapricornAdminHelper;
 // Протокол обмена с основным приложением (см. ElevationHelper в Project Capricorn):
 // one-shot:  CapricornAdminHelper.exe <requestPath> [resultPath]
 // daemon:    CapricornAdminHelper.exe --daemon <pipeName> <parentPid>
-// Труба: одна JSON-строка запроса -> одна JSON-строка результата на подключение.
+// Трубу слушает невышенное основное приложение, демон подключается клиентом;
+// одна JSON-строка запроса -> одна JSON-строка результата на подключение.
 // request.json:  { "Operation": "schtasks"|"powershell", "Arguments": ..., "ScriptPath": ..., "Wait": ... }
 // result.json:   { "ExitCode": ..., "StandardOutput": ..., "StandardError": ... }
 internal sealed record ElevationRequest(string Operation, string? Arguments, string? ScriptPath, bool Wait);
@@ -27,7 +27,7 @@ internal static class Program
         if (string.Equals(args[0], "--daemon", StringComparison.Ordinal))
         {
             if (args.Length < 3 || !int.TryParse(args[2], out int parentPid)) return 2;
-            return DaemonServer.Run(args[1], parentPid);
+            return DaemonClient.Run(args[1], parentPid);
         }
 
         string requestPath = args[0];
@@ -152,10 +152,10 @@ internal static class Program
     }
 }
 
-// Постоянный повышенный демон на время жизни основного приложения: слушает именованную трубу,
-// принимает запросы только от процесса-родителя (проверка PID клиента) и завершается сам,
-// когда родитель завершается (опрос каждые 500 мс).
-internal static class DaemonServer
+// Постоянный повышенный демон на время жизни основного приложения: подключается клиентом
+// к именованной трубе, которую слушает невышенное основное приложение, выполняет запросы
+// и завершается сам при завершении родителя (опрос каждые 500 мс).
+internal static class DaemonClient
 {
     public static int Run(string pipeName, int parentPid)
     {
@@ -177,7 +177,7 @@ internal static class DaemonServer
 
         try
         {
-            return RunLoopAsync(pipeName, parentPid, cts.Token).GetAwaiter().GetResult();
+            return RunLoopAsync(pipeName, cts.Token).GetAwaiter().GetResult();
         }
         finally
         {
@@ -186,24 +186,14 @@ internal static class DaemonServer
         }
     }
 
-    private static async Task<int> RunLoopAsync(
-        string pipeName,
-        int parentPid,
-        CancellationToken token)
+    private static async Task<int> RunLoopAsync(string pipeName, CancellationToken token)
     {
         while (!token.IsCancellationRequested)
         {
-            // Защита трубы — непредсказуемое GUID-имя + проверка PID клиента в IsExpectedClient ниже.
-            using var server = new NamedPipeServerStream(
-                pipeName,
-                PipeDirection.InOut,
-                1,
-                PipeTransmissionMode.Byte,
-                PipeOptions.Asynchronous);
-
+            using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
             try
             {
-                await server.WaitForConnectionAsync(token);
+                await client.ConnectAsync(token);
             }
             catch (OperationCanceledException)
             {
@@ -214,25 +204,23 @@ internal static class DaemonServer
                 continue;
             }
 
-            if (!IsExpectedClient(server, parentPid)) continue;
-
             try
             {
-                await HandleClientAsync(server, token);
+                await HandleConnectionAsync(client, token);
             }
             catch (Exception)
             {
-                // Клиент ушёл или прислал мусор — демон продолжает работу.
+                // Сервер ушёл (основное приложение закрыло трубу) — подключаемся заново на следующую операцию.
             }
         }
 
         return 0;
     }
 
-    private static async Task HandleClientAsync(NamedPipeServerStream server, CancellationToken token)
+    private static async Task HandleConnectionAsync(PipeStream client, CancellationToken token)
     {
-        using var reader = new StreamReader(server, leaveOpen: true);
-        using var writer = new StreamWriter(server, leaveOpen: true) { AutoFlush = true };
+        using var reader = new StreamReader(client, leaveOpen: true);
+        using var writer = new StreamWriter(client, leaveOpen: true) { AutoFlush = true };
 
         string? line = await reader.ReadLineAsync(token);
         if (string.IsNullOrWhiteSpace(line)) return;
@@ -253,19 +241,6 @@ internal static class DaemonServer
         await writer.FlushAsync(token);
     }
 
-    private static bool IsExpectedClient(NamedPipeServerStream server, int expectedParentPid)
-    {
-        try
-        {
-            return GetNamedPipeClientProcessId(server.SafePipeHandle.DangerousGetHandle(), out int clientPid)
-                && clientPid == expectedParentPid;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
     private static bool IsProcessAlive(int pid)
     {
         try
@@ -278,8 +253,4 @@ internal static class DaemonServer
             return false;
         }
     }
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetNamedPipeClientProcessId(IntPtr pipeHandle, out int clientProcessId);
 }

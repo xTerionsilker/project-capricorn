@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace ProjectCapricorn.Services;
@@ -21,14 +22,17 @@ internal delegate bool DaemonProcessStarter(
     out string? errorMessage);
 
 // Ленивый демон на время жизни приложения: стартует при первой операции, требующей повышения,
-// дальше все операции идут по именованной трубе без повторных запросов UAC.
-// Демон сам завершается, когда завершается родительский процесс (см. DaemonServer в AdminHelper).
+// дальше все операции идут через именованную трубу без повторных запросов UAC.
+// Трубу слушает это (невышенное) приложение, демон подключается клиентом — иначе Windows
+// режет доступ невышенному клиенту к трубе повышенного сервера (ACL/MIC, "Access is denied").
+// Демон сам завершается, когда завершается родительский процесс (см. DaemonClient в AdminHelper).
 internal sealed class DaemonElevatedTransport : IElevatedTransport, IDisposable
 {
-    private const int ConnectTimeoutMs = 10000;
+    private const int DaemonConnectTimeoutMs = 30000;
     private const int ErrorCancelledByUser = 1223;
 
     private readonly object _lock = new();
+    private readonly object _executionLock = new();
     private readonly Func<string?> _helperPathProvider;
     private readonly DaemonProcessStarter _daemonStarter;
 
@@ -56,37 +60,60 @@ internal sealed class DaemonElevatedTransport : IElevatedTransport, IDisposable
 
         if (!EnsureDaemon(out errorMessage)) return false;
 
-        try
+        lock (_executionLock)
         {
-            using var client = new NamedPipeClientStream(".", _pipeName!, PipeDirection.InOut);
-            client.Connect(ConnectTimeoutMs);
-            using var writer = new StreamWriter(client, leaveOpen: true) { AutoFlush = true };
-            using var reader = new StreamReader(client, leaveOpen: true);
-
-            writer.WriteLine(JsonSerializer.Serialize(request));
-            string? line = reader.ReadLine();
-            if (string.IsNullOrWhiteSpace(line))
+            try
             {
-                errorMessage = "Helper повышения прав не вернул результат.";
+                using var server = new NamedPipeServerStream(
+                    _pipeName!,
+                    PipeDirection.InOut,
+                    1,
+                    PipeTransmissionMode.Byte,
+                    PipeOptions.Asynchronous);
+
+                var waitTask = server.WaitForConnectionAsync();
+                if (Task.WhenAny(waitTask, Task.Delay(DaemonConnectTimeoutMs)).GetAwaiter().GetResult() != waitTask)
+                {
+                    errorMessage = "Helper повышения прав не подключился вовремя.";
+                    InvalidateDaemon();
+                    return false;
+                }
+                waitTask.GetAwaiter().GetResult();
+
+                if (!IsExpectedClient(server))
+                {
+                    errorMessage = "Подключение helper'а не прошло проверку процесса.";
+                    InvalidateDaemon();
+                    return false;
+                }
+
+                using var writer = new StreamWriter(server, leaveOpen: true) { AutoFlush = true };
+                using var reader = new StreamReader(server, leaveOpen: true);
+                writer.WriteLine(JsonSerializer.Serialize(request));
+                string? line = reader.ReadLine();
+                if (string.IsNullOrWhiteSpace(line))
+                {
+                    errorMessage = "Helper повышения прав не вернул результат.";
+                    InvalidateDaemon();
+                    return false;
+                }
+
+                result = JsonSerializer.Deserialize<ElevationResult>(line);
+                if (result == null)
+                {
+                    errorMessage = "Helper вернул пустой результат.";
+                    InvalidateDaemon();
+                    return false;
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ex.Message;
                 InvalidateDaemon();
                 return false;
             }
-
-            result = JsonSerializer.Deserialize<ElevationResult>(line);
-            if (result == null)
-            {
-                errorMessage = "Helper вернул пустой результат.";
-                InvalidateDaemon();
-                return false;
-            }
-
-            return true;
-        }
-        catch (Exception ex)
-        {
-            errorMessage = ex.Message;
-            InvalidateDaemon();
-            return false;
         }
     }
 
@@ -138,6 +165,26 @@ internal sealed class DaemonElevatedTransport : IElevatedTransport, IDisposable
             _pipeName = pipeName;
             _daemonProcess = process;
             return true;
+        }
+    }
+
+    private bool IsExpectedClient(NamedPipeServerStream server)
+    {
+        int? daemonPid;
+        lock (_lock)
+        {
+            daemonPid = _daemonProcess?.Id;
+        }
+
+        try
+        {
+            return daemonPid != null
+                && GetNamedPipeClientProcessId(server.SafePipeHandle.DangerousGetHandle(), out int clientPid)
+                && clientPid == daemonPid.Value;
+        }
+        catch
+        {
+            return false;
         }
     }
 
@@ -195,4 +242,8 @@ internal sealed class DaemonElevatedTransport : IElevatedTransport, IDisposable
             return false;
         }
     }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetNamedPipeClientProcessId(IntPtr pipeHandle, out int clientProcessId);
 }
