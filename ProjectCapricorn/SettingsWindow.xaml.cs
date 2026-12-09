@@ -78,6 +78,7 @@ public partial class SettingsWindow : Window
     private readonly ISoundPlayer? _sound;
     private readonly IUpdateService _updateService;
     private readonly IExternalUrlOpenerService _urlOpener;
+    private readonly IDefenderExclusionService _defenderExclusion;
     private readonly Func<AppSettings>? _onResetAllSettings;
     private readonly System.Collections.Generic.List<string?> _microphoneNames = [];
     private readonly System.Collections.Generic.List<string?> _monitorDeviceNames = [];
@@ -128,6 +129,8 @@ public partial class SettingsWindow : Window
         _sound = r.SoundService;
         _updateService = r.UpdateService;
         _urlOpener = r.UrlOpener;
+        _defenderExclusion = r.DefenderExclusion;
+        DefenderFolderText.Text = $"Папка приложения: {_defenderExclusion.AppFolderPath}";
         _onResourceLimitChanged = r.OnResourceLimitChanged;
         _onKeybindsChanged = r.OnKeybindsChanged;
         _onLaunchPresetsChanged = r.OnLaunchPresetsChanged;

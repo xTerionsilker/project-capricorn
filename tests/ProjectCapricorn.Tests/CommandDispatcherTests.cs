@@ -6,6 +6,8 @@ namespace ProjectCapricorn.Tests;
 
 public class CommandDispatcherTests
 {
+    // Дефолты — только фейки: реальные сервисы трогают живую систему
+    // (play/pause Spotify по WM_APPCOMMAND, удаление %TEMP%, скан реестра, громкость, запуск программ).
     private static CommandDispatcher CreateDispatcher(
         IMusicMediaService? media = null,
         ISpeechBubblePresenter? bubble = null,
@@ -26,15 +28,15 @@ public class CommandDispatcherTests
         IPerformanceService? performance = null,
         IReadOnlyList<LaunchPreset>? launchPresets = null) =>
         new(
-            media ?? new MusicMediaService(),
-            bubble ?? new SpeechBubbleService(),
-            registryAudit ?? new RegistryAuditService(),
-            tempCleanup ?? new TempCleanupService(),
-            volume ?? new SystemVolumeService(),
-            power ?? new SystemPowerService(),
-            programLauncher ?? new ProgramLauncherService(),
-            processKiller ?? new ProcessKillerService(),
-            browserCleanup ?? new BrowserCleanupService(),
+            media ?? new FakeMusicMediaService(),
+            bubble ?? new RecordingBubblePresenter(),
+            registryAudit ?? new FakeRegistryAuditService(),
+            tempCleanup ?? new FakeTempCleanupService(),
+            volume ?? new FakeVolumeService(),
+            power ?? new FakePowerService(),
+            programLauncher ?? new FakeProgramLauncher(),
+            processKiller ?? new FakeProcessKiller(),
+            browserCleanup ?? new FakeBrowserCleanupService(),
             sound: sound,
             urlOpener: urlOpener ?? new RecordingUrlOpener(),
             checkUpdates: checkUpdates,
@@ -100,19 +102,23 @@ public class CommandDispatcherTests
     }
 
     [Theory]
-    [InlineData("реестр")]
-    [InlineData("проверь реестр")]
-    [InlineData("registry")]
-    [InlineData("отчистить")]
-    [InlineData("очистить")]
-    [InlineData("cleanup")]
-    public void Execute_SystemMaintenanceCommands_ReturnTrue(string input)
+    [InlineData("реестр", true)]
+    [InlineData("проверь реестр", true)]
+    [InlineData("registry", true)]
+    [InlineData("отчистить", false)]
+    [InlineData("очистить", false)]
+    [InlineData("cleanup", false)]
+    public void Execute_SystemMaintenanceCommands_ReturnTrue(string input, bool expectRegistryAudit)
     {
-        var dispatcher = CreateDispatcher();
+        var registryAudit = new FakeRegistryAuditService();
+        var tempCleanup = new FakeTempCleanupService();
+        var dispatcher = CreateDispatcher(registryAudit: registryAudit, tempCleanup: tempCleanup);
 
         bool result = dispatcher.Execute(input);
 
         Assert.True(result);
+        Assert.Equal(expectRegistryAudit ? 1 : 0, registryAudit.ScanCount);
+        Assert.Equal(expectRegistryAudit ? 0 : 1, tempCleanup.CleanCount);
     }
 
     [Fact]
@@ -203,6 +209,7 @@ public class CommandDispatcherTests
     [Fact]
     public void Execute_MusicSearchCommand_OpensSpotifySearch()
     {
+        // Реальный сервис допустим только с перехваченным openUri: без него SearchAndPlay делает Process.Start по spotify:-uri.
         string? openedUri = null;
         var mediaService = new MusicMediaService(uri => openedUri = uri) { Provider = ProjectCapricorn.Models.MusicProvider.Spotify };
         var dispatcher = CreateDispatcher(media: mediaService);
@@ -530,6 +537,43 @@ public class CommandDispatcherTests
         public int Kill(ProcessCandidate candidate) { Killed = candidate; return candidate.ProcessCount; }
     }
 
+    private sealed class FakeMusicMediaService : IMusicMediaService
+    {
+        public MusicProvider Provider { get; set; } = MusicProvider.Spotify;
+        public int PlayCount { get; private set; }
+        public int PauseCount { get; private set; }
+        public int NextCount { get; private set; }
+        public int PrevCount { get; private set; }
+        public string? LastSearchQuery { get; private set; }
+        public void Play() => PlayCount++;
+        public void Pause() => PauseCount++;
+        public void NextTrack() => NextCount++;
+        public void PreviousTrack() => PrevCount++;
+        public bool SearchAndPlay(string query) { LastSearchQuery = query; return true; }
+        public Task<MusicTrackInfo?> GetCurrentTrackAsync() => Task.FromResult<MusicTrackInfo?>(null);
+    }
+
+    private sealed class FakeRegistryAuditService : IRegistryAuditService
+    {
+        public int ScanCount { get; private set; }
+        public Task<IReadOnlyList<RegistryIssue>> ScanAsync()
+        {
+            ScanCount++;
+            return Task.FromResult<IReadOnlyList<RegistryIssue>>([]);
+        }
+        public IReadOnlyList<RegistryIssue> Scan() { ScanCount++; return []; }
+    }
+
+    private sealed class FakeTempCleanupService : ITempCleanupService
+    {
+        public int CleanCount { get; private set; }
+        public Task<TempCleanupResult> CleanAsync(IReadOnlyList<string>? targetDirectories = null)
+        {
+            CleanCount++;
+            return Task.FromResult(new TempCleanupResult(0, 0, 0, 0, []));
+        }
+    }
+
     [Theory]
     [InlineData("запусти chrome", "2", "Chrome Canary")]
     [InlineData("открой chrome", "первый", "Google Chrome")]
@@ -572,11 +616,30 @@ public class CommandDispatcherTests
     public void Execute_BareZapustiWithoutArgument_RemainsPlayCommand()
     {
         var launcher = new FakeProgramLauncher();
-        var dispatcher = CreateDispatcher(programLauncher: launcher);
+        var media = new FakeMusicMediaService();
+        var dispatcher = CreateDispatcher(media: media, programLauncher: launcher);
 
         Assert.True(dispatcher.Execute("запусти"));
         Assert.False(dispatcher.HasPendingSelection);
         Assert.Null(launcher.Launched);
+        Assert.Equal(1, media.PlayCount);
+    }
+
+    [Fact]
+    public void Execute_MediaControlCommands_InvokeFakeMediaService()
+    {
+        var media = new FakeMusicMediaService();
+        var dispatcher = CreateDispatcher(media: media);
+
+        Assert.True(dispatcher.Execute("пауза"));
+        Assert.True(dispatcher.Execute("играй"));
+        Assert.True(dispatcher.Execute("следующий трек"));
+        Assert.True(dispatcher.Execute("предыдущий"));
+
+        Assert.Equal(1, media.PauseCount);
+        Assert.Equal(1, media.PlayCount);
+        Assert.Equal(1, media.NextCount);
+        Assert.Equal(1, media.PrevCount);
     }
 
     [Theory]

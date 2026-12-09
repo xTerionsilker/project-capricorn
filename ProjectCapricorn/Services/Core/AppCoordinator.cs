@@ -32,6 +32,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private readonly IFocusModeService _focusMode;
     private readonly IPerformanceService _performance;
     private readonly IExternalUrlOpenerService _urlOpener;
+    private readonly IDefenderExclusionService _defenderExclusion;
     private readonly IHudWindowHost _windowHost;
     private readonly string _appVersion;
 
@@ -98,6 +99,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _focusMode = services.FocusMode;
         _performance = services.Performance;
         _urlOpener = services.UrlOpener;
+        _defenderExclusion = services.DefenderExclusion;
         _appVersion = services.AppVersion;
 
         _mediaPollTimer = _dispatcher.CreateTimer();
@@ -311,7 +313,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _updateService,
         _urlOpener,
         _settings.LaunchPresets,
-        OnLaunchPresetsChanged);
+        OnLaunchPresetsChanged,
+        _defenderExclusion);
 
     private bool OnAutoStartChanged(bool enabled)
     {

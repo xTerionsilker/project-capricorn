@@ -926,6 +926,31 @@
                                 </StackPanel>
                             </Border>
 
+                            <Border Style="{StaticResource CyberCardBorderStyle}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="[DEFENDER_PROTOCOL] Исключение Microsoft Defender [ADMIN]" Style="{StaticResource SectionTitleStyle}" TextWrapping="Wrap" Margin="0,0,0,2" />
+                                            <TextBlock Text="Добавляет папку с exe программы в исключения защитника Windows"
+                                                       Style="{StaticResource MutedHintStyle}" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="DefenderFolderText" Text="Папка приложения:"
+                                                       Style="{StaticResource MutedHintStyle}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <Button x:Name="AddDefenderExclusionBtn" Grid.Column="2" Content="[ДОБАВИТЬ В DEFENDER] [ADMIN]"
+                                                VerticalAlignment="Center" Style="{StaticResource CyberSuccessButtonStyle}"
+                                                AutomationProperties.Name="Добавить папку приложения в исключения Microsoft Defender"
+                                                Click="AddDefenderExclusionButton_Click" />
+                                    </Grid>
+                                    <TextBlock x:Name="DefenderStatusText" Foreground="#4280f1" FontSize="10.5" Margin="0,8,0,0"
+                                               TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                            </Border>
+
                             <Border Style="{StaticResource CyberDangerCardBorderStyle}" Margin="0,0,0,10">
                                 <StackPanel>
                                     <Grid>

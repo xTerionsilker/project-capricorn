@@ -8,6 +8,8 @@ namespace ProjectCapricorn.Tests;
 
 // Интеграция с настоящим CapricornAdminHelper.exe в daemon-режиме.
 // Демон стартует без runas (та же целостность, что тест-процесс) — UAC в тестах не нужен.
+// По умолчанию пропускается: запускает настоящие процессы и schtasks (только /Query несуществующих задач).
+[Trait("Category", "Integration")]
 public class ElevationDaemonIntegrationTests
 {
     private static string FindHelperExe()
@@ -49,6 +51,8 @@ public class ElevationDaemonIntegrationTests
     [Fact]
     public void Daemon_ExecutesSchtasksQueryAndServesSecondRequestOnSameDaemon()
     {
+        if (!IntegrationTestGate.IsOptedIn) return;
+
         string helperExe = FindHelperExe();
         using var transport = new DaemonElevatedTransport(
             helperPathProvider: () => helperExe,
@@ -74,6 +78,8 @@ public class ElevationDaemonIntegrationTests
     [Fact]
     public void Daemon_ExitsWhenParentProcessExits()
     {
+        if (!IntegrationTestGate.IsOptedIn) return;
+
         string helperExe = FindHelperExe();
         string pipeName = $"CapricornAdminHelper.test-{Guid.NewGuid():N}";
 

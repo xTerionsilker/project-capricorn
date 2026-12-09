@@ -45,6 +45,7 @@ project-capricorn/
 │   ├── BrowserCleanupServiceTests.cs
 │   ├── CharacterVisualsTests.cs
 │   ├── CommandDispatcherTests.cs
+│   ├── DefenderExclusionServiceTests.cs # Скрипт Add-MpPreference и поток через фейковый IElevationHelper (без настоящего Defender)
 │   ├── DeviceBatteryServiceTests.cs
 │   ├── DragThrowPhysicsTests.cs
 │   ├── ElevationHelperTests.cs        # Прямой/повышенный запуск schtasks и PowerShell, отказ UAC, отсутствие helper'а
@@ -54,6 +55,7 @@ project-capricorn/
 │   ├── IslandLayoutCalculatorTests.cs # Раскладка по 8 точкам крепления, зазоры, отсутствие пересечений
 │   ├── KeybindAndResourceTests.cs
 │   ├── MarkdownFlowDocumentRendererTests.cs
+│   ├── MusicMediaServiceTests.cs      # Play/Pause/Next/Prev через инжектированный sendCommand (без живого Spotify)
 │   ├── PerformanceServiceTests.cs
 │   ├── ProgramAndProcessServiceTests.cs
 │   ├── RegistryAuditServiceTests.cs
@@ -134,7 +136,7 @@ project-capricorn/
         ├── Speech/                    # STT и команды (15 файлов): Sherpa/GigaAM, SpeechAudioPipeline, WakeWordDetector, CommandDispatcher (+ .Cleanup/.Conversation/.VolumePower/.Programs/.YouTube.cs)
         ├── Media/                     # Музыка и интеграции (3 файла): MusicMediaService, YouTubeService, DiscordRichPresenceService
         ├── Effects/                   # Звук, реплики, глитчи, физика (10 файлов): SoundService, SpeechBubbleService, ScreenGlitchService (+ IScreenGlitchService.cs), DragThrowPhysics, MarkdownFlowDocumentRenderer
-        └── System/                    # Система и обслуживание (22 файла): PerformanceService (+ .Native.cs, .Format.cs, IPerformanceService.cs), AutoStart/UsbTrigger + ElevationHelper/ElevationDaemonTransport, Update/Uninstall, очистка, громкость/питание
+        └── System/                    # Система и обслуживание (23 файла): PerformanceService (+ .Native.cs, .Format.cs, IPerformanceService.cs), AutoStart/UsbTrigger + ElevationHelper/ElevationDaemonTransport, Update/Uninstall, очистка, громкость/питание, DefenderExclusionService
 ```
 
 ---
@@ -153,7 +155,7 @@ project-capricorn/
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), полупрозрачность островков и окон, эффекты только на выбранном мониторе.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, звуковые эффекты.
   4. `[04] МЕДИА` — музыкальный сервис `Spotify`, параметры Discord Rich Presence.
-  5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление; операции, требующие прав администратора (автозапуск, USB-триггер, тихая установка обновления, полное удаление), помечены тегом `[ADMIN]` (он же — у кнопки «ОБНОВИТЬ» в OTA-диалоге); из невышененного процесса их исполняет `CapricornAdminHelper.exe` через `ElevationHelper` (schtasks — прямая попытка с повтором повышенным при неудаче изменяющей команды, скрипты обновления/удаления — всегда повышенно; отказ в UAC — ошибка без повышения).
+  5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление; операции, требующие прав администратора (автозапуск, USB-триггер, тихая установка обновления, добавление папки приложения в исключения Defender, полное удаление), помечены тегом `[ADMIN]` (он же — у кнопки «ОБНОВИТЬ» в OTA-диалоге); из невышененного процесса их исполняет `CapricornAdminHelper.exe` через `ElevationHelper` (schtasks — прямая попытка с повтором повышенным при неудаче изменяющей команды, скрипты обновления/удаления — всегда повышенно; отказ в UAC — ошибка без повышения).
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
   7. `[07] ПРЕСЕТЫ` — пресеты быстрого запуска: создание, переименование, удаление; приложения задаются списком поисковых запросов (по одному на строку). Дефолты в `AppSettings.LaunchPresets`: «Хикка» (спотифай, дискорд, стим, телеграм) и «Тыж программист» (вс код, спотифай, браузер).
 - **Скролл вкладок (единый паттерн для всех 7 вкладок):** `ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0"` → `StackPanel` → карточки `CyberCardBorderStyle`. `ScrollViewer` меряет `StackPanel` с бесконечной высотой, клипает контент по высоте области вкладки (окно 980×640, `ResizeMode="NoResize"`) и показывает scrollbar только при превышении вьюпорта; extent заканчивается на `Margin` последней карточки — прокрутки в пустоту после последнего элемента нет. В `[06]`/`[07]` список (`KeybindsList`/`PresetList`) лежит прямо в карточке того же `StackPanel` без вложенного `ScrollViewer` и без фиксированного редактора сверху, поэтому редактор уезжает вместе со страницей.
@@ -199,6 +201,7 @@ project-capricorn/
 - `RegistryAuditService.cs`, `TempCleanupService.cs`, `BrowserCleanupService.cs` (+ `FileCleanupHelper.cs`) — аудит реестра (только чтение), очистка `TEMP` и кэша/истории браузеров.
 - `PerformanceService.cs` (+ `PerformanceService.Native.cs`, `PerformanceService.Format.cs`, `IPerformanceService.cs`) — телеметрия: счётчики CPU/GPU/температуры, Win32 `GlobalMemoryStatusEx`/`GetDiskFreeSpaceEx`, дельта сетевых счётчиков `NetworkInterface`, форматирование сводки.
 - `ElevationHelper.cs` (+ `IElevationHelper`, `ElevationDaemonTransport.cs`, отдельный `AdminHelper/CapricornAdminHelper.exe`) — исполнение `[ADMIN]`-операций из невышененного процесса через ленивого повышенного демона: демон стартует один раз при первой операции, требующей повышения (`Verb=runas`, один запрос UAC на сессию приложения), дальше все операции идут по именованной трубе (JSON-строка запроса/ответа, GUID-имя трубы; трубу слушает невышенное приложение, демон подключается клиентом — иначе Windows режет доступ по ACL/MIC, приложение проверяет PID демона, демон сам завершается при завершении приложения); изменяющие schtasks-команды (`/Create`, `/Delete`, `/Run`, `/End`; `/Query` — только напрямую) сначала пробуются напрямую и при неудаче повторяются через демона; PowerShell-скрипты обновления/удаления демон запускает всегда повышенно и без ожидания (скрипт ждёт завершения приложения сам); уже повышенный процесс исполняет всё напрямую. Отказ в UAC (Win32 1223) и отсутствие helper'а рядом с exe — ошибка для вызывающего (облачко/диалог), приложение продолжает работать без повышения.
+- `DefenderExclusionService.cs` — добавление папки приложения (`AppContext.BaseDirectory`) в исключения Microsoft Defender: временный `.ps1` с `Get-MpPreference`-guard'ом (`ExclusionPath -notcontains`) и `Add-MpPreference -ExclusionPath` выполняется повышенно через `ElevationHelper` (`wait: true`), файл скрипта удаляется после завершения; уже исключённая папка повторно не добавляется. Кнопка `[ДОБАВИТЬ В DEFENDER] [ADMIN]` — карточка `[DEFENDER_PROTOCOL]` во вкладке `[05] СИСТЕМА`, результат пишется в статус-текст карточки (успех — зелёным, ошибка/`UAC`-отказ — красным с текстом из демона). Тесты скрипта и потока — `DefenderExclusionServiceTests` с фейковым `IElevationHelper`, настоящий Defender в тестах не трогается.
 
 ---
 
@@ -210,6 +213,12 @@ dotnet build ProjectCapricorn.slnx -c Release
 
 # Запуск всех модульных тестов (26 тестовых наборов xUnit)
 dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release
+
+# Интеграционные тесты (Trait Category=Integration) изолированы по умолчанию и не выполняются:
+# настоящий демон повышения прав с schtasks /Query, реальный приоритет процесса тест-хоста.
+# Обычный прогон их пропускает; запуск вручную — только с явным opt-in:
+$env:CAPRICORN_INTEGRATION_TESTS = "1"
+dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release --filter "Category=Integration"
 
 # Рендер окон в PNG для визуальной проверки UI (выборочно — префиксы сценариев; --list — список)
 dotnet run --project RenderHarness -c Release -- --list

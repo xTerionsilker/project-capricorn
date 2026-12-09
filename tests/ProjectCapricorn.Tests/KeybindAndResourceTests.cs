@@ -58,9 +58,13 @@ public class KeybindAndResourceTests
         Assert.Equal((uint)KeyInterop.VirtualKeyFromKey(Key.E), vk);
     }
 
+    // Интеграционный: реально меняет приоритет и EcoQoS тест-процесса, поэтому по умолчанию пропускается.
     [Fact]
+    [Trait("Category", "Integration")]
     public void ResourceLimiterService_Apply_TogglesPriorityAndRestoresNormal()
     {
+        if (!IntegrationTestGate.IsOptedIn) return;
+
         var limiter = new ResourceLimiterService();
         using var process = Process.GetCurrentProcess();
         var originalPriority = process.PriorityClass;
@@ -115,8 +119,19 @@ public class KeybindAndResourceTests
                     Key = validBind.Key
                 };
 
-                using var service1 = new GlobalHotkeyService();
-                using var service2 = new GlobalHotkeyService();
+                // Фейковый глобальный реестр комбинаций: настоящие RegisterHotKey в тестах не вызываются,
+                // повторная регистрация той же комбинации падает, как в Win32.
+                var byId = new Dictionary<int, (uint Modifiers, uint Vk)>();
+                Func<IntPtr, int, uint, uint, bool> fakeRegister = (_, id, modifiers, vk) =>
+                {
+                    if (byId.Values.Contains((modifiers, vk))) return false;
+                    byId[id] = (modifiers, vk);
+                    return true;
+                };
+                Func<IntPtr, int, bool> fakeUnregister = (_, id) => byId.Remove(id);
+
+                using var service1 = new GlobalHotkeyService(fakeRegister, fakeUnregister);
+                using var service2 = new GlobalHotkeyService(fakeRegister, fakeUnregister);
 
                 // Симуляция порядка запуска в App.xaml.cs: SyncHotkeys до Attach
                 service1.SyncHotkeys([validBind, invalidBind]);
@@ -126,8 +141,7 @@ public class KeybindAndResourceTests
                 Assert.DoesNotContain(validBind.Id, service1.FailedBindIds);
                 Assert.Contains(invalidBind.Id, service1.FailedBindIds);
 
-                // Если service1 действительно зарегистрировал validBind в Win32,
-                // повторная регистрация той же комбинации в service2 должна завершиться ошибкой
+                // Комбинация уже занята в «глобальном» реестре service1 — service2 должен получить ошибку.
                 service2.SyncHotkeys([duplicateBind]);
                 service2.Attach(window2);
                 Assert.Contains(duplicateBind.Id, service2.FailedBindIds);

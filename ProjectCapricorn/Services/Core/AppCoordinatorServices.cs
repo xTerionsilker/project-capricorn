@@ -28,4 +28,5 @@ public sealed record AppCoordinatorServices(
     IFocusModeService FocusMode,
     IPerformanceService Performance,
     IExternalUrlOpenerService UrlOpener,
-    string AppVersion);
+    string AppVersion,
+    IDefenderExclusionService DefenderExclusion);

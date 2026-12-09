@@ -75,7 +75,8 @@ public sealed record SettingsWindowRequest(
     IUpdateService UpdateService,
     IExternalUrlOpenerService UrlOpener,
     IReadOnlyList<LaunchPreset> LaunchPresets,
-    Action<List<LaunchPreset>> OnLaunchPresetsChanged);
+    Action<List<LaunchPreset>> OnLaunchPresetsChanged,
+    IDefenderExclusionService DefenderExclusion);
 
 public interface IHudWindowHost
 {

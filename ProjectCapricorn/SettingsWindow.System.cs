@@ -213,6 +213,47 @@ public partial class SettingsWindow
         }
     }
 
+    private async void AddDefenderExclusionButton_Click(object sender, RoutedEventArgs e)
+    {
+        _sound?.Play(SoundEffect.UiClick);
+        AddDefenderExclusionBtn.IsEnabled = false;
+        DefenderStatusText.Visibility = Visibility.Visible;
+        DefenderStatusText.Foreground = CapriPalette.ElectricBlue;
+        DefenderStatusText.Text = "Запрашиваю повышение прав [ADMIN] и добавляю исключение Defender…";
+
+        string folder = _defenderExclusion.AppFolderPath;
+        bool ok;
+        string? errorMessage;
+        try
+        {
+            (ok, errorMessage) = await Task.Run(() =>
+            {
+                bool success = _defenderExclusion.TryAddExclusion(folder, out string? error);
+                return (success, error);
+            });
+        }
+        catch (Exception ex)
+        {
+            ok = false;
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            AddDefenderExclusionBtn.IsEnabled = true;
+        }
+
+        if (ok)
+        {
+            DefenderStatusText.Foreground = CapriPalette.NeonGreen;
+            DefenderStatusText.Text = $"Исключение добавлено: {folder}";
+        }
+        else
+        {
+            DefenderStatusText.Foreground = CapriPalette.HazardRed;
+            DefenderStatusText.Text = $"Не удалось добавить исключение Defender: {errorMessage ?? "неизвестная ошибка"}";
+        }
+    }
+
     private void ResourceLimitCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         if (!_isInitialized) return;

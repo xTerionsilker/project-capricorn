@@ -30,14 +30,16 @@ public class MusicMediaService : IMusicMediaService
     private sealed record CachedThumbnail(string Key, byte[]? Bytes);
 
     private readonly Action<string>? _openUri;
+    private readonly Action<int, byte> _sendCommand;
     private GlobalSystemMediaTransportControlsSessionManager? _sessionManager;
     private volatile CachedThumbnail? _cachedThumbnail;
 
     public MusicProvider Provider { get; set; } = MusicProvider.Spotify;
 
-    public MusicMediaService(Action<string>? openUri = null)
+    public MusicMediaService(Action<string>? openUri = null, Action<int, byte>? sendCommand = null)
     {
         _openUri = openUri;
+        _sendCommand = sendCommand ?? SendSpotifyCommand;
     }
     private const int WmAppCommand = 0x0319;
     private const int AppCommandMediaNextTrack = 11;
@@ -170,22 +172,22 @@ public class MusicMediaService : IMusicMediaService
 
     public void Play()
     {
-        SendSpotifyCommand(AppCommandMediaPlayPause, VkMediaPlayPause);
+        _sendCommand(AppCommandMediaPlayPause, VkMediaPlayPause);
     }
 
     public void Pause()
     {
-        SendSpotifyCommand(AppCommandMediaPlayPause, VkMediaPlayPause);
+        _sendCommand(AppCommandMediaPlayPause, VkMediaPlayPause);
     }
 
     public void NextTrack()
     {
-        SendSpotifyCommand(AppCommandMediaNextTrack, VkMediaNextTrack);
+        _sendCommand(AppCommandMediaNextTrack, VkMediaNextTrack);
     }
 
     public void PreviousTrack()
     {
-        SendSpotifyCommand(AppCommandMediaPreviousTrack, VkMediaPrevTrack);
+        _sendCommand(AppCommandMediaPreviousTrack, VkMediaPrevTrack);
     }
 
     public bool SearchAndPlay(string query)

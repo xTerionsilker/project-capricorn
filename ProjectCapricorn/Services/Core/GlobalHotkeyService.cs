@@ -23,10 +23,20 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
     private const uint ModNoRepeat = 0x4000;
 
     private readonly Dictionary<int, SettingKeybind> _registered = new();
+    private readonly Func<IntPtr, int, uint, uint, bool> _registerHotKey;
+    private readonly Func<IntPtr, int, bool> _unregisterHotKey;
     private HwndSource? _hwndSource;
     private IReadOnlyList<SettingKeybind>? _pendingKeybinds;
     private int _nextId = 0x5000;
     private bool _disposed;
+
+    public GlobalHotkeyService(
+        Func<IntPtr, int, uint, uint, bool>? registerHotKey = null,
+        Func<IntPtr, int, bool>? unregisterHotKey = null)
+    {
+        _registerHotKey = registerHotKey ?? ((handle, id, modifiers, vk) => RegisterHotKey(handle, id, modifiers, vk));
+        _unregisterHotKey = unregisterHotKey ?? ((handle, id) => UnregisterHotKey(handle, id));
+    }
 
     public event Action<SettingKeybind>? HotkeyPressed;
     public IReadOnlyCollection<Guid> FailedBindIds => _failedBindIds;
@@ -68,7 +78,7 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
             }
 
             int id = _nextId++;
-            if (RegisterHotKey(handle, id, fsModifiers | ModNoRepeat, vk))
+            if (_registerHotKey(handle, id, fsModifiers | ModNoRepeat, vk))
             {
                 _registered[id] = bind;
             }
@@ -128,7 +138,7 @@ public sealed class GlobalHotkeyService : IGlobalHotkeyService
         IntPtr handle = _hwndSource.Handle;
         foreach (int id in _registered.Keys)
         {
-            UnregisterHotKey(handle, id);
+            _unregisterHotKey(handle, id);
         }
         _registered.Clear();
     }

@@ -102,7 +102,8 @@ internal static partial class Program
             UpdateService: new FakeUpdateService(),
             UrlOpener: UrlOpener,
             LaunchPresets: presets,
-            OnLaunchPresetsChanged: _ => { });
+            OnLaunchPresetsChanged: _ => { },
+            DefenderExclusion: new FakeDefenderExclusion());
     }
 
     private static void SelectTab(Window w, int index)

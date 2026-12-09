@@ -90,7 +90,8 @@ public partial class App : Application
             focusModeService,
             new PerformanceService(),
             new ExternalUrlOpenerService(),
-            AppVersion);
+            AppVersion,
+            new DefenderExclusionService(elevationHelper));
         var mainWindow = new MainWindow(
             view => new AppCoordinator(view, dispatcher, services, launchedViaUsb, usbTriggerSerial),
             launchedViaUsb);

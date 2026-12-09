@@ -43,6 +43,12 @@ internal sealed class FakeUpdateService : IUpdateService
     public void ApplyUpdateAndRestart(string zipPath, Action? beforeShutdown = null, Action? shutdownApp = null) { }
 }
 
+internal sealed class FakeDefenderExclusion : IDefenderExclusionService
+{
+    public string AppFolderPath => @"C:\Apps\ProjectCapricorn";
+    public bool TryAddExclusion(string folderPath, out string? errorMessage) { errorMessage = null; return true; }
+}
+
 internal sealed class FakeMusic : IMusicMediaService
 {
     public MusicProvider Provider { get; set; } = MusicProvider.Spotify;
