@@ -91,9 +91,9 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Button x:Name="UpdateBtn" Grid.Column="0" Content="[ОБНОВИТЬ]" Height="38" Background="#0fff55"
+                <Button x:Name="UpdateBtn" Grid.Column="0" Content="[ОБНОВИТЬ] [ADMIN]" Height="38" Background="#0fff55"
                         Foreground="#040014" BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold"
-                        AutomationProperties.Name="Обновить приложение"
+                        AutomationProperties.Name="Обновить приложение (требуются права администратора)"
                         Style="{StaticResource CyberHudButtonSolidStyle}" Click="UpdateButton_Click" />
                 <Button x:Name="LaterBtn" Grid.Column="2" Content="[ПОЗЖЕ]" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}"
                         Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold"

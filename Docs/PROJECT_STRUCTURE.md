@@ -66,6 +66,12 @@ project-capricorn/
 │   ├── UpdateServiceTests.cs
 │   ├── UsbTriggerServiceTests.cs
 │   └── WakeWordDetectorTests.cs
+├── RenderHarness/                     # Dev-only рендер-харнесс UI (вне решения): PNG окон по сценариям, см. RenderHarness/README.md
+│   ├── RenderHarness.csproj
+│   ├── Program.cs                     # CLI (--list/--only/--out), реестр сценариев, фейки сервисов, хелперы рендера
+│   ├── SettingsScenarios.cs           # Сценарии SettingsWindow: вкладки, edge-данные, verify-*
+│   ├── WindowScenarios.cs             # Help/Terminal/Update/Bubble/Transcript/Power/оверлеи/MainWindow
+│   └── IslandScenarios.cs             # Островки музыки/батареи/телеметрии (collapsed+expanded)
 └── ProjectCapricorn/                  # Основное приложение WPF
     ├── ProjectCapricorn.csproj        # Конфигурация сборки, версия и пакеты
     ├── app.manifest                   # UAC-манифест (requireAdministrator)
@@ -142,7 +148,7 @@ project-capricorn/
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), полупрозрачность островков и окон, эффекты только на выбранном мониторе.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, звуковые эффекты.
   4. `[04] МЕДИА` — музыкальный сервис `Spotify`, параметры Discord Rich Presence.
-  5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление.
+  5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление; операции, требующие прав администратора (автозапуск, USB-триггер, тихая установка обновления, полное удаление), помечены тегом `[ADMIN]` (он же — у кнопки «ОБНОВИТЬ» в OTA-диалоге).
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
   7. `[07] ПРЕСЕТЫ` — пресеты быстрого запуска: создание, переименование, удаление; приложения задаются списком поисковых запросов (по одному на строку). Дефолты в `AppSettings.LaunchPresets`: «Хикка» (спотифай, дискорд, стим, телеграм) и «Тыж программист» (вс код, спотифай, браузер).
 - **Скролл вкладок (единый паттерн для всех 7 вкладок):** `ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0"` → `StackPanel` → карточки `CyberCardBorderStyle`. `ScrollViewer` меряет `StackPanel` с бесконечной высотой, клипает контент по высоте области вкладки (окно 980×640, `ResizeMode="NoResize"`) и показывает scrollbar только при превышении вьюпорта; extent заканчивается на `Margin` последней карточки — прокрутки в пустоту после последнего элемента нет. В `[06]`/`[07]` список (`KeybindsList`/`PresetList`) лежит прямо в карточке того же `StackPanel` без вложенного `ScrollViewer` и без фиксированного редактора сверху, поэтому редактор уезжает вместе со страницей.
@@ -198,6 +204,10 @@ dotnet build ProjectCapricorn.slnx -c Release
 
 # Запуск всех модульных тестов (26 тестовых наборов xUnit)
 dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release
+
+# Рендер окон в PNG для визуальной проверки UI (выборочно — префиксы сценариев; --list — список)
+dotnet run --project RenderHarness -c Release -- --list
+dotnet run --project RenderHarness -c Release -- settings-tab5 update-normal
 
 # Запуск приложения (потребует подтверждения UAC)
 dotnet run --project ProjectCapricorn

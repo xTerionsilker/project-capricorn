@@ -216,7 +216,7 @@
       {
         "Name": "Проверка обновлений (OTA)",
         "Aliases": "обновление, обнови, обновись, проверь обновления, проверить обновления, update, check updates",
-        "Description": "Проверяет наличие новой версии Project Capricorn на GitHub Releases.",
+        "Description": "Проверяет наличие новой версии Project Capricorn на GitHub Releases. Установка обновления — [ADMIN].",
         "Example": "«Капри, обновление»"
       }
     ]
