@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -39,6 +38,13 @@ public class UpdateService : IUpdateService
     public static readonly TimeSpan AutoCheckInterval = TimeSpan.FromHours(12);
 
     private static readonly HttpClient SharedHttpClient = CreateHttpClient();
+
+    private readonly IElevationHelper _elevationHelper;
+
+    public UpdateService(IElevationHelper? elevationHelper = null)
+    {
+        _elevationHelper = elevationHelper ?? new ElevationHelper();
+    }
 
     private static HttpClient CreateHttpClient()
     {
@@ -250,13 +256,10 @@ public class UpdateService : IUpdateService
 
         beforeShutdown?.Invoke();
 
-        Process.Start(new ProcessStartInfo
+        if (!_elevationHelper.TryRunPowerShellScript(scriptPath, wait: false, out string? errorMessage))
         {
-            FileName = "powershell.exe",
-            Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
-            UseShellExecute = false,
-            CreateNoWindow = true
-        });
+            throw new InvalidOperationException(errorMessage ?? "Не удалось запустить установку обновления с повышенными правами.");
+        }
 
         shutdownApp?.Invoke();
     }

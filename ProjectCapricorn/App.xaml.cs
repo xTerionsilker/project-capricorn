@@ -61,12 +61,13 @@ public partial class App : Application
         var hotkeyService = new GlobalHotkeyService();
         var settingsService = new SettingsService();
         var focusModeService = new FocusModeService(settingsService);
+        var elevationHelper = new ElevationHelper();
         var services = new AppCoordinatorServices(
             settingsService,
             soundPlayer,
             bubblePresenter,
             new MusicMediaService(),
-            new UpdateService(),
+            new UpdateService(elevationHelper),
             new RegistryAuditService(),
             new TempCleanupService(),
             new SystemVolumeService(),
@@ -78,13 +79,13 @@ public partial class App : Application
             new ScreenGlitchService(dispatcher, () => new Views.ScreenGlitchOverlayWindow()),
             new Views.WpfHudWindowHost(),
             new SpeechRecognitionFactory(),
-            new AutoStartService(),
-            new UsbTriggerService(),
+            new AutoStartService(elevationHelper: elevationHelper),
+            new UsbTriggerService(elevationHelper: elevationHelper),
             trayService,
             new DiscordRichPresenceService(),
             new DeviceBatteryService(),
             new ResourceLimiterService(),
-            new UninstallService(),
+            new UninstallService(elevationHelper),
             hotkeyService,
             focusModeService,
             new PerformanceService(),

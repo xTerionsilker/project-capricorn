@@ -32,6 +32,19 @@ if (Test-Path $runtimesDir) {
     Get-ChildItem $runtimesDir -Directory | Where-Object { $_.Name -ne "win-x64" } | Remove-Item -Recurse -Force
 }
 
+Write-Host "===> Сборка helper повышения прав (CapricornAdminHelper.exe) и копирование в $publishDir..." -ForegroundColor Cyan
+$helperPublishDir = "publish-helper"
+if (Test-Path $helperPublishDir) {
+    Remove-Item -Recurse -Force $helperPublishDir
+}
+dotnet publish "AdminHelper\CapricornAdminHelper.csproj" -c Release -r win-x64 --self-contained false -p:DebugType=none -p:DebugSymbols=false -o $helperPublishDir
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERROR] Ошибка при сборке helper!" -ForegroundColor Red
+    exit $LASTEXITCODE
+}
+Copy-Item "$helperPublishDir\*" -Destination $publishDir -Force
+Remove-Item -Recurse -Force $helperPublishDir
+
 Write-Host "===> Упаковка в $zipFile..." -ForegroundColor Cyan
 Compress-Archive -Path "$publishDir\*" -DestinationPath $zipFile -Force
 

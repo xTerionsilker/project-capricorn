@@ -3,4 +3,5 @@
     <Project Path="tests/ProjectCapricorn.Tests/ProjectCapricorn.Tests.csproj" />
   </Folder>
   <Project Path="ProjectCapricorn/ProjectCapricorn.csproj" />
+  <Project Path="AdminHelper/CapricornAdminHelper.csproj" />
 </Solution>

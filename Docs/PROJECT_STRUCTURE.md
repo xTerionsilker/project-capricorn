@@ -8,7 +8,7 @@
 
 - **Платформа:** `.NET 11` (`net11.0-windows10.0.22000.0`, `win-x64`), C# 15 (версия языка по умолчанию для SDK, `LangVersion` не закреплён), `Nullable` и `ImplicitUsings` включены.
 - **UI:** WPF (Windows Presentation Foundation), тема тёмного ретро-футуризма (описана в `AGENTS.md`). Дизайн-система «SPINE DECK»: фирменная палитра и диагональная пара срезов углов (в окнах 980×640/880×640 — 28 px, в 720×480/560×460 — 24 px), красная шина 6 px по левому краю каркасных окон, левая акцентная кромка 3 px у карточек и кнопок (у кнопок реализована утолщённой левой стороной рамки в шаблонах `Capricorn.Button`/`CyberHudButtonStyle` — `BorderThickness="3,1,1,1"`, а не вложенным элементом, чтобы не было висячего «тика» в паддинге; для иконочных кнопок — крестик, `[↻]` обновления USB — plain-варианты `Capricorn.ButtonPlain`/`CyberHudButtonPlainStyle`/`CyberActionButtonPlainStyle` без кромки), укрупнённые заголовки-«деки» 20 px и рид-ауты значений. Солидные акцентные кнопки (RUN терминала, «ОБНОВИТЬ» OTA) используют отдельный `CyberHudButtonSolidStyle` с тёмной шиной и ховером в плотный зелёный, чтобы яркий фон не смывался прозрачным синим базового шаблона. Размеры островков (312×48, expanded 120/128, формула высоты батареи) и их колонки баров не менялись — редизайн островков выполнен только внутри этих боксов (белый индекс, шире позвоночник 5 px); полноэкранные оверлеи-only канва (`GlitchTrail`/`Lightning`/`ScreenGlitch`) компоновки не имеют, их визуал рисуется кодом.
-- **Права доступа:** обязательный запуск от имени администратора (`requireAdministrator` в `ProjectCapricorn/app.manifest`).
+- **Права доступа:** запуск без повышения (`asInvoker` в `ProjectCapricorn/app.manifest`); операции с меткой `[ADMIN]` исполняет ленивый повышенный демон `CapricornAdminHelper.exe` через `ElevationHelper` (один запрос UAC на сессию приложения, см. п. 3).
 - **Решение и сборка:** `ProjectCapricorn.slnx`, `ProjectCapricorn/ProjectCapricorn.csproj` (версия `2.2.0-release`), скрипты релизной упаковки `build.ps1` / `build.bat`.
 - **NuGet-зависимости приложения:**
   - `NAudio` (`3.3.0`) — захват микрофона, воспроизведение звуков, управление системной громкостью.
@@ -47,6 +47,8 @@ project-capricorn/
 │   ├── CommandDispatcherTests.cs
 │   ├── DeviceBatteryServiceTests.cs
 │   ├── DragThrowPhysicsTests.cs
+│   ├── ElevationHelperTests.cs        # Прямой/повышенный запуск schtasks и PowerShell, отказ UAC, отсутствие helper'а
+│   ├── ElevationDaemonIntegrationTests.cs # Настоящий daemon-режим helper'а: два запроса на одном демоне, выход при смерти родителя
 │   ├── ExternalUrlOpenerServiceTests.cs
 │   ├── FocusModeServiceTests.cs
 │   ├── IslandLayoutCalculatorTests.cs # Раскладка по 8 точкам крепления, зазоры, отсутствие пересечений
@@ -72,9 +74,12 @@ project-capricorn/
 │   ├── SettingsScenarios.cs           # Сценарии SettingsWindow: вкладки, edge-данные, verify-*
 │   ├── WindowScenarios.cs             # Help/Terminal/Update/Bubble/Transcript/Power/оверлеи/MainWindow
 │   └── IslandScenarios.cs             # Островки музыки/батареи/телеметрии (collapsed+expanded)
+├── AdminHelper/                       # Helper повышения прав: CapricornAdminHelper.exe (one-shot JSON + daemon по именованной трубе)
+│   ├── CapricornAdminHelper.csproj
+│   └── Program.cs                     # Операции schtasks/powershell; daemon: проверка PID клиента, выход при завершении основного приложения
 └── ProjectCapricorn/                  # Основное приложение WPF
     ├── ProjectCapricorn.csproj        # Конфигурация сборки, версия и пакеты
-    ├── app.manifest                   # UAC-манифест (requireAdministrator)
+    ├── app.manifest                   # Манифест уровня asInvoker (без обязательного повышения)
     ├── App.xaml(.cs)                  # Точка входа, ресурсы UI, Composition Root
     ├── AssemblyInfo.cs                # Атрибуты темы WPF и InternalsVisibleTo для тестов
     ├── MainWindow.xaml(.cs)           # Оверлей персонажа (+ Animations.cs, Input.cs)
@@ -129,7 +134,7 @@ project-capricorn/
         ├── Speech/                    # STT и команды (15 файлов): Sherpa/GigaAM, SpeechAudioPipeline, WakeWordDetector, CommandDispatcher (+ .Cleanup/.Conversation/.VolumePower/.Programs/.YouTube.cs)
         ├── Media/                     # Музыка и интеграции (3 файла): MusicMediaService, YouTubeService, DiscordRichPresenceService
         ├── Effects/                   # Звук, реплики, глитчи, физика (10 файлов): SoundService, SpeechBubbleService, ScreenGlitchService (+ IScreenGlitchService.cs), DragThrowPhysics, MarkdownFlowDocumentRenderer
-        └── System/                    # Система и обслуживание (20 файлов): PerformanceService (+ .Native.cs, .Format.cs, IPerformanceService.cs), AutoStart/UsbTrigger, Update/Uninstall, очистка, громкость/питание
+        └── System/                    # Система и обслуживание (22 файла): PerformanceService (+ .Native.cs, .Format.cs, IPerformanceService.cs), AutoStart/UsbTrigger + ElevationHelper/ElevationDaemonTransport, Update/Uninstall, очистка, громкость/питание
 ```
 
 ---
@@ -148,7 +153,7 @@ project-capricorn/
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), полупрозрачность островков и окон, эффекты только на выбранном мониторе.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, звуковые эффекты.
   4. `[04] МЕДИА` — музыкальный сервис `Spotify`, параметры Discord Rich Presence.
-  5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление; операции, требующие прав администратора (автозапуск, USB-триггер, тихая установка обновления, полное удаление), помечены тегом `[ADMIN]` (он же — у кнопки «ОБНОВИТЬ» в OTA-диалоге).
+  5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление; операции, требующие прав администратора (автозапуск, USB-триггер, тихая установка обновления, полное удаление), помечены тегом `[ADMIN]` (он же — у кнопки «ОБНОВИТЬ» в OTA-диалоге); из невышененного процесса их исполняет `CapricornAdminHelper.exe` через `ElevationHelper` (schtasks — прямая попытка с повтором повышенным при неудаче изменяющей команды, скрипты обновления/удаления — всегда повышенно; отказ в UAC — ошибка без повышения).
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
   7. `[07] ПРЕСЕТЫ` — пресеты быстрого запуска: создание, переименование, удаление; приложения задаются списком поисковых запросов (по одному на строку). Дефолты в `AppSettings.LaunchPresets`: «Хикка» (спотифай, дискорд, стим, телеграм) и «Тыж программист» (вс код, спотифай, браузер).
 - **Скролл вкладок (единый паттерн для всех 7 вкладок):** `ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0"` → `StackPanel` → карточки `CyberCardBorderStyle`. `ScrollViewer` меряет `StackPanel` с бесконечной высотой, клипает контент по высоте области вкладки (окно 980×640, `ResizeMode="NoResize"`) и показывает scrollbar только при превышении вьюпорта; extent заканчивается на `Margin` последней карточки — прокрутки в пустоту после последнего элемента нет. В `[06]`/`[07]` список (`KeybindsList`/`PresetList`) лежит прямо в карточке того же `StackPanel` без вложенного `ScrollViewer` и без фиксированного редактора сверху, поэтому редактор уезжает вместе со страницей.
@@ -186,13 +191,14 @@ project-capricorn/
 
 ### Система, обслуживание и жизненный цикл (`Services/System/`)
 - `SettingsService.cs`, `SingleInstanceGuard.cs` — хранение JSON-настроек в `%AppData%/ProjectCapricorn` и защита от двойного запуска (`Mutex`). Загрузка настроек строгая (`UnmappedMemberHandling.Disallow`, проверка `Enum.IsDefined` всех persisted enum, непустого `Keybinds` и валидности `LaunchPresets` — непустые уникальные имена и непустые списки приложений): повреждённый или несовместимый `settings.json` не мигрируется, а целиком сбрасывается к настройкам по умолчанию с перезаписью файла; отсутствующий файл — первый запуск с дефолтами. Дефолтные бинды (`AppSettings.Keybinds`): `Ctrl+Alt+Space` → `ResourceLimit`, `Ctrl+Alt+A` → `DiscordRpc`, `Ctrl+Alt+Z` → `FocusMode`; валидный существующий файл загружается как есть, бинды в него не подмешиваются.
-- `AutoStartService.cs`, `UsbTriggerService.cs` (+ `TaskSchedulerHelper.cs`) — автозапуск через Планировщик заданий и триггер запуска/выхода по USB-флешке.
+- `AutoStartService.cs`, `UsbTriggerService.cs` (+ `TaskSchedulerHelper.cs`) — автозапуск через Планировщик заданий и триггер запуска/выхода по USB-флешке. Команды schtasks по умолчанию выполняет `ElevationHelper` (см. ниже).
 - `ResourceLimiterService.cs` — режим экономии ресурсов (EcoQoS, приоритет процесса, сжатие памяти).
-- `UpdateService.cs`, `UninstallService.cs` — проверка/загрузка релизов GitHub и полное автоудаление приложения.
+- `UpdateService.cs`, `UninstallService.cs` — проверка/загрузка релизов GitHub и полное автоудаление приложения. Применение обновления и скрипт самоудаления запускаются повышенно через `ElevationHelper`.
 - `SystemVolumeService.cs`, `SystemPowerService.cs` — громкость ПК (CoreAudio) и выключение/перезагрузка/блокировка (с `PowerTransitionOverlayWindow`).
 - `ProgramLauncherService.cs`, `RussianPhoneticTranscriber.cs`, `ProcessKillerService.cs` — поиск/запуск программ (с RU→EN транскрипцией) и завершение процессов.
 - `RegistryAuditService.cs`, `TempCleanupService.cs`, `BrowserCleanupService.cs` (+ `FileCleanupHelper.cs`) — аудит реестра (только чтение), очистка `TEMP` и кэша/истории браузеров.
 - `PerformanceService.cs` (+ `PerformanceService.Native.cs`, `PerformanceService.Format.cs`, `IPerformanceService.cs`) — телеметрия: счётчики CPU/GPU/температуры, Win32 `GlobalMemoryStatusEx`/`GetDiskFreeSpaceEx`, дельта сетевых счётчиков `NetworkInterface`, форматирование сводки.
+- `ElevationHelper.cs` (+ `IElevationHelper`, `ElevationDaemonTransport.cs`, отдельный `AdminHelper/CapricornAdminHelper.exe`) — исполнение `[ADMIN]`-операций из невышененного процесса через ленивого повышенного демона: демон стартует один раз при первой операции, требующей повышения (`Verb=runas`, один запрос UAC на сессию приложения), дальше все операции идут по именованной трубе (JSON-строка запроса/ответа, GUID-имя трубы, демон принимает только клиента с PID основного приложения и сам завершается при его завершении); изменяющие schtasks-команды (`/Create`, `/Delete`, `/Run`, `/End`; `/Query` — только напрямую) сначала пробуются напрямую и при неудаче повторяются через демона; PowerShell-скрипты обновления/удаления демон запускает всегда повышенно и без ожидания (скрипт ждёт завершения приложения сам); уже повышенный процесс исполняет всё напрямую. Отказ в UAC (Win32 1223) и отсутствие helper'а рядом с exe — ошибка для вызывающего (облачко/диалог), приложение продолжает работать без повышения.
 
 ---
 
@@ -209,7 +215,7 @@ dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Releas
 dotnet run --project RenderHarness -c Release -- --list
 dotnet run --project RenderHarness -c Release -- settings-tab5 update-normal
 
-# Запуск приложения (потребует подтверждения UAC)
+# Запуск приложения (без повышения; UAC — только для [ADMIN]-операций через CapricornAdminHelper.exe)
 dotnet run --project ProjectCapricorn
 
 # Релизная публикация и упаковка ProjectCapricorn.zip

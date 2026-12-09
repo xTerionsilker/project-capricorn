@@ -66,13 +66,15 @@ public class UsbTriggerService : IUsbTriggerService
         Func<string, bool>? fileExists = null,
         TaskCommandRunner? commandRunner = null,
         Func<string>? currentUserProvider = null,
-        Func<IReadOnlyList<UsbDriveInfo>>? drivesProvider = null)
+        Func<IReadOnlyList<UsbDriveInfo>>? drivesProvider = null,
+        IElevationHelper? elevationHelper = null)
     {
         _taskName = taskName;
         _appDataDirProvider = appDataDirProvider ?? UninstallService.GetAppDataDirectory;
         _executablePathProvider = executablePathProvider ?? (() => Environment.ProcessPath);
         _fileExists = fileExists ?? File.Exists;
-        _commandRunner = commandRunner ?? TaskSchedulerHelper.RunSchtasks;
+        IElevationHelper elevation = elevationHelper ?? new ElevationHelper();
+        _commandRunner = commandRunner ?? elevation.RunSchtasks;
         _currentUserProvider = currentUserProvider ?? (() => WindowsIdentity.GetCurrent().Name);
         _drivesProvider = drivesProvider ?? EnumerateRemovableDrives;
     }

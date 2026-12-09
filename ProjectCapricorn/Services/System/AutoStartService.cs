@@ -30,12 +30,14 @@ public class AutoStartService : IAutoStartService
         Func<string?>? executablePathProvider = null,
         Func<string, bool>? fileExists = null,
         TaskCommandRunner? commandRunner = null,
-        Func<string>? currentUserProvider = null)
+        Func<string>? currentUserProvider = null,
+        IElevationHelper? elevationHelper = null)
     {
         _taskName = taskName;
         _executablePathProvider = executablePathProvider ?? (() => Environment.ProcessPath);
         _fileExists = fileExists ?? File.Exists;
-        _commandRunner = commandRunner ?? TaskSchedulerHelper.RunSchtasks;
+        IElevationHelper elevation = elevationHelper ?? new ElevationHelper();
+        _commandRunner = commandRunner ?? elevation.RunSchtasks;
         _currentUserProvider = currentUserProvider ?? (() => WindowsIdentity.GetCurrent().Name);
     }
 

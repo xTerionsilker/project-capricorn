@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Text;
 
@@ -19,6 +18,12 @@ public interface IUninstallService
 
 public sealed class UninstallService : IUninstallService
 {
+    private readonly IElevationHelper _elevationHelper;
+
+    public UninstallService(IElevationHelper? elevationHelper = null)
+    {
+        _elevationHelper = elevationHelper ?? new ElevationHelper();
+    }
     public static string GetAppDataDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ProjectCapricorn");
 
@@ -102,13 +107,7 @@ public sealed class UninstallService : IUninstallService
             string script = BuildSelfDeleteScript(Environment.ProcessId, resolvedBaseDir, scriptPath);
             File.WriteAllText(scriptPath, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "powershell.exe",
-                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
-                UseShellExecute = false,
-                CreateNoWindow = true
-            });
+            _elevationHelper.TryRunPowerShellScript(scriptPath, wait: false, out _);
         }
         catch
         {
