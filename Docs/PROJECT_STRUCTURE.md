@@ -28,6 +28,7 @@ project-capricorn/
 │   ├── frontend-design/               # Визуальный дизайн UI
 │   ├── init-capricorn/                # Инициализация контекста проекта
 │   ├── release-capricorn/             # Сборка и публикация релиза на GitHub
+│   ├── render-harness/                # Визуальная проверка UI: рендер окон в PNG через RenderHarness
 │   ├── trello-release-sync/           # Синхронизация релизных карточек в Trello
 │   └── web-design-guidelines/         # Аудит UI/UX по гайдлайнам
 ├── Docs/
@@ -70,7 +71,7 @@ project-capricorn/
 │   ├── UpdateServiceTests.cs
 │   ├── UsbTriggerServiceTests.cs
 │   └── WakeWordDetectorTests.cs
-├── RenderHarness/                     # Dev-only рендер-харнесс UI (вне решения): PNG окон по сценариям, см. RenderHarness/README.md
+├── RenderHarness/                     # Dev-only рендер-харнесс UI (вне решения): PNG окон по сценариям, см. RenderHarness/README.md и скилл render-harness
 │   ├── RenderHarness.csproj
 │   ├── Program.cs                     # CLI (--list/--only/--out), реестр сценариев, фейки сервисов, хелперы рендера
 │   ├── SettingsScenarios.cs           # Сценарии SettingsWindow: вкладки, edge-данные, verify-*
