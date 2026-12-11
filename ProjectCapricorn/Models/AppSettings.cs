@@ -53,8 +53,6 @@ public class AppSettings
     public int BatteryLowThresholdPercent { get; set; } = 20;
     public bool PerformanceIslandEnabled { get; set; } = true;
     public IslandAnchor PerformanceIslandAnchor { get; set; } = IslandAnchor.TopLeft;
-    public bool IslandsTransparent { get; set; } = true;
-    public bool WindowsTransparent { get; set; } = true;
     public bool SelfReminderEnabled { get; set; } = true;
     public int SelfReminderMinMinutes { get; set; } = 10;
     public int SelfReminderMaxMinutes { get; set; } = 30;

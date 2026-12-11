@@ -10,12 +10,10 @@ public enum BindableSetting
     MusicIsland = 3,
     BatteryIsland = 4,
     SelfReminder = 5,
-    IslandsTransparent = 6,
-    WindowsTransparent = 7,
-    EffectsOnSelectedMonitorOnly = 8,
-    AutoCheckUpdates = 9,
-    FocusMode = 10,
-    PerformanceIsland = 11
+    EffectsOnSelectedMonitorOnly = 6,
+    AutoCheckUpdates = 7,
+    FocusMode = 8,
+    PerformanceIsland = 9
 }
 
 public sealed class SettingKeybind
@@ -36,8 +34,6 @@ public static class KeybindFormatter
         BindableSetting.MusicIsland => "Музыкальный островок",
         BindableSetting.BatteryIsland => "Островок заряда Bluetooth",
         BindableSetting.SelfReminder => "Напоминания Капри",
-        BindableSetting.IslandsTransparent => "Полупрозрачность островков",
-        BindableSetting.WindowsTransparent => "Полупрозрачность окон",
         BindableSetting.EffectsOnSelectedMonitorOnly => "Эффекты только на выбранном мониторе",
         BindableSetting.AutoCheckUpdates => "Автопроверка обновлений",
         BindableSetting.FocusMode => "Фокус / не беспокоить",

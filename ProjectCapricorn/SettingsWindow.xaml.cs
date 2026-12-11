@@ -51,8 +51,6 @@ public partial class SettingsWindow : Window
     private readonly Action<MusicProvider>? _onMusicProviderChanged;
     private readonly Action<bool, int>? _onBatteryIslandChanged;
     private readonly Action<IslandAnchors>? _onIslandAnchorsChanged;
-    private readonly Action<bool>? _onIslandsTransparentChanged;
-    private readonly Action<bool>? _onWindowsTransparentChanged;
     private readonly Action<bool>? _onFocusModeChanged;
     private readonly Action<bool>? _onPerformanceIslandChanged;
     private readonly Action<bool, int, int>? _onSelfReminderChanged;
@@ -118,8 +116,6 @@ public partial class SettingsWindow : Window
         _onMusicProviderChanged = r.OnMusicProviderChanged;
         _onBatteryIslandChanged = r.OnBatteryIslandChanged;
         _onIslandAnchorsChanged = r.OnIslandAnchorsChanged;
-        _onIslandsTransparentChanged = r.OnIslandsTransparentChanged;
-        _onWindowsTransparentChanged = r.OnWindowsTransparentChanged;
         _onFocusModeChanged = r.OnFocusModeChanged;
         _onPerformanceIslandChanged = r.OnPerformanceIslandChanged;
         _onSelfReminderChanged = r.OnSelfReminderChanged;
@@ -234,8 +230,6 @@ public partial class SettingsWindow : Window
         MusicAnchorComboBox.SelectedIndex = GetAnchorIndex(r.IslandAnchors.Music);
         BatteryAnchorComboBox.SelectedIndex = GetAnchorIndex(r.IslandAnchors.Battery);
         PerformanceAnchorComboBox.SelectedIndex = GetAnchorIndex(r.IslandAnchors.Performance);
-        IslandsTransparentCheckBox.IsChecked = r.IslandsTransparent;
-        WindowsTransparentCheckBox.IsChecked = r.WindowsTransparent;
         FocusModeEnabledCheckBox.IsChecked = r.FocusModeEnabled;
         int minRem = Math.Clamp(r.SelfReminderMinMinutes, 1, 120);
         int maxRem = Math.Clamp(r.SelfReminderMaxMinutes, minRem, 120);
@@ -432,8 +426,6 @@ public partial class SettingsWindow : Window
         SelfReminderEnabledCheckBox.IsChecked = settings.SelfReminderEnabled;
         SelfReminderMinSlider.IsEnabled = settings.SelfReminderEnabled;
         SelfReminderMaxSlider.IsEnabled = settings.SelfReminderEnabled;
-        IslandsTransparentCheckBox.IsChecked = settings.IslandsTransparent;
-        WindowsTransparentCheckBox.IsChecked = settings.WindowsTransparent;
         EffectsSelectedMonitorCheckBox.IsChecked = settings.EffectsOnSelectedMonitorOnly;
         AutoUpdateCheckBox.IsChecked = settings.AutoCheckUpdates;
         AutoDownloadUpdatesCheckBox.IsChecked = settings.AutoDownloadUpdates;

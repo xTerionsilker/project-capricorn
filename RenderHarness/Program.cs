@@ -127,7 +127,6 @@ internal static partial class Program
         ("settings-edge-tab6", EdgeTab6),
         ("settings-edge-tab6-bottom", EdgeTab6Bottom),
         ("settings-edge-tab7", EdgeTab7),
-        ("settings-transparent-tab2", SettingsTransparentTab2),
         ("verify-autostart-fail", VerifyAutoStartFail),
         ("verify-preset-flow", VerifyPresetFlow),
         ("verify-bind-delete", VerifyBindDelete),

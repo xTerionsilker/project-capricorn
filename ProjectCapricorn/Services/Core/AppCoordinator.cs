@@ -162,7 +162,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
 
         _screenGlitchService.SetTargetMonitorBounds(GetGlitchTargetBounds());
         _screenGlitchService.SetLevel(_settings.ScreenGlitchLevel);
-        _windowHost.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
 
         _focusMode.StateChanged += OnFocusModeStateChanged;
         OnFocusModeStateChanged(_focusMode.IsEnabled);
@@ -282,10 +281,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _settings.BatteryIslandEnabled,
         _settings.BatteryLowThresholdPercent,
         OnBatteryIslandChanged,
-        _settings.IslandsTransparent,
-        OnIslandsTransparentChanged,
-        _settings.WindowsTransparent,
-        OnWindowsTransparentChanged,
         _settings.MusicProvider,
         OnMusicProviderChanged,
         _settings.SelfReminderEnabled,
@@ -373,8 +368,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
             OnMusicIslandChanged(defaults.MusicIslandEnabled);
             OnMusicProviderChanged(defaults.MusicProvider);
             OnBatteryIslandChanged(defaults.BatteryIslandEnabled, defaults.BatteryLowThresholdPercent);
-            OnIslandsTransparentChanged(defaults.IslandsTransparent);
-            OnWindowsTransparentChanged(defaults.WindowsTransparent);
             OnAutoCheckUpdatesChanged(defaults.AutoCheckUpdates);
             OnAutoDownloadUpdatesChanged(defaults.AutoDownloadUpdates);
             OnFocusModeChanged(defaults.FocusModeEnabled);

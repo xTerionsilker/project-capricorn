@@ -18,9 +18,6 @@ public sealed class WpfHudWindowHost : IHudWindowHost
     private PowerTransitionOverlayWindow? _activePowerOverlayWindow;
     private readonly IslandLayoutCoordinator _islandLayout = new();
 
-    public void ApplyTransparency(bool islandsTransparent, bool windowsTransparent) =>
-        App.ApplyTransparency(islandsTransparent, windowsTransparent);
-
     public void ApplyIslandAnchors(IslandAnchors anchors) => _islandLayout.SetAnchors(anchors);
 
     public void ShutdownApplication() => Application.Current?.Shutdown();

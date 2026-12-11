@@ -193,20 +193,6 @@ public sealed partial class AppCoordinator
         UpdateBatteryPollingState();
     }
 
-    private void OnIslandsTransparentChanged(bool transparent)
-    {
-        _settings.IslandsTransparent = transparent;
-        SaveSettings();
-        _windowHost.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
-    }
-
-    private void OnWindowsTransparentChanged(bool transparent)
-    {
-        _settings.WindowsTransparent = transparent;
-        SaveSettings();
-        _windowHost.ApplyTransparency(_settings.IslandsTransparent, _settings.WindowsTransparent);
-    }
-
     private void UpdateBatteryPollingState()
     {
         if (_settings.BatteryIslandEnabled && !_focusMode.IsEnabled)
@@ -471,12 +457,6 @@ public sealed partial class AppCoordinator
             case BindableSetting.SelfReminder:
                 OnSelfReminderChanged(!_settings.SelfReminderEnabled, _settings.SelfReminderMinMinutes, _settings.SelfReminderMaxMinutes);
                 return _settings.SelfReminderEnabled;
-            case BindableSetting.IslandsTransparent:
-                OnIslandsTransparentChanged(!_settings.IslandsTransparent);
-                return _settings.IslandsTransparent;
-            case BindableSetting.WindowsTransparent:
-                OnWindowsTransparentChanged(!_settings.WindowsTransparent);
-                return _settings.WindowsTransparent;
             case BindableSetting.EffectsOnSelectedMonitorOnly:
                 OnEffectsOnSelectedMonitorOnlyChanged(!_settings.EffectsOnSelectedMonitorOnly);
                 return _settings.EffectsOnSelectedMonitorOnly;

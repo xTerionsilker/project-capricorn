@@ -14,11 +14,6 @@ public static class CapriPalette
     public static SolidColorBrush IdleText { get; } = CreateFrozen(0x8c, 0x98, 0xb3);
     public static SolidColorBrush PanelDark { get; } = CreateFrozen(0x08, 0x02, 0x20);
 
-    public static SolidColorBrush OpaqueWindowBg { get; } = CreateFrozen(0xFF, 0x04, 0x00, 0x14);
-    public static SolidColorBrush TransparentWindowBg { get; } = CreateFrozen(0xA6, 0x04, 0x00, 0x14);
-    public static SolidColorBrush OpaquePanelBg { get; } = CreateFrozen(0xFF, 0x08, 0x02, 0x20);
-    public static SolidColorBrush TransparentPanelBg { get; } = CreateFrozen(0x8C, 0x08, 0x02, 0x20);
-
     public static SolidColorBrush[] AllColors { get; } =
         [ElectricBlue, NeonGreen, HazardRed, GhostWhite, DeepVoid];
 

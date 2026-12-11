@@ -1,7 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Windows;
-using System.Windows.Media;
 using ProjectCapricorn.Constants;
 using ProjectCapricorn.Services;
 
@@ -108,15 +107,6 @@ public partial class App : Application
     {
         _singleInstanceGuard.Dispose();
         base.OnExit(e);
-    }
-
-    public static void ApplyTransparency(bool islandsTransparent, bool windowsTransparent)
-    {
-        if (Current is null) return;
-
-        Current.Resources["IslandBackgroundBrush"] = islandsTransparent ? CapriPalette.TransparentWindowBg : CapriPalette.OpaqueWindowBg;
-        Current.Resources["HudWindowBackgroundBrush"] = windowsTransparent ? CapriPalette.TransparentWindowBg : CapriPalette.OpaqueWindowBg;
-        Current.Resources["HudPanelBackgroundBrush"] = windowsTransparent ? CapriPalette.TransparentPanelBg : CapriPalette.OpaquePanelBg;
     }
 
     private static string GetAppVersion()

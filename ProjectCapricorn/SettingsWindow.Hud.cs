@@ -126,17 +126,4 @@ public partial class SettingsWindow
         return idx >= 0 && idx < AllowedBatteryThresholds.Length ? AllowedBatteryThresholds[idx] : 20;
     }
 
-    private void IslandsTransparentCheckBox_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!_isInitialized) return;
-        _sound?.Play(SoundEffect.UiClick);
-        _onIslandsTransparentChanged?.Invoke(IslandsTransparentCheckBox.IsChecked == true);
-    }
-
-    private void WindowsTransparentCheckBox_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!_isInitialized) return;
-        _sound?.Play(SoundEffect.UiClick);
-        _onWindowsTransparentChanged?.Invoke(WindowsTransparentCheckBox.IsChecked == true);
-    }
 }

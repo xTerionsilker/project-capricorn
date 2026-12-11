@@ -26,7 +26,7 @@
 |---|---|
 | `SettingsWindow.xaml.cs` | поля, конструктор, `ApplyAllSettingsToUi`, `SyncToggleStates`, Close/Help/Exit, выбор вкладки |
 | `SettingsWindow.Capri.cs` | вкладка `[01] КАПРИ`: масштаб, таймер бездействия, напоминания (включая `FormatRemainingReminderTime`), фокус-режим |
-| `SettingsWindow.Hud.cs` | вкладка `[02] ЭКРАН И HUD`: глитчи, монитор, островки и их якоря, прозрачность |
+| `SettingsWindow.Hud.cs` | вкладка `[02] ЭКРАН И HUD`: глитчи, монитор, островки и их якоря |
 | `SettingsWindow.Audio.cs` | вкладка `[03] ГОЛОС И ЗВУК`: движок STT, микрофон и его усиление/тест, звук |
 | `SettingsWindow.Media.cs` | вкладка `[04] МЕДИА`: провайдер музыки, Discord RPC |
 | `SettingsWindow.System.cs` | вкладка `[05] СИСТЕМА`: OTA, автозапуск, USB-триггер, лимитер ресурсов, сброс, удаление, внешние ссылки |

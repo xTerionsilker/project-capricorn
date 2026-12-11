@@ -44,10 +44,6 @@ public sealed record SettingsWindowRequest(
     bool BatteryIslandEnabled,
     int BatteryLowThresholdPercent,
     Action<bool, int> OnBatteryIslandChanged,
-    bool IslandsTransparent,
-    Action<bool> OnIslandsTransparentChanged,
-    bool WindowsTransparent,
-    Action<bool> OnWindowsTransparentChanged,
     MusicProvider MusicProvider,
     Action<MusicProvider> OnMusicProviderChanged,
     bool SelfReminderEnabled,
@@ -80,8 +76,6 @@ public sealed record SettingsWindowRequest(
 
 public interface IHudWindowHost
 {
-    void ApplyTransparency(bool islandsTransparent, bool windowsTransparent);
-
     void ApplyIslandAnchors(IslandAnchors anchors);
 
     void ShutdownApplication();

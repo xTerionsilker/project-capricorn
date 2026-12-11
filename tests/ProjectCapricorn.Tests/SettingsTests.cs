@@ -237,14 +237,6 @@ public class SettingsTests
     }
 
     [Fact]
-    public void AppSettings_DefaultTransparencyFlags_AreTrue()
-    {
-        var settings = new AppSettings();
-        Assert.True(settings.IslandsTransparent);
-        Assert.True(settings.WindowsTransparent);
-    }
-
-    [Fact]
     public void AppSettings_DefaultMusicProvider_IsSpotify()
     {
         var settings = new AppSettings();

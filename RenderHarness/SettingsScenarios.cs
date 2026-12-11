@@ -71,10 +71,6 @@ internal static partial class Program
             BatteryIslandEnabled: s.BatteryIslandEnabled,
             BatteryLowThresholdPercent: s.BatteryLowThresholdPercent,
             OnBatteryIslandChanged: (_, _) => { },
-            IslandsTransparent: s.IslandsTransparent,
-            OnIslandsTransparentChanged: _ => { },
-            WindowsTransparent: s.WindowsTransparent,
-            OnWindowsTransparentChanged: _ => { },
             MusicProvider: s.MusicProvider,
             OnMusicProviderChanged: _ => { },
             SelfReminderEnabled: s.SelfReminderEnabled,
@@ -239,13 +235,6 @@ internal static partial class Program
         catch (Exception ex) { Log.Add($"  preset editor inject: {ex.Message}"); }
         Render(w, "settings-edge-tab7");
         w.Hide();
-    }
-
-    private static void SettingsTransparentTab2()
-    {
-        ProjectCapricorn.App.ApplyTransparency(true, true);
-        try { SettingsDefaultTab(1, "settings-transparent-tab2"); }
-        finally { ProjectCapricorn.App.ApplyTransparency(false, false); }
     }
 
     private static void VerifyAutoStartFail()
