@@ -978,7 +978,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                             <TextBlock Text="[UNINSTALL_PROTOCOL] Полное удаление [ADMIN]" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,2" TextWrapping="Wrap" />
-                                            <TextBlock Text="Удаляет модели STT, настройки, задачу планировщика, временные файлы и приложение"
+                                            <TextBlock Text="Удаляет модели STT, настройки, задачи планировщика, исключение Defender, временные файлы и приложение"
                                                        Style="{StaticResource MutedHintStyle}" />
                                         </StackPanel>
                                         <Button x:Name="UninstallBtn" Grid.Column="2" Content="[УДАЛИТЬ ВСЁ]"

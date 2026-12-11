@@ -47,6 +47,7 @@ internal sealed class FakeDefenderExclusion : IDefenderExclusionService
 {
     public string AppFolderPath => @"C:\Apps\ProjectCapricorn";
     public bool TryAddExclusion(string folderPath, out string? errorMessage) { errorMessage = null; return true; }
+    public bool TryRemoveExclusion(string folderPath, out string? errorMessage) { errorMessage = null; return true; }
 }
 
 internal sealed class FakeMusic : IMusicMediaService

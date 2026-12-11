@@ -390,7 +390,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         if (!_suppressSettingsSave) _settingsService.Save(_settings);
     }
 
-    public void PerformFullUninstall()
+    public async void PerformFullUninstall()
     {
         PrepareForShutdown();
         _fullscreenCheckTimer.Stop();
@@ -413,12 +413,58 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _hotkeyService.Dispose();
         _soundService.Dispose();
 
-        _uninstallService.ExecuteUninstall(
-            removeAutoStart: () =>
+        var cleanupErrors = new List<string>();
+        UninstallResult uninstallResult;
+        try
+        {
+            uninstallResult = _uninstallService.ExecuteUninstall(
+                removeAutoStart: () =>
+                {
+                    if (!_autoStartService.TrySetEnabled(false, out string? autoStartError))
+                    {
+                        cleanupErrors.Add($"Автозапуск: {autoStartError ?? "неизвестная ошибка"}");
+                    }
+
+                    if (!_usbTriggerService.TryConfigure(null, out string? usbError))
+                    {
+                        cleanupErrors.Add($"USB-триггер: {usbError ?? "неизвестная ошибка"}");
+                    }
+                },
+                removeDefenderExclusion: () =>
+                {
+                    if (!_defenderExclusion.TryRemoveExclusion(_defenderExclusion.AppFolderPath, out string? defenderError))
+                    {
+                        cleanupErrors.Add($"Исключение Defender: {defenderError ?? "неизвестная ошибка"}");
+                    }
+                });
+        }
+        catch (Exception ex)
+        {
+            uninstallResult = new UninstallResult([ex.Message], SelfDeleteLaunched: false);
+        }
+
+        cleanupErrors.InsertRange(0, uninstallResult.Errors);
+
+        if (cleanupErrors.Count > 0)
+        {
+            // Не выдаём частичное удаление за полное: предупреждаем и даём прочитать перед выходом.
+            string detail = string.Join("\n", cleanupErrors.Take(3));
+            if (cleanupErrors.Count > 3)
             {
-                _autoStartService.TrySetEnabled(false, out _);
-                _usbTriggerService.TryConfigure(null, out _);
-            });
+                detail += $"\n…и ещё {cleanupErrors.Count - 3}";
+            }
+
+            try
+            {
+                _bubbleService.Show(
+                    $"Не всё удалось удалить автоматически:\n{detail}\nОстатки можно удалить вручную.",
+                    "[SYS//UNINSTALL]", "WARN", 5);
+                await Task.Delay(5000);
+            }
+            catch
+            {
+            }
+        }
 
         _window.AllowImmediateClose();
         _windowHost.ShutdownApplication();

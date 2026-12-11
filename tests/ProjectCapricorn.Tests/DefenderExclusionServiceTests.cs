@@ -96,6 +96,62 @@ public class DefenderExclusionServiceTests
     }
 
     [Fact]
+    public void BuildRemoveExclusionScript_ContainsGuardAndEscapedRemoveMpPreference()
+    {
+        string script = DefenderExclusionService.BuildRemoveExclusionScript(@"C:\Apps\Project'Capricorn\");
+
+        Assert.Contains("$ErrorActionPreference = 'Stop'", script);
+        Assert.Contains("Get-MpPreference -ErrorAction Stop", script);
+        Assert.Contains("$preferences.ExclusionPath -contains $folder", script);
+        Assert.Contains(@"$folder = 'C:\Apps\Project''Capricorn'", script);
+        Assert.Contains("Remove-MpPreference -ExclusionPath $folder -ErrorAction Stop", script);
+        Assert.DoesNotContain("Add-MpPreference", script);
+    }
+
+    [Fact]
+    public void TryRemoveExclusion_RunsElevatedScriptWithWaitAndCleansUp()
+    {
+        // Папка может уже отсутствовать (удаление вызывается перед сносом каталога приложения,
+        // но запись исключения должна сниматься в любом случае).
+        string folder = Path.Combine(Path.GetTempPath(), $"capri-defender-remove-test-{Guid.NewGuid():N}");
+        var elevation = new FakeElevationHelper();
+        var service = new DefenderExclusionService(elevation);
+
+        bool ok = service.TryRemoveExclusion(folder, out string? error);
+
+        Assert.True(ok, error);
+        var call = Assert.Single(elevation.PowerShellCalls);
+        Assert.True(call.Wait);
+        Assert.Contains($"$folder = '{folder}'", Assert.Single(elevation.ScriptContents));
+        Assert.Contains("Remove-MpPreference", Assert.Single(elevation.ScriptContents));
+        Assert.False(File.Exists(call.ScriptPath));
+    }
+
+    [Fact]
+    public void TryRemoveExclusion_ElevationFailure_ReturnsFalseWithError()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), $"capri-defender-remove-test-{Guid.NewGuid():N}");
+        var elevation = new FakeElevationHelper { ErrorToReturn = "Повышение прав отменено пользователем." };
+        var service = new DefenderExclusionService(elevation);
+
+        bool ok = service.TryRemoveExclusion(folder, out string? error);
+
+        Assert.False(ok);
+        Assert.Equal("Повышение прав отменено пользователем.", error);
+    }
+
+    [Fact]
+    public void TryRemoveExclusion_EmptyFolder_ReturnsFalseWithoutElevation()
+    {
+        var elevation = new FakeElevationHelper();
+        var service = new DefenderExclusionService(elevation);
+
+        Assert.False(service.TryRemoveExclusion("  ", out string? error));
+        Assert.False(string.IsNullOrWhiteSpace(error));
+        Assert.Empty(elevation.PowerShellCalls);
+    }
+
+    [Fact]
     public void AppFolderPath_MatchesBaseDirectoryWithoutTrailingSeparator()
     {
         string expected = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
