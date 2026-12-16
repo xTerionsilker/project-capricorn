@@ -1,4 +1,6 @@
 using System.IO;
+using System.Text;
+using NAudio.Wave;
 using ProjectCapricorn.Services;
 using Xunit;
 
@@ -153,6 +155,206 @@ public class SoundServiceTests
             Assert.InRange(next, 0, 2);
             Assert.NotEqual(last, next);
             last = next;
+        }
+    }
+
+    [Fact]
+    public void Play_WhileOutputHealthy_DoesNotRecreateIt()
+    {
+        var players = new List<FakeWavePlayer>();
+        using var service = CreateServiceWithFakeOutput(players);
+
+        service.Play(SoundEffect.UiClick);
+        service.Play(SoundEffect.UiClick);
+
+        Assert.Single(players);
+        Assert.False(players[0].Disposed);
+        Assert.Equal(PlaybackState.Playing, players[0].PlaybackState);
+    }
+
+    [Fact]
+    public void Play_AfterOutputDeviceLoss_RestartsOutputOnCurrentDevice()
+    {
+        var players = new List<FakeWavePlayer>();
+        using var service = CreateServiceWithFakeOutput(players);
+        service.Play(SoundEffect.UiClick);
+
+        // Наушники выключили/включили: старый поток умер сам.
+        players[0].SimulateDeviceLoss();
+        service.Play(SoundEffect.UiClick);
+
+        Assert.Equal(2, players.Count);
+        Assert.True(players[0].Disposed);
+        Assert.Equal(PlaybackState.Playing, players[1].PlaybackState);
+    }
+
+    [Fact]
+    public void Play_AfterDefaultDeviceChangeSignal_RestartsOutputEvenWhileStillPlaying()
+    {
+        var players = new List<FakeWavePlayer>();
+        using var service = CreateServiceWithFakeOutput(players);
+        service.Play(SoundEffect.UiClick);
+
+        // Дефолтное устройство вывода сменилось (уведомление ОС), поток ещё числится Playing.
+        service.RequestOutputRestart();
+        service.Play(SoundEffect.UiClick);
+
+        Assert.Equal(2, players.Count);
+        Assert.True(players[0].Disposed);
+        Assert.Equal(PlaybackState.Playing, players[1].PlaybackState);
+    }
+
+    [Fact]
+    public void PlaybackStoppedFromReplacedOutput_DoesNotRestartHealthyOutputAgain()
+    {
+        var players = new List<FakeWavePlayer>();
+        using var service = CreateServiceWithFakeOutput(players);
+        service.Play(SoundEffect.UiClick);
+        players[0].SimulateDeviceLoss();
+        service.Play(SoundEffect.UiClick);
+        Assert.Equal(2, players.Count);
+
+        // Позднее событие уже заменённого устройства не должно сбрасывать здоровый поток.
+        players[0].SimulateDeviceLoss();
+        service.Play(SoundEffect.UiClick);
+
+        Assert.Equal(2, players.Count);
+        Assert.False(players[1].Disposed);
+    }
+
+    [Fact]
+    public void Play_WhenOutputCreationFails_DoesNotThrowAndRetriesOnNextPlay()
+    {
+        var players = new List<FakeWavePlayer>();
+        bool failCreation = false;
+        using var service = CreateServiceWithFakeOutput(players, () => failCreation);
+        service.Play(SoundEffect.UiClick);
+        Assert.Single(players);
+
+        failCreation = true;
+        players[0].SimulateDeviceLoss();
+        service.Play(SoundEffect.UiClick);
+
+        Assert.Single(players);
+
+        failCreation = false;
+        service.Play(SoundEffect.UiClick);
+
+        Assert.Equal(2, players.Count);
+        Assert.Equal(PlaybackState.Playing, players[1].PlaybackState);
+    }
+
+    [Fact]
+    public void Constructor_WhenNoOutputDeviceAtStartup_RecoversWhenDeviceAppears()
+    {
+        var players = new List<FakeWavePlayer>();
+        bool failCreation = true;
+        using var service = CreateServiceWithFakeOutput(players, () => failCreation);
+        Assert.Empty(players);
+
+        service.Play(SoundEffect.UiClick);
+        Assert.Empty(players);
+
+        failCreation = false;
+        service.Play(SoundEffect.UiClick);
+
+        Assert.Single(players);
+        Assert.Equal(PlaybackState.Playing, players[0].PlaybackState);
+    }
+
+    [Fact]
+    public void Play_AfterDispose_DoesNotRecreateOutput()
+    {
+        var players = new List<FakeWavePlayer>();
+        var service = CreateServiceWithFakeOutput(players);
+        service.Play(SoundEffect.UiClick);
+        service.Dispose();
+
+        service.Play(SoundEffect.UiClick);
+
+        Assert.Single(players);
+        Assert.True(players[0].Disposed);
+    }
+
+    private static SoundService CreateServiceWithFakeOutput(
+        List<FakeWavePlayer> players,
+        Func<bool>? failCreation = null)
+    {
+        return new SoundService(
+            relativePath => relativePath.Contains("ui_click", StringComparison.OrdinalIgnoreCase)
+                ? CreateTinyWavStream()
+                : null,
+            () =>
+            {
+                if (failCreation?.Invoke() == true)
+                {
+                    throw new InvalidOperationException("no audio device");
+                }
+
+                var player = new FakeWavePlayer();
+                players.Add(player);
+                return player;
+            },
+            observeDeviceChanges: false);
+    }
+
+    private static MemoryStream CreateTinyWavStream()
+    {
+        const int sampleRate = 44100;
+        const int sampleCount = 200;
+        var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream, Encoding.ASCII, leaveOpen: true))
+        {
+            writer.Write(Encoding.ASCII.GetBytes("RIFF"));
+            writer.Write(36 + sampleCount * 2);
+            writer.Write(Encoding.ASCII.GetBytes("WAVE"));
+            writer.Write(Encoding.ASCII.GetBytes("fmt "));
+            writer.Write(16);
+            writer.Write((short)1); // PCM
+            writer.Write((short)1); // mono
+            writer.Write(sampleRate);
+            writer.Write(sampleRate * 2);
+            writer.Write((short)2); // block align
+            writer.Write((short)16);
+            writer.Write(Encoding.ASCII.GetBytes("data"));
+            writer.Write(sampleCount * 2);
+            for (int i = 0; i < sampleCount; i++)
+            {
+                writer.Write((short)(short.MaxValue / 4));
+            }
+        }
+
+        stream.Position = 0;
+        return stream;
+    }
+
+    private sealed class FakeWavePlayer : IWavePlayer
+    {
+        public PlaybackState PlaybackState { get; private set; } = PlaybackState.Stopped;
+        public float Volume { get; set; } = 1f;
+        public WaveFormat OutputWaveFormat { get; private set; } = WaveFormat.CreateIeeeFloatWaveFormat(44100, 1);
+        public bool Disposed { get; private set; }
+
+        public event EventHandler<StoppedEventArgs>? PlaybackStopped;
+
+        public void Init(IWaveProvider waveProvider) => OutputWaveFormat = waveProvider.WaveFormat;
+
+        public void Play() => PlaybackState = PlaybackState.Playing;
+
+        public void Pause() => PlaybackState = PlaybackState.Paused;
+
+        public void Stop() => PlaybackState = PlaybackState.Stopped;
+
+        public void Dispose()
+        {
+            Disposed = true;
+            PlaybackState = PlaybackState.Stopped;
+        }
+
+        public void SimulateDeviceLoss()
+        {
+            PlaybackState = PlaybackState.Stopped;
+            PlaybackStopped?.Invoke(this, new StoppedEventArgs(new InvalidOperationException("device removed")));
         }
     }
 }

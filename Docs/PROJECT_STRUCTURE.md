@@ -70,6 +70,7 @@ project-capricorn/
 │   ├── SettingsTests.cs
 │   ├── SingleInstanceGuardTests.cs
 │   ├── SoundServiceTests.cs
+│   ├── SoundServiceIntegrationTests.cs # Настоящий WaveOut: пересоздание выхода после остановки потока (Category=Integration)
 │   ├── SpeechBubbleServiceTests.cs
 │   ├── SystemVolumeServiceTests.cs
 │   ├── TempCleanupServiceTests.cs
@@ -199,7 +200,7 @@ project-capricorn/
 
 ### Эффекты, звук и анимации (`Services/Effects/`)
 - `SpeechBubbleService.cs` — управление очередью и приоритетами реплик в `SpeechBubbleWindow`.
-- `SoundService.cs` — воспроизведение 57 встроенных 16-битных `.wav`-эффектов без повтора подряд. У каждого `SoundEffect` строго 3–5 вариантов (прикрыто `SoundServiceTests` вместе с существованием файлов и непустым звуком): варианты различаются контуром/ритмом, а не транспозицией одного патча. Звуковая ДНК Капри (генератор — `tools/generate_capri_sounds.py`, правки звука вносим туда, файлы не рисуем руками): голосоподобные chirp-подъёмы с вибрато и фирменный wink-chirp в конце успешных звуков, глитч-статтеры у `GlitchBurst`/`CmdError`, трескучая молния (crackle + zap-свип + «приземляющий» chirp у `ArriveLightning`, прощальный писк у `DepartLightning`), насмешливый wah вместо жёсткого баззера у `CmdError`, протестный писк перед щелчком выключения у `ShutdownPowerOff`; `StartupBoot` заканчивается фирменным двойным пингом `WakePing`.
+- `SoundService.cs` — воспроизведение 57 встроенных 16-битных `.wav`-эффектов без повтора подряд. У каждого `SoundEffect` строго 3–5 вариантов (прикрыто `SoundServiceTests` вместе с существованием файлов и непустым звуком): варианты различаются контуром/ритмом, а не транспозицией одного патча. Звуковая ДНК Капри (генератор — `tools/generate_capri_sounds.py`, правки звука вносим туда, файлы не рисуем руками): голосоподобные chirp-подъёмы с вибрато и фирменный wink-chirp в конце успешных звуков, глитч-статтеры у `GlitchBurst`/`CmdError`, трескучая молния (crackle + zap-свип + «приземляющий» chirp у `ArriveLightning`, прощальный писк у `DepartLightning`), насмешливый wah вместо жёсткого баззера у `CmdError`, протестный писк перед щелчком выключения у `ShutdownPowerOff`; `StartupBoot` заканчивается фирменным двойным пингом `WakePing`. Выходной `WaveOut` не долгоживущий: при смене дефолтного render-устройства (уведомления `MMDeviceNotificationClient` только выставляют флаг), остановке потока (`PlaybackStopped`/`PlaybackState`) или отсутствии устройства на старте миксер и кэш звуков сохраняются, а устройство пересоздаётся лениво на следующем `Play()` — звук возвращается после выключения/включения наушников без перезапуска приложения (регрессия прикрыта фейковым плеером в `SoundServiceTests` и настоящим `WaveOut` в `SoundServiceIntegrationTests`, `Category=Integration`).
 - `ScreenGlitchService.cs` — интенсивность и расписание экранных глитчей, отдельный запрет на время фокус-режима.
 - `WindowAnimationHelper.cs`, `WindowClickThroughHelper.cs` — глитч-анимации окон, режим click-through (`WS_EX_TRANSPARENT`), скрытие из Alt+Tab.
 - `DragThrowPhysics.cs` — физика броска, отскока и ухода персонажа от краёв экрана.
@@ -234,7 +235,7 @@ project-capricorn/
 # Сборка решения
 dotnet build ProjectCapricorn.slnx -c Release
 
-# Запуск всех модульных тестов (34 тестовых набора xUnit)
+# Запуск всех модульных тестов (35 тестовых наборов xUnit)
 dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release
 
 # Интеграционные тесты (Trait Category=Integration) изолированы по умолчанию и не выполняются:

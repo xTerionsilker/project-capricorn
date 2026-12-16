@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Collections.Frozen;
 using System.IO;
+using NAudio.CoreAudioApi;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
@@ -59,9 +60,14 @@ public sealed class SoundService : ISoundPlayer
     private readonly Dictionary<SoundEffect, List<float[]>> _cachedSounds = new();
     private readonly Dictionary<SoundEffect, int> _lastVariantIndex = new();
     private readonly Lock _variantLock = new();
-    private readonly MixingSampleProvider? _mixer;
-    private readonly WaveOut? _outputDevice;
+    private readonly Lock _outputLock = new();
     private readonly WaveFormat _mixerFormat = WaveFormat.CreateIeeeFloatWaveFormat(44100, 1);
+    private readonly MixingSampleProvider _mixer;
+    private readonly Func<IWavePlayer> _outputFactory;
+    private MMDeviceEnumerator? _deviceEnumerator;
+    private MMDeviceNotificationClient? _deviceNotifications;
+    private IWavePlayer? _outputDevice;
+    private int _outputRestartPending;
     private int _disposed;
 
     public bool IsEnabled { get; set; } = true;
@@ -70,23 +76,27 @@ public sealed class SoundService : ISoundPlayer
     public static IReadOnlyDictionary<SoundEffect, string[]> BuiltInResourcePaths => ResourcePaths;
 
     public SoundService(Func<string, Stream?>? resourceStreamProvider = null)
+        : this(resourceStreamProvider, () => new WaveOut(), observeDeviceChanges: true)
     {
-        try
+    }
+
+    internal SoundService(
+        Func<string, Stream?>? resourceStreamProvider,
+        Func<IWavePlayer> outputFactory,
+        bool observeDeviceChanges)
+    {
+        _outputFactory = outputFactory;
+        _mixer = new MixingSampleProvider(_mixerFormat) { ReadFully = true };
+        EnsureOutputDevice();
+
+        if (observeDeviceChanges)
         {
-            _mixer = new MixingSampleProvider(_mixerFormat) { ReadFully = true };
-            _outputDevice = new WaveOut();
-            _outputDevice.Init(_mixer);
-            _outputDevice.Play();
-            if (resourceStreamProvider != null)
-            {
-                PreloadSounds(resourceStreamProvider);
-            }
+            TrySubscribeToDeviceNotifications();
         }
-        catch
+
+        if (resourceStreamProvider != null)
         {
-            _outputDevice?.Dispose();
-            _outputDevice = null;
-            _mixer = null;
+            PreloadSounds(resourceStreamProvider);
         }
     }
 
@@ -153,7 +163,7 @@ public sealed class SoundService : ISoundPlayer
 
     public void Play(SoundEffect effect)
     {
-        if (Volatile.Read(ref _disposed) == 1 || !IsEnabled || Volume <= 0.001 || _mixer == null) return;
+        if (Volatile.Read(ref _disposed) == 1 || !IsEnabled || Volume <= 0.001) return;
         if (!_cachedSounds.TryGetValue(effect, out var variants) || variants.Count == 0) return;
 
         int idx;
@@ -164,6 +174,7 @@ public sealed class SoundService : ISoundPlayer
             _lastVariantIndex[effect] = idx;
         }
         float[] samples = variants[idx];
+        if (!EnsureOutputDevice()) return;
         float vol = MapPerceptualVolume(Volume);
         _mixer.AddMixerInput(new CachedSoundSampleProvider(samples, _mixerFormat, vol));
     }
@@ -212,11 +223,127 @@ public sealed class SoundService : ISoundPlayer
         }
     }
 
+    // WaveOut привязан к устройству вывода на момент открытия: при выключении наушников
+    // старый поток молча умирает, и без пересоздания звук не возвращается до перезапуска.
+    // Уведомления о смене устройства только выставляют флаг — само пересоздание происходит
+    // здесь, на потоке Play, а не в колбэке audio worker thread (ему нельзя блокироваться).
+    private bool EnsureOutputDevice()
+    {
+        lock (_outputLock)
+        {
+            if (Volatile.Read(ref _disposed) == 1) return false;
+
+            bool needsRestart;
+            try
+            {
+                needsRestart = Volatile.Read(ref _outputRestartPending) == 1
+                    || _outputDevice == null
+                    || _outputDevice.PlaybackState != PlaybackState.Playing;
+            }
+            catch
+            {
+                needsRestart = true;
+            }
+
+            if (!needsRestart) return true;
+
+            DisposeOutputDeviceLocked();
+
+            IWavePlayer? created = null;
+            try
+            {
+                created = _outputFactory();
+                created.PlaybackStopped += OnOutputPlaybackStopped;
+                created.Init(_mixer);
+                created.Play();
+                _outputDevice = created;
+                Volatile.Write(ref _outputRestartPending, 0);
+                return true;
+            }
+            catch
+            {
+                // Устройства нет или оно ещё не поднялось после переподключения: миксер и кэш
+                // сохраняем, следующая Play повторит попытку уже на актуальном устройстве.
+                if (created != null)
+                {
+                    created.PlaybackStopped -= OnOutputPlaybackStopped;
+                    try { created.Dispose(); } catch { }
+                }
+                _outputDevice = null;
+                Volatile.Write(ref _outputRestartPending, 1);
+                return false;
+            }
+        }
+    }
+
+    private void DisposeOutputDeviceLocked()
+    {
+        var old = _outputDevice;
+        _outputDevice = null;
+        if (old == null) return;
+        old.PlaybackStopped -= OnOutputPlaybackStopped;
+        try { old.Stop(); } catch { }
+        try { old.Dispose(); } catch { }
+    }
+
+    private void OnOutputPlaybackStopped(object? sender, StoppedEventArgs e)
+    {
+        // Поток умер сам (устройство исчезло посреди воспроизведения) — пересоздадим на следующем Play.
+        if (Volatile.Read(ref _disposed) == 1) return;
+        if (!ReferenceEquals(sender, Volatile.Read(ref _outputDevice))) return;
+        Volatile.Write(ref _outputRestartPending, 1);
+    }
+
+    internal void RequestOutputRestart() => Volatile.Write(ref _outputRestartPending, 1);
+
+    private void TrySubscribeToDeviceNotifications()
+    {
+        try
+        {
+            _deviceEnumerator = new MMDeviceEnumerator();
+            _deviceNotifications = _deviceEnumerator.CreateNotificationClient(useSynchronizationContext: false);
+            _deviceNotifications.DefaultDeviceChanged += OnDefaultDeviceChanged;
+            _deviceNotifications.DeviceStateChanged += OnDeviceStateChanged;
+            _deviceNotifications.DeviceRemoved += OnDeviceRemoved;
+        }
+        catch
+        {
+            // Уведомления — best effort: остановка потока по-прежнему ловится через
+            // PlaybackState/PlaybackStopped в EnsureOutputDevice.
+            try { _deviceNotifications?.Dispose(); } catch { }
+            try { _deviceEnumerator?.Dispose(); } catch { }
+            _deviceNotifications = null;
+            _deviceEnumerator = null;
+        }
+    }
+
+    private void OnDefaultDeviceChanged(object? sender, DefaultDeviceChangedEventArgs e)
+    {
+        if (e.Flow == DataFlow.Render) RequestOutputRestart();
+    }
+
+    private void OnDeviceStateChanged(object? sender, DeviceStateChangedEventArgs e) => RequestOutputRestart();
+
+    private void OnDeviceRemoved(object? sender, DeviceNotificationEventArgs e) => RequestOutputRestart();
+
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
-        _outputDevice?.Stop();
-        _outputDevice?.Dispose();
+        Volatile.Write(ref _outputRestartPending, 0);
+
+        if (_deviceNotifications != null)
+        {
+            _deviceNotifications.DefaultDeviceChanged -= OnDefaultDeviceChanged;
+            _deviceNotifications.DeviceStateChanged -= OnDeviceStateChanged;
+            _deviceNotifications.DeviceRemoved -= OnDeviceRemoved;
+            try { _deviceNotifications.Dispose(); } catch { }
+        }
+        try { _deviceEnumerator?.Dispose(); } catch { }
+
+        lock (_outputLock)
+        {
+            DisposeOutputDeviceLocked();
+        }
     }
 
     private sealed class CachedSoundSampleProvider(float[] samples, WaveFormat waveFormat, float volume) : ISampleProvider
