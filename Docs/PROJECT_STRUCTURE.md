@@ -39,6 +39,8 @@ project-capricorn/
 ├── AGENTS.md                          # Правила работы с кодом и палитра UI
 ├── LICENSE                            # Лицензия MIT
 ├── build.ps1 / build.bat              # Тесты, публикация и упаковка ProjectCapricorn.zip
+├── tools/
+│   └── generate_capri_sounds.py       # Процедурный генератор всех звуков Капри (57 .wav): pip install numpy, затем запуск пересоздаёт Assets/Sounds/
 ├── tests/ProjectCapricorn.Tests/      # Модульные тесты (xUnit)
 │   ├── ProjectCapricorn.Tests.csproj
 │   ├── AudioAndDisplayTests.cs
@@ -130,7 +132,7 @@ project-capricorn/
     ├── Assets/
     │   ├── Data/help_commands.json    # Справочник команд и псевдонимов для HelpWindow
     │   ├── Sprites/Character/         # Спрайты персонажа (1.png – 6.png)
-    │   └── Sounds/                    # 43 звуковых эффекта (.wav, 16-bit PCM)
+    │   └── Sounds/                    # 57 звуковых эффектов (.wav, mono 16-bit PCM, 44.1 кГц): по 3–5 вариантов на каждый SoundEffect, генерируются tools/generate_capri_sounds.py
     └── Services/                      # Сервисы, порты и Win32/WinRT-адаптеры; у всех namespace ProjectCapricorn.Services
         ├── Core/                      # Оркестрация и порты к UI (22 файла)
         │   ├── AppCoordinator.cs      # Главный оркестратор (+ .SettingsAndPolling.cs, .SpeechAndUpdates.cs)
@@ -196,7 +198,7 @@ project-capricorn/
 
 ### Эффекты, звук и анимации (`Services/Effects/`)
 - `SpeechBubbleService.cs` — управление очередью и приоритетами реплик в `SpeechBubbleWindow`.
-- `SoundService.cs` — воспроизведение 43 встроенных 16-битных `.wav`-эффектов без повтора подряд.
+- `SoundService.cs` — воспроизведение 57 встроенных 16-битных `.wav`-эффектов без повтора подряд. У каждого `SoundEffect` строго 3–5 вариантов (прикрыто `SoundServiceTests` вместе с существованием файлов и непустым звуком): варианты различаются контуром/ритмом, а не транспозицией одного патча. Звуковая ДНК Капри (генератор — `tools/generate_capri_sounds.py`, правки звука вносим туда, файлы не рисуем руками): голосоподобные chirp-подъёмы с вибрато и фирменный wink-chirp в конце успешных звуков, глитч-статтеры у `GlitchBurst`/`CmdError`, трескучая молния (crackle + zap-свип + «приземляющий» chirp у `ArriveLightning`, прощальный писк у `DepartLightning`), насмешливый wah вместо жёсткого баззера у `CmdError`, протестный писк перед щелчком выключения у `ShutdownPowerOff`; `StartupBoot` заканчивается фирменным двойным пингом `WakePing`.
 - `ScreenGlitchService.cs` — интенсивность и расписание экранных глитчей, отдельный запрет на время фокус-режима.
 - `WindowAnimationHelper.cs`, `WindowClickThroughHelper.cs` — глитч-анимации окон, режим click-through (`WS_EX_TRANSPARENT`), скрытие из Alt+Tab.
 - `DragThrowPhysics.cs` — физика броска, отскока и ухода персонажа от краёв экрана.

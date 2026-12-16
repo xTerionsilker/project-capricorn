@@ -40,20 +40,20 @@ public sealed class SoundService : ISoundPlayer
     private static readonly FrozenDictionary<SoundEffect, string[]> ResourcePaths =
         new Dictionary<SoundEffect, string[]>
     {
-        [SoundEffect.ArriveLightning] = ["Assets/Sounds/arrive_lightning.wav", "Assets/Sounds/arrive_lightning_2.wav", "Assets/Sounds/arrive_lightning_3.wav"],
-        [SoundEffect.DepartLightning] = ["Assets/Sounds/depart_lightning.wav", "Assets/Sounds/depart_lightning_2.wav", "Assets/Sounds/depart_lightning_3.wav"],
-        [SoundEffect.WakePing] = ["Assets/Sounds/wake_ping.wav", "Assets/Sounds/wake_ping_2.wav", "Assets/Sounds/wake_ping_3.wav", "Assets/Sounds/wake_ping_4.wav"],
+        [SoundEffect.ArriveLightning] = ["Assets/Sounds/arrive_lightning.wav", "Assets/Sounds/arrive_lightning_2.wav", "Assets/Sounds/arrive_lightning_3.wav", "Assets/Sounds/arrive_lightning_4.wav"],
+        [SoundEffect.DepartLightning] = ["Assets/Sounds/depart_lightning.wav", "Assets/Sounds/depart_lightning_2.wav", "Assets/Sounds/depart_lightning_3.wav", "Assets/Sounds/depart_lightning_4.wav"],
+        [SoundEffect.WakePing] = ["Assets/Sounds/wake_ping.wav", "Assets/Sounds/wake_ping_2.wav", "Assets/Sounds/wake_ping_3.wav", "Assets/Sounds/wake_ping_4.wav", "Assets/Sounds/wake_ping_5.wav"],
         [SoundEffect.CmdOk] = ["Assets/Sounds/cmd_ok.wav", "Assets/Sounds/cmd_ok_2.wav", "Assets/Sounds/cmd_ok_3.wav", "Assets/Sounds/cmd_ok_4.wav"],
-        [SoundEffect.CmdError] = ["Assets/Sounds/cmd_error.wav", "Assets/Sounds/cmd_error_2.wav", "Assets/Sounds/cmd_error_3.wav"],
+        [SoundEffect.CmdError] = ["Assets/Sounds/cmd_error.wav", "Assets/Sounds/cmd_error_2.wav", "Assets/Sounds/cmd_error_3.wav", "Assets/Sounds/cmd_error_4.wav"],
         [SoundEffect.GlitchBurst] = ["Assets/Sounds/glitch_burst.wav", "Assets/Sounds/glitch_burst_2.wav", "Assets/Sounds/glitch_burst_3.wav", "Assets/Sounds/glitch_burst_4.wav"],
-        [SoundEffect.BubbleBlip] = ["Assets/Sounds/bubble_blip.wav", "Assets/Sounds/bubble_blip_2.wav", "Assets/Sounds/bubble_blip_3.wav", "Assets/Sounds/bubble_blip_4.wav"],
-        [SoundEffect.UiOpen] = ["Assets/Sounds/ui_open.wav", "Assets/Sounds/ui_open_2.wav"],
-        [SoundEffect.UiClose] = ["Assets/Sounds/ui_close.wav", "Assets/Sounds/ui_close_2.wav"],
-        [SoundEffect.UiClick] = ["Assets/Sounds/ui_click.wav", "Assets/Sounds/ui_click_2.wav", "Assets/Sounds/ui_click_3.wav", "Assets/Sounds/ui_click_4.wav"],
-        [SoundEffect.UiTick] = ["Assets/Sounds/ui_tick.wav", "Assets/Sounds/ui_tick_2.wav", "Assets/Sounds/ui_tick_3.wav"],
-        [SoundEffect.StartupBoot] = ["Assets/Sounds/startup_boot.wav", "Assets/Sounds/startup_boot_2.wav"],
-        [SoundEffect.ShutdownPowerOff] = ["Assets/Sounds/shutdown_poweroff.wav", "Assets/Sounds/shutdown_poweroff_2.wav"],
-        [SoundEffect.TabSwitch] = ["Assets/Sounds/tab_switch.wav", "Assets/Sounds/tab_switch_2.wav", "Assets/Sounds/tab_switch_3.wav"]
+        [SoundEffect.BubbleBlip] = ["Assets/Sounds/bubble_blip.wav", "Assets/Sounds/bubble_blip_2.wav", "Assets/Sounds/bubble_blip_3.wav", "Assets/Sounds/bubble_blip_4.wav", "Assets/Sounds/bubble_blip_5.wav"],
+        [SoundEffect.UiOpen] = ["Assets/Sounds/ui_open.wav", "Assets/Sounds/ui_open_2.wav", "Assets/Sounds/ui_open_3.wav", "Assets/Sounds/ui_open_4.wav"],
+        [SoundEffect.UiClose] = ["Assets/Sounds/ui_close.wav", "Assets/Sounds/ui_close_2.wav", "Assets/Sounds/ui_close_3.wav", "Assets/Sounds/ui_close_4.wav"],
+        [SoundEffect.UiClick] = ["Assets/Sounds/ui_click.wav", "Assets/Sounds/ui_click_2.wav", "Assets/Sounds/ui_click_3.wav", "Assets/Sounds/ui_click_4.wav", "Assets/Sounds/ui_click_5.wav"],
+        [SoundEffect.UiTick] = ["Assets/Sounds/ui_tick.wav", "Assets/Sounds/ui_tick_2.wav", "Assets/Sounds/ui_tick_3.wav", "Assets/Sounds/ui_tick_4.wav"],
+        [SoundEffect.StartupBoot] = ["Assets/Sounds/startup_boot.wav", "Assets/Sounds/startup_boot_2.wav", "Assets/Sounds/startup_boot_3.wav"],
+        [SoundEffect.ShutdownPowerOff] = ["Assets/Sounds/shutdown_poweroff.wav", "Assets/Sounds/shutdown_poweroff_2.wav", "Assets/Sounds/shutdown_poweroff_3.wav"],
+        [SoundEffect.TabSwitch] = ["Assets/Sounds/tab_switch.wav", "Assets/Sounds/tab_switch_2.wav", "Assets/Sounds/tab_switch_3.wav", "Assets/Sounds/tab_switch_4.wav"]
     }.ToFrozenDictionary();
 
     private readonly Dictionary<SoundEffect, List<float[]>> _cachedSounds = new();
