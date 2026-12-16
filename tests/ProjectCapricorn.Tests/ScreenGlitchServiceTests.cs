@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.Windows;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 using Xunit;
@@ -40,13 +41,20 @@ public class ScreenGlitchServiceTests
         public bool Closed { get; private set; }
         public int RenderCount { get; private set; }
         public ScreenBounds? LastBounds { get; private set; }
+        public Point? LastFocusDip { get; private set; }
+        public double LastFocusRadiusDip { get; private set; }
 
         public void SyncBounds(ScreenBounds? targetMonitorBounds = null) => LastBounds = targetMonitorBounds;
         public void Show() => Shown = true;
         public void ClearArtifacts() { }
         public void Close() => Closed = true;
         public void RenderArtifacts(int minCount, int maxCount, double maxWidthRatio, int maxHeightPx,
-            double minOpacity, double maxOpacity, bool includeTearLines) => RenderCount++;
+            double minOpacity, double maxOpacity, bool includeTearLines, Point? focusDip = null, double focusRadiusDip = 0)
+        {
+            RenderCount++;
+            LastFocusDip = focusDip;
+            LastFocusRadiusDip = focusRadiusDip;
+        }
     }
 
     [Fact]
@@ -81,5 +89,24 @@ public class ScreenGlitchServiceTests
         dispatcher.Timers[1].Fire();
         Assert.False(dispatcher.Timers[1].IsEnabled);
         Assert.True(overlay.RenderCount >= 3);
+    }
+
+    [Fact]
+    public void TriggerBurst_Localized_PassesFocusToOverlayAndClearsAfterBurst()
+    {
+        var dispatcher = new FakeUiDispatcher();
+        var overlay = new FakeGlitchOverlay();
+        using var service = new ScreenGlitchService(dispatcher, () => overlay);
+        service.SetLevel(ScreenGlitchLevel.Weak);
+
+        service.TriggerBurst(ScreenGlitchLevel.Strong, 200, new Point(500, 300), 240);
+
+        Assert.Equal(new Point(500, 300), overlay.LastFocusDip);
+        Assert.Equal(240, overlay.LastFocusRadiusDip);
+
+        dispatcher.Timers[1].Fire();
+
+        Assert.Null(overlay.LastFocusDip);
+        Assert.Equal(0, overlay.LastFocusRadiusDip);
     }
 }

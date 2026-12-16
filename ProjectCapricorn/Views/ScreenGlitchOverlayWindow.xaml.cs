@@ -66,12 +66,22 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
         int maxHeightPx,
         double minOpacity,
         double maxOpacity,
-        bool includeTearLines)
+        bool includeTearLines,
+        Point? focusDip = null,
+        double focusRadiusDip = 0)
     {
         ClearArtifacts();
         double w = Width > 0 ? Width : SystemParameters.PrimaryScreenWidth;
         double h = Height > 0 ? Height : SystemParameters.PrimaryScreenHeight;
         if (w <= 0 || h <= 0) return;
+
+        Point? focus = null;
+        double focusRadius = 260;
+        if (focusDip.HasValue)
+        {
+            focus = new Point(focusDip.Value.X - Left, focusDip.Value.Y - Top);
+            focusRadius = focusRadiusDip > 0 ? focusRadiusDip : 260;
+        }
 
         int count = _rand.Next(minCount, maxCount + 1);
         for (int i = 0; i < count; i++)
@@ -79,7 +89,15 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
             double opacity = minOpacity + (_rand.NextDouble() * (maxOpacity - minOpacity));
             int roll = _rand.Next(100);
 
-            if (includeTearLines && roll < 28)
+            if (focus.HasValue && includeTearLines && roll < 30)
+            {
+                AddScanlineTear(w, h, opacity, focus, focusRadius);
+            }
+            else if (focus.HasValue)
+            {
+                AddChromaticBlock(w, h, maxWidthRatio, maxHeightPx, opacity, focus, focusRadius);
+            }
+            else if (includeTearLines && roll < 28)
             {
                 AddScanlineTear(w, h, opacity);
             }
@@ -94,13 +112,22 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
         }
     }
 
-    private void AddScanlineTear(double w, double h, double opacity)
+    private double FocusOffset(double radius) =>
+        (((_rand.NextDouble() + _rand.NextDouble() + _rand.NextDouble()) / 3.0) - 0.5) * 2.0 * radius;
+
+    private void AddScanlineTear(double w, double h, double opacity, Point? focus = null, double focusRadius = 260)
     {
-        bool fullWidth = _rand.Next(2) == 0;
-        double tearWidth = fullWidth ? w : w * (0.45 + (_rand.NextDouble() * 0.55));
+        bool fullWidth = focus == null && _rand.Next(2) == 0;
+        double tearWidth = focus == null
+            ? (fullWidth ? w : w * (0.45 + (_rand.NextDouble() * 0.55)))
+            : Math.Min(w, focusRadius * 2.0 * (0.55 + (_rand.NextDouble() * 0.45)));
         double tearHeight = _rand.Next(1, 4);
-        double x = fullWidth ? 0 : (_rand.Next(2) == 0 ? 0 : w - tearWidth);
-        double y = _rand.NextDouble() * Math.Max(1.0, h - tearHeight);
+        double x = focus == null
+            ? (fullWidth ? 0 : (_rand.Next(2) == 0 ? 0 : w - tearWidth))
+            : Math.Clamp(focus.Value.X - (tearWidth / 2.0) + FocusOffset(focusRadius * 0.5), 0, Math.Max(0, w - tearWidth));
+        double y = focus == null
+            ? _rand.NextDouble() * Math.Max(1.0, h - tearHeight)
+            : Math.Clamp(focus.Value.Y + FocusOffset(focusRadius * 0.65), 0, Math.Max(0, h - tearHeight));
 
         var primaryBrush = GlitchBrushes[_rand.Next(GlitchBrushes.Length)];
         AddRect(x, y, tearWidth, tearHeight, primaryBrush, opacity);
@@ -146,12 +173,20 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
         }
     }
 
-    private void AddChromaticBlock(double w, double h, double maxWidthRatio, int maxHeightPx, double opacity)
+    private void AddChromaticBlock(double w, double h, double maxWidthRatio, int maxHeightPx, double opacity, Point? focus = null, double focusRadius = 260)
     {
         double rectWidth = _rand.Next(18, Math.Max(28, (int)(w * maxWidthRatio)));
+        if (focus.HasValue)
+        {
+            rectWidth = Math.Min(rectWidth, Math.Max(28, focusRadius * 0.9));
+        }
         double rectHeight = _rand.Next(3, Math.Max(6, maxHeightPx));
-        double x = (_rand.NextDouble() * (w + rectWidth * 0.4)) - (rectWidth * 0.2);
-        double y = (_rand.NextDouble() * (h + rectHeight * 0.4)) - (rectHeight * 0.2);
+        double x = focus.HasValue
+            ? Math.Clamp(focus.Value.X + FocusOffset(focusRadius) - (rectWidth / 2.0), -rectWidth * 0.2, Math.Max(0, w - rectWidth * 0.8))
+            : (_rand.NextDouble() * (w + rectWidth * 0.4)) - (rectWidth * 0.2);
+        double y = focus.HasValue
+            ? Math.Clamp(focus.Value.Y + FocusOffset(focusRadius * 0.7) - (rectHeight / 2.0), -rectHeight * 0.2, Math.Max(0, h - rectHeight * 0.8))
+            : (_rand.NextDouble() * (h + rectHeight * 0.4)) - (rectHeight * 0.2);
 
         var primaryBrush = GlitchBrushes[_rand.Next(GlitchBrushes.Length)];
         AddRect(x, y, rectWidth, rectHeight, primaryBrush, opacity);

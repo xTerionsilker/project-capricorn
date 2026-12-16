@@ -35,21 +35,46 @@ public partial class MainWindow
         _isAnimating = true;
         _coordinator.Bubble.Close();
 
-        ChangeToRandomSprite();
-        SplitAura(spreadMultiplier: 2.8, opacity: 0.75);
+        // Фаза «предчувствия»: тело не дёргается и спрайт не меняется —
+        // аура схлопывается внутрь и заливается фиолетом, Капри слегка
+        // кренится к ближайшему краю, где вот-вот откроется шов.
+        double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+        double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+        double cx = Left + AuraPadding + (width / 2.0);
+        double cy = Top + AuraPadding + (height / 2.0);
+        var monitor = _coordinator.GetSelectedMonitor();
+        Point edgePoint = FindNearestEdge(cx, cy, monitor.WorkAreaDip);
+        double dx = edgePoint.X - cx;
+        double dy = edgePoint.Y - cy;
+        double len = Math.Sqrt((dx * dx) + (dy * dy));
+        Point dir = len > 0 ? new Point(dx / len, dy / len) : new Point(1, 0);
+
         _coordinator.Sound.Play(SoundEffect.GlitchBurst);
 
-        var glitchX = CreateDiscreteKeyFrames((35, -12), (70, 10), (105, -8), (140, 14), (DepartPreGlitchMs, 0));
-        var preScaleX = CreateDiscreteKeyFrames((70, 1.10), (130, 0.92), (DepartPreGlitchMs, 1.0));
-        var glitchOp = CreateDiscreteKeyFrames((35, 0.35), (85, 0.95), (130, 0.25), (DepartPreGlitchMs, 1.0));
-        glitchOp.Completed += (_, _) =>
+        AuraLayer1.Fill = CapriPalette.Ultraviolet;
+        AuraLayer2.Fill = CapriPalette.Ultraviolet;
+        AuraLayer3.Fill = CapriPalette.Ultraviolet;
+
+        var anticipation = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(DepartAnticipationMs));
+        anticipation.Completed += (_, _) =>
         {
             if (!_isShuttingDown) LaunchDepartureBolt();
         };
 
-        CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, glitchX);
-        CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, preScaleX);
-        BeginAnimation(OpacityProperty, glitchOp);
+        var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
+        AuraTransform1.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(AuraTransform1.X, 0, TimeSpan.FromMilliseconds(DepartAnticipationMs)) { EasingFunction = easeOut });
+        AuraTransform1.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(AuraTransform1.Y, 0, TimeSpan.FromMilliseconds(DepartAnticipationMs)) { EasingFunction = easeOut });
+        AuraTransform2.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(AuraTransform2.X, 0, TimeSpan.FromMilliseconds(DepartAnticipationMs)) { EasingFunction = easeOut });
+        AuraTransform2.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(AuraTransform2.Y, 0, TimeSpan.FromMilliseconds(DepartAnticipationMs)) { EasingFunction = easeOut });
+        AuraTransform3.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(AuraTransform3.X, 0, TimeSpan.FromMilliseconds(DepartAnticipationMs)) { EasingFunction = easeOut });
+        AuraTransform3.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(AuraTransform3.Y, 0, TimeSpan.FromMilliseconds(DepartAnticipationMs)) { EasingFunction = easeOut });
+        AuraLayer1.BeginAnimation(OpacityProperty, new DoubleAnimation(AuraLayer1.Opacity, 0.55, TimeSpan.FromMilliseconds(DepartAnticipationMs)));
+        AuraLayer2.BeginAnimation(OpacityProperty, new DoubleAnimation(AuraLayer2.Opacity, 0.50, TimeSpan.FromMilliseconds(DepartAnticipationMs)));
+        AuraLayer3.BeginAnimation(OpacityProperty, new DoubleAnimation(AuraLayer3.Opacity, 0.45, TimeSpan.FromMilliseconds(DepartAnticipationMs)));
+
+        CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(CharacterTranslate.X, dir.X * 6, TimeSpan.FromMilliseconds(DepartAnticipationMs)) { EasingFunction = easeOut });
+        CharacterTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(CharacterTranslate.Y, dir.Y * 6, TimeSpan.FromMilliseconds(DepartAnticipationMs)) { EasingFunction = easeOut });
+        BeginAnimation(OpacityProperty, anticipation);
     }
 
     private void LaunchDepartureBolt()
@@ -70,18 +95,70 @@ public partial class MainWindow
         double edgeLeft = edgePoint.X - AuraPadding - (width / 2.0);
         double edgeTop = edgePoint.Y - AuraPadding - (height / 2.0);
 
+        // Направление ухода — для ауры-призрака: слои остаются позади, против хода.
+        double dx = edgePoint.X - cx;
+        double dy = edgePoint.Y - cy;
+        double len = Math.Sqrt((dx * dx) + (dy * dy));
+        Point dir = len > 0 ? new Point(dx / len, dy / len) : new Point(1, 0);
+        Point perp = new(-dir.Y, dir.X);
+
+        AuraTransform1.BeginAnimation(TranslateTransform.XProperty, null);
+        AuraTransform1.BeginAnimation(TranslateTransform.YProperty, null);
+        AuraTransform2.BeginAnimation(TranslateTransform.XProperty, null);
+        AuraTransform2.BeginAnimation(TranslateTransform.YProperty, null);
+        AuraTransform3.BeginAnimation(TranslateTransform.XProperty, null);
+        AuraTransform3.BeginAnimation(TranslateTransform.YProperty, null);
+        AuraLayer1.BeginAnimation(OpacityProperty, null);
+        AuraLayer2.BeginAnimation(OpacityProperty, null);
+        AuraLayer3.BeginAnimation(OpacityProperty, null);
+        CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, null);
+        CharacterTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+        CharacterTranslate.X = 0;
+        CharacterTranslate.Y = 0;
+
+        AuraLayer1.Fill = CapriPalette.Ultraviolet;
+        AuraLayer2.Fill = CapriPalette.ElectricBlue;
+        AuraLayer3.Fill = CapriPalette.HazardRed;
+        AuraLayer1.Opacity = 0.85;
+        AuraLayer2.Opacity = 0.70;
+        AuraLayer3.Opacity = 0.60;
+        AuraTransform1.X = ((-dir.X * 22) + (perp.X * 4)) * scale;
+        AuraTransform1.Y = ((-dir.Y * 22) + (perp.Y * 4)) * scale;
+        AuraTransform2.X = ((-dir.X * 16) - (perp.X * 6)) * scale;
+        AuraTransform2.Y = ((-dir.Y * 16) - (perp.Y * 6)) * scale;
+        AuraTransform3.X = (-dir.X * 26) * scale;
+        AuraTransform3.Y = (-dir.Y * 26) * scale;
+
         _coordinator.Sound.Play(SoundEffect.DepartLightning);
-        _coordinator.ScreenGlitch.TriggerBurst(ScreenGlitchLevel.Strong, 240);
+        _coordinator.ScreenGlitch.TriggerBurst(ScreenGlitchLevel.Strong, 260, new Point(cx, cy), 280 * scale);
         LightningOverlayWindow.StrikeCinematic(
-            new Point(cx, cy), edgePoint, showLockOnReticle: false, preStrikeMs: 0, strikeMs: 340,
+            LightningKind.Depart,
+            new Point(cx, cy), edgePoint, preStrikeMs: 0, strikeMs: 260,
             shockwaveRadius: 110 * scale, shockwaveOrigin: new Point(cx, cy), targetBounds: monitor.WorkAreaDip);
 
+        // Тело уходит сквозь шов: масштаб держится больше половины пути и
+        // схлопывается только у самой точки края, прозрачность срезается
+        // жёстко в последние миллисекунды, а не тает по дороге.
         var launchEase = new ExponentialEase { EasingMode = EasingMode.EaseIn };
-        var leftAnim = new DoubleAnimation(Left, edgeLeft, TimeSpan.FromMilliseconds(DepartLaunchMs)) { EasingFunction = launchEase };
-        var topAnim = new DoubleAnimation(Top, edgeTop, TimeSpan.FromMilliseconds(DepartLaunchMs)) { EasingFunction = launchEase };
-        var fadeAnim = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(DepartLaunchMs));
-        var scaleXAnim = new DoubleAnimation(1.0, 0.12, TimeSpan.FromMilliseconds(DepartLaunchMs));
-        var scaleYAnim = new DoubleAnimation(1.0, 0.12, TimeSpan.FromMilliseconds(DepartLaunchMs));
+        var leftAnim = new DoubleAnimation(Left, edgeLeft, TimeSpan.FromMilliseconds(DepartSlipMs)) { EasingFunction = launchEase };
+        var topAnim = new DoubleAnimation(Top, edgeTop, TimeSpan.FromMilliseconds(DepartSlipMs)) { EasingFunction = launchEase };
+
+        DoubleAnimationUsingKeyFrames MakeSlipScale()
+        {
+            var anim = new DoubleAnimationUsingKeyFrames();
+            anim.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            anim.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DepartSlipMs * 0.55))));
+            anim.KeyFrames.Add(new LinearDoubleKeyFrame(0.22, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DepartSlipMs))));
+            return anim;
+        }
+
+        var fadeAnim = new DoubleAnimationUsingKeyFrames();
+        fadeAnim.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        fadeAnim.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DepartSlipMs - 60))));
+        fadeAnim.KeyFrames.Add(new LinearDoubleKeyFrame(0.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(DepartSlipMs))));
+
+        var scaleXAnim = MakeSlipScale();
+        var scaleYAnim = MakeSlipScale();
 
         fadeAnim.Completed += (_, _) =>
         {
@@ -147,44 +224,72 @@ public partial class MainWindow
         SplitAura(spreadMultiplier: 3.0, opacity: 0.75);
         _coordinator.Sound.Play(SoundEffect.GlitchBurst);
 
+        // Шов вскрывается на краю экрана, лидер тянется к точке, а в момент
+        // удара Капри просто уже там: тело цело, глитчится только мир вокруг.
         LightningOverlayWindow.StrikeCinematic(
-            startPoint, targetCenter, showLockOnReticle: true, preStrikeMs: ArrivePreStrikeMs, strikeMs: 360,
+            LightningKind.Arrive,
+            startPoint, targetCenter, preStrikeMs: ArriveSeamMs, strikeMs: 320,
             shockwaveRadius: 130 * scale, shockwaveOrigin: targetCenter,
             onStrikeStart: () =>
             {
                 if (_isShuttingDown) return;
                 _coordinator.Sound.Play(SoundEffect.ArriveLightning);
-                _coordinator.ScreenGlitch.TriggerBurst(ScreenGlitchLevel.Horrible, 220);
+                _coordinator.ScreenGlitch.TriggerBurst(ScreenGlitchLevel.Horrible, 220, targetCenter, 320 * scale);
 
-                var flyEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.25 };
-                var leftAnim = new DoubleAnimation(startLeft, targetLeft, TimeSpan.FromMilliseconds(ArriveFlyMs)) { EasingFunction = flyEase };
-                var topAnim = new DoubleAnimation(startTop, targetTop, TimeSpan.FromMilliseconds(ArriveFlyMs)) { EasingFunction = flyEase };
-                var opAnim = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(ArriveFlyMs));
-                opAnim.Completed += (_, _) => { if (!_isShuttingDown) StabilizeArrival(targetLeft, targetTop); };
+                Left = targetLeft;
+                Top = targetTop;
 
-                BeginAnimation(LeftProperty, leftAnim);
-                BeginAnimation(TopProperty, topAnim);
-                BeginAnimation(OpacityProperty, opAnim);
+                // Ауру прячем на время среза-раскрытия: иначе под обрезанным
+                // спрайтом видны плоские цветные плиты слоёв.
+                AuraLayer1.Opacity = 0;
+                AuraLayer2.Opacity = 0;
+                AuraLayer3.Opacity = 0;
+
+                double imgW = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+                double imgH = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
+                var clip = new RectangleGeometry(new Rect(0, 0, imgW, 0));
+                CharacterImage.Clip = clip;
+
+                var reveal = new RectAnimation(
+                    new Rect(0, 0, imgW, 0),
+                    new Rect(0, 0, imgW, imgH),
+                    TimeSpan.FromMilliseconds(ArriveMaterializeMs));
+                reveal.Completed += (_, _) =>
+                {
+                    CharacterImage.Clip = null;
+                    if (!_isShuttingDown) StabilizeArrival(targetLeft, targetTop, scale);
+                };
+                clip.BeginAnimation(RectangleGeometry.RectProperty, reveal);
+
+                var flicker = CreateDiscreteKeyFrames((0, 0.0), (35, 1.0), (75, 0.45), (115, 1.0), (ArriveMaterializeMs, 1.0));
+                BeginAnimation(OpacityProperty, flicker);
             },
             targetBounds: work);
     }
 
-    private void StabilizeArrival(double targetLeft, double targetTop)
+    private void StabilizeArrival(double targetLeft, double targetTop, double scale)
     {
         Left = targetLeft;
         Top = targetTop;
         BeginAnimation(LeftProperty, null);
         BeginAnimation(TopProperty, null);
 
-        ChangeToRandomSprite();
-        JitterAura();
+        ResetCharacterTransforms();
 
-        var glitchX = CreateDiscreteKeyFrames((35, -10), (75, 8), (125, -4), (ArriveStabilizeMs, 0));
-        var glitchScaleX = CreateDiscreteKeyFrames((45, 0.86), (105, 1.12), (ArriveStabilizeMs, 1.0));
-        var glitchScaleY = CreateDiscreteKeyFrames((45, 1.18), (105, 0.90), (ArriveStabilizeMs, 1.0));
-        var glitchOp = CreateDiscreteKeyFrames((35, 0.45), (85, 1.0), (135, 0.65), (ArriveStabilizeMs, 1.0));
+        // Тело не дёргается: только разнесённая аура снапится обратно
+        // в покоистые смещения, мир вокруг перестаёт глитчиться.
+        var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var settleDuration = TimeSpan.FromMilliseconds(ArriveSettleMs);
 
-        glitchOp.Completed += (_, _) =>
+        AuraTransform1.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(AuraTransform1.X, -8 * scale, settleDuration) { EasingFunction = easeOut });
+        AuraTransform1.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(AuraTransform1.Y, 2 * scale, settleDuration) { EasingFunction = easeOut });
+        AuraTransform2.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(AuraTransform2.X, 8 * scale, settleDuration) { EasingFunction = easeOut });
+        AuraTransform2.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(AuraTransform2.Y, -2 * scale, settleDuration) { EasingFunction = easeOut });
+        AuraTransform3.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(AuraTransform3.X, -2 * scale, settleDuration) { EasingFunction = easeOut });
+        AuraTransform3.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(AuraTransform3.Y, -8 * scale, settleDuration) { EasingFunction = easeOut });
+
+        var settle = new DoubleAnimation(AuraLayer1.Opacity, 0.35, settleDuration);
+        settle.Completed += (_, _) =>
         {
             if (_isShuttingDown) return;
             ResetCharacterTransforms();
@@ -196,10 +301,9 @@ public partial class MainWindow
             FlushPendingArrivalBubble();
         };
 
-        CharacterTranslate.BeginAnimation(TranslateTransform.XProperty, glitchX);
-        CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, glitchScaleX);
-        CharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, glitchScaleY);
-        BeginAnimation(OpacityProperty, glitchOp);
+        AuraLayer1.BeginAnimation(OpacityProperty, settle);
+        AuraLayer2.BeginAnimation(OpacityProperty, new DoubleAnimation(AuraLayer2.Opacity, 0.35, settleDuration));
+        AuraLayer3.BeginAnimation(OpacityProperty, new DoubleAnimation(AuraLayer3.Opacity, 0.30, settleDuration));
     }
 
     private void FlushPendingArrivalBubble()
@@ -325,9 +429,10 @@ public partial class MainWindow
             SplitAura(spreadMultiplier: 2.4, opacity: 0.7);
 
             _coordinator.Sound.Play(SoundEffect.ArriveLightning);
-            _coordinator.ScreenGlitch.TriggerBurst(ScreenGlitchLevel.Medium, 160);
+            _coordinator.ScreenGlitch.TriggerBurst(ScreenGlitchLevel.Medium, 180, targetCenter, 240 * scale);
             LightningOverlayWindow.StrikeCinematic(
-                startCenter, targetCenter, showLockOnReticle: false, preStrikeMs: 0, strikeMs: 260,
+                LightningKind.Teleport,
+                startCenter, targetCenter, preStrikeMs: 0, strikeMs: 260,
                 shockwaveRadius: 95 * scale, shockwaveOrigin: targetCenter, targetBounds: work);
 
             var appearDuration = TimeSpan.FromMilliseconds(160);
@@ -384,7 +489,7 @@ public partial class MainWindow
 
     public void JitterAura()
     {
-        if (_isDeparted) return;
+        if (_isDeparted || _isAnimating) return;
 
         double scale = CharacterImage.Width > 0 ? (CharacterImage.Width / BaseSize) : 1.0;
 

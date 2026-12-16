@@ -67,7 +67,7 @@ internal sealed class FakeGlitch : IScreenGlitchService
     public void SetSuppressed(bool suppressed) { }
     public void SetFocusModeActive(bool active) { }
     public void SetLevel(ScreenGlitchLevel level) { }
-    public void TriggerBurst(ScreenGlitchLevel burstLevel, int durationMs) { }
+    public void TriggerBurst(ScreenGlitchLevel burstLevel, int durationMs, Point? originDip = null, double radiusDip = 0) { }
     public void Dispose() { }
 }
 
@@ -165,6 +165,7 @@ internal static partial class Program
         ("screen-glitch", ScreenGlitchScenario),
         ("glitch-trail", GlitchTrailScenario),
         ("lightning", LightningScenario),
+        ("capri-depart-arrive", DepartArriveScenario),
         ("main-window", MainWindowScenario),
     ];
 

@@ -15,11 +15,11 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
 {
     private const double BaseSize = 256.0;
     private const double AuraPadding = 40.0;
-    private const int DepartPreGlitchMs = 170;
-    private const int DepartLaunchMs = 200;
-    private const int ArrivePreStrikeMs = 150;
-    private const int ArriveFlyMs = 200;
-    private const int ArriveStabilizeMs = 190;
+    private const int DepartAnticipationMs = 180;
+    private const int DepartSlipMs = 240;
+    private const int ArriveSeamMs = 160;
+    private const int ArriveMaterializeMs = 200;
+    private const int ArriveSettleMs = 120;
     private const int StartupAnimMs = 340;
     private const int ShutdownAnimMs = 300;
     private const int WmDeviceChange = 0x0219;

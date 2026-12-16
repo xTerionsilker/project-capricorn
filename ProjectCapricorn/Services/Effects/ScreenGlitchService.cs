@@ -36,6 +36,8 @@ public sealed class ScreenGlitchService : IScreenGlitchService
     private ScreenGlitchLevel _baseLevel = ScreenGlitchLevel.Off;
     private ScreenGlitchLevel _currentLevel = ScreenGlitchLevel.Off;
     private ScreenGlitchLevel? _burstLevel;
+    private Point? _burstOriginDip;
+    private double _burstRadiusDip;
     private ScreenBounds? _targetMonitorBounds;
     private bool _isSuppressed;
     private bool _isFocusModeActive;
@@ -68,6 +70,8 @@ public sealed class ScreenGlitchService : IScreenGlitchService
         {
             _burstTimer.Stop();
             _burstLevel = null;
+            _burstOriginDip = null;
+            _burstRadiusDip = 0;
         }
         ApplyEffectiveLevel();
     }
@@ -80,6 +84,8 @@ public sealed class ScreenGlitchService : IScreenGlitchService
         {
             _burstTimer.Stop();
             _burstLevel = null;
+            _burstOriginDip = null;
+            _burstRadiusDip = 0;
         }
         ApplyEffectiveLevel();
     }
@@ -96,7 +102,7 @@ public sealed class ScreenGlitchService : IScreenGlitchService
         ApplyEffectiveLevel();
     }
 
-    public void TriggerBurst(ScreenGlitchLevel burstLevel, int durationMs)
+    public void TriggerBurst(ScreenGlitchLevel burstLevel, int durationMs, Point? originDip = null, double radiusDip = 0)
     {
         if (_disposed || _isFocusModeActive || _baseLevel == ScreenGlitchLevel.Off || burstLevel == ScreenGlitchLevel.Off || durationMs <= 0)
         {
@@ -104,6 +110,8 @@ public sealed class ScreenGlitchService : IScreenGlitchService
         }
 
         _burstLevel = (ScreenGlitchLevel)Math.Max((int)_baseLevel, (int)burstLevel);
+        _burstOriginDip = originDip;
+        _burstRadiusDip = originDip.HasValue ? radiusDip : 0;
         _burstTimer.Stop();
         _burstTimer.Interval = TimeSpan.FromMilliseconds(durationMs);
         _burstTimer.Start();
@@ -131,6 +139,8 @@ public sealed class ScreenGlitchService : IScreenGlitchService
     {
         _burstTimer.Stop();
         _burstLevel = null;
+        _burstOriginDip = null;
+        _burstRadiusDip = 0;
         if (!_disposed) ApplyEffectiveLevel();
     }
 
@@ -190,7 +200,9 @@ public sealed class ScreenGlitchService : IScreenGlitchService
             profile.MaxHeightPx,
             profile.MinOpacity,
             profile.MaxOpacity,
-            profile.IncludeTearLines);
+            profile.IncludeTearLines,
+            _burstLevel.HasValue ? _burstOriginDip : null,
+            _burstLevel.HasValue ? _burstRadiusDip : 0);
 
         _timer.Interval = TimeSpan.FromMilliseconds(_rand.Next(profile.MinFrameMs, profile.MaxFrameMs + 1));
     }

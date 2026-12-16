@@ -274,6 +274,9 @@ internal static partial class Program
         w.RenderArtifacts(24, 24, 0.6, 120, 0.5, 0.95, true);
         Pump(150);
         Render(w, "screen-glitch-artifacts");
+        w.RenderArtifacts(16, 16, 0.45, 18, 0.35, 0.7, true, new Point(450, 300), 170);
+        Pump(150);
+        Render(w, "screen-glitch-localized");
         w.Hide();
     }
 
@@ -293,15 +296,40 @@ internal static partial class Program
     private static void LightningScenario()
     {
         LightningOverlayWindow.StrikeCinematic(
+            LightningKind.Arrive,
             new Point(150, 120), new Point(650, 420),
-            showLockOnReticle: true, preStrikeMs: 500, strikeMs: 1800,
+            preStrikeMs: 600, strikeMs: 1400,
             shockwaveRadius: 120, targetBounds: new Rect(0, 0, 900, 600));
-        Pump(800);
+        Pump(330);
         var overlay = Application.Current.Windows.Cast<Window>()
             .FirstOrDefault(x => x.GetType() == typeof(LightningOverlayWindow))
             ?? throw new InvalidOperationException("lightning overlay not found");
+        Render(overlay, "lightning-leader");
+        Pump(670);
         Render(overlay, "lightning-strike");
-        Pump(2200);
+        Pump(1050);
+        Render(overlay, "lightning-scar");
+        Pump(400);
+    }
+
+    private static void DepartArriveScenario()
+    {
+        var coord = new FakeCoordinator();
+        var w = new ProjectCapricorn.MainWindow(_ => coord, launchedViaUsb: false);
+        w.Show();
+        Pump(800);
+
+        w.DepartWithLightning();
+        Pump(300);
+        Render(w, "capri-depart-slip");
+        Pump(700);
+
+        w.ArriveWithLightning();
+        Pump(300);
+        Render(w, "capri-arrive-materialize");
+        Pump(400);
+        Render(w, "capri-arrive-settled");
+        w.Hide();
     }
 
     private static void MainWindowScenario()
