@@ -16,6 +16,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private readonly ISpeechBubblePresenter _bubbleService;
     private readonly IMusicMediaService _musicService;
     private readonly WakeWordDetector _wakeWordDetector = new();
+    private readonly VoiceAliasMemoryService _voiceAliases = new();
     private readonly CommandDispatcher _commandDispatcher;
     private readonly ISpeechRecognitionFactory _speechFactory;
     private ISpeechRecognitionService? _speechService;
@@ -124,6 +125,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _musicService.Provider = _settings.MusicProvider;
         _soundService.IsEnabled = _settings.SoundEnabled;
         _soundService.Volume = _settings.SoundVolume;
+        _wakeWordDetector.FuzzyEnabled = _settings.VoiceFuzzyMatchingEnabled;
         _commandDispatcher = new CommandDispatcher(
             _musicService,
             _bubbleService,
@@ -147,7 +149,9 @@ public sealed partial class AppCoordinator : IHudCoordinator
             reminders: _reminders,
             calendar: _calendar,
             plannerAlertHandler: HandlePlannerAlertVoiceResponse,
-            openPlanner: OpenSettingsToPlannerTab);
+            openPlanner: OpenSettingsToPlannerTab,
+            voiceAliases: _voiceAliases,
+            fuzzyMatchingEnabledProvider: () => _settings.VoiceFuzzyMatchingEnabled);
     }
 
     public void Initialize()
@@ -356,7 +360,9 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _defenderExclusion,
         _reminders,
         _calendar,
-        initialTabIndex);
+        initialTabIndex,
+        _settings.VoiceFuzzyMatchingEnabled,
+        OnVoiceFuzzyMatchingChanged);
 
     private bool OnAutoStartChanged(bool enabled)
     {
@@ -411,6 +417,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
             OnMonitorChanged(defaults.SelectedMonitorDeviceName);
             OnEffectsOnSelectedMonitorOnlyChanged(defaults.EffectsOnSelectedMonitorOnly);
             OnSoundSettingsChanged(defaults.SoundEnabled, defaults.SoundVolume);
+            OnVoiceFuzzyMatchingChanged(defaults.VoiceFuzzyMatchingEnabled);
             OnDiscordRpcChanged(defaults.DiscordRpcEnabled);
             OnDiscordOptionsChanged(DiscordPresenceOptions.FromSettings(defaults));
             OnMusicIslandChanged(defaults.MusicIslandEnabled);

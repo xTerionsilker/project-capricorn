@@ -17,7 +17,7 @@ public sealed partial class AppCoordinator
     {
         if (!_wakeWordDetector.ProcessInput(rawText, out string? commandText, out bool isWakeTriggered))
         {
-            if (_commandDispatcher.HasPendingSelection)
+            if (_commandDispatcher.HasPendingSelection || _commandDispatcher.HasPendingConfirmation)
             {
                 string trimmedRaw = rawText.Trim();
                 if (!string.IsNullOrEmpty(trimmedRaw) && _dispatcher.IsAvailable)
@@ -26,7 +26,8 @@ public sealed partial class AppCoordinator
                     {
                         if (!_dispatcher.IsAvailable) return;
                         ShowWakeTranscript(trimmedRaw);
-                        if (_commandDispatcher.TryHandlePendingSelectionInput(trimmedRaw))
+                        if (_commandDispatcher.TryHandlePendingConfirmationInput(trimmedRaw)
+                            || _commandDispatcher.TryHandlePendingSelectionInput(trimmedRaw))
                         {
                             _window.ResetIdleTimer();
                             ScheduleNextSelfReminder();

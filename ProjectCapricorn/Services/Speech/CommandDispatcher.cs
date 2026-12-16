@@ -30,6 +30,8 @@ public partial class CommandDispatcher
     private readonly Func<PlannerAlertResponse, TimeSpan, bool>? _plannerAlertHandler;
     private readonly Action? _openPlanner;
     private readonly Func<DateTime> _plannerClock;
+    private readonly IVoiceAliasMemoryService? _voiceAliases;
+    private readonly Func<bool>? _fuzzyMatchingEnabledProvider;
     private readonly Lock _selectionLock = new();
     private PendingSelection? _pendingSelection;
 
@@ -218,7 +220,9 @@ public partial class CommandDispatcher
         ICalendarService? calendar = null,
         Func<PlannerAlertResponse, TimeSpan, bool>? plannerAlertHandler = null,
         Action? openPlanner = null,
-        Func<DateTime>? plannerClock = null)
+        Func<DateTime>? plannerClock = null,
+        IVoiceAliasMemoryService? voiceAliases = null,
+        Func<bool>? fuzzyMatchingEnabledProvider = null)
     {
         _musicMedia = musicMedia ?? throw new ArgumentNullException(nameof(musicMedia));
         _bubble = bubble ?? throw new ArgumentNullException(nameof(bubble));
@@ -238,6 +242,8 @@ public partial class CommandDispatcher
         _plannerAlertHandler = plannerAlertHandler;
         _openPlanner = openPlanner;
         _plannerClock = plannerClock ?? (() => DateTime.Now);
+        _voiceAliases = voiceAliases;
+        _fuzzyMatchingEnabledProvider = fuzzyMatchingEnabledProvider;
         _sound = sound;
         _urlOpener = urlOpener ?? throw new ArgumentNullException(nameof(urlOpener));
         _checkUpdates = checkUpdates;
@@ -251,11 +257,13 @@ public partial class CommandDispatcher
         if (string.IsNullOrWhiteSpace(commandText)) return false;
 
         string trimmed = commandText.Trim();
-        string cmd = trimmed.ToLowerInvariant();
+        string cmd = VoiceTextNormalizer.Normalize(trimmed);
 
         if (TryHandlePendingSelectionInput(trimmed)) return true;
+        if (TryHandlePendingConfirmationInput(cmd)) return true;
 
         lock (_selectionLock) { _pendingSelection = null; }
+        ClearPendingConfirmation();
 
         if (PauseAliases.Contains(cmd)) return ExecuteMusicAction(_musicMedia.Pause, CapriPhrases.MediaPaused, "[CMD::PAUSE]");
         if (PlayAliases.Contains(cmd)) return ExecuteMusicAction(_musicMedia.Play, CapriPhrases.MediaPlayed, "[CMD::PLAY]");
@@ -267,21 +275,8 @@ public partial class CommandDispatcher
         if (TryHandleFocusCommand(cmd, out bool focusHandled)) return focusHandled;
         if (PerformanceAliases.Contains(cmd)) return HandlePerformanceCommand();
 
-        if (RegistryAliases.Contains(cmd))
-        {
-            _sound?.Play(SoundEffect.CmdOk);
-            _bubble.Show(CapriPhrases.RegistryScanning, "[CMD::REGISTRY]", "SCANNING", 3);
-            _ = RunRegistryAuditAsync();
-            return true;
-        }
-
-        if (CleanupAliases.Contains(cmd))
-        {
-            _sound?.Play(SoundEffect.CmdOk);
-            _bubble.Show(CapriPhrases.TempCleaning, "[CMD::CLEANUP]", "CLEANING", 3);
-            _ = RunTempCleanupAsync();
-            return true;
-        }
+        if (RegistryAliases.Contains(cmd)) return HandleRegistryCommand();
+        if (CleanupAliases.Contains(cmd)) return HandleCleanupCommand();
 
         if (ExitAliases.Contains(cmd))
         {
@@ -302,6 +297,8 @@ public partial class CommandDispatcher
         if (TryHandleConversationCommand(cmd, out bool conversationHandled)) return conversationHandled;
         if (TryHandleGoogleSearch(trimmed)) return true;
         if (TryHandleMusicSearch(cmd)) return true;
+
+        if (TryHandleFuzzyCommand(cmd, out bool fuzzyHandled)) return fuzzyHandled;
 
         _sound?.Play(SoundEffect.CmdError);
         _bubble.Show(CapriPhrases.UnknownCommand(commandText), "[CMD::UNKNOWN]", "RETRY", 3);
@@ -356,6 +353,22 @@ public partial class CommandDispatcher
         action();
         _sound?.Play(SoundEffect.CmdOk);
         _bubble.Show(phrase, header, "DONE", 3);
+        return true;
+    }
+
+    private bool HandleRegistryCommand()
+    {
+        _sound?.Play(SoundEffect.CmdOk);
+        _bubble.Show(CapriPhrases.RegistryScanning, "[CMD::REGISTRY]", "SCANNING", 3);
+        _ = RunRegistryAuditAsync();
+        return true;
+    }
+
+    private bool HandleCleanupCommand()
+    {
+        _sound?.Play(SoundEffect.CmdOk);
+        _bubble.Show(CapriPhrases.TempCleaning, "[CMD::CLEANUP]", "CLEANING", 3);
+        _ = RunTempCleanupAsync();
         return true;
     }
 

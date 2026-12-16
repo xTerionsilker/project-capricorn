@@ -75,7 +75,9 @@ public sealed record SettingsWindowRequest(
     IDefenderExclusionService DefenderExclusion,
     IReminderService? Reminders = null,
     ICalendarService? Calendar = null,
-    int InitialTabIndex = 0);
+    int InitialTabIndex = 0,
+    bool VoiceFuzzyMatchingEnabled = true,
+    Action<bool>? OnVoiceFuzzyMatchingChanged = null);
 
 public interface IHudWindowHost
 {

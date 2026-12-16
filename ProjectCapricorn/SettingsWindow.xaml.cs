@@ -60,6 +60,7 @@ public partial class SettingsWindow : Window
     private readonly Action? _onOpenCommandTerminal;
     private readonly Action? _onExitApp;
     private readonly Action<bool>? _onResourceLimitChanged;
+    private readonly Action<bool>? _onVoiceFuzzyMatchingChanged;
     private readonly Action<System.Collections.Generic.List<SettingKeybind>>? _onKeybindsChanged;
     private readonly Action<System.Collections.Generic.List<LaunchPreset>>? _onLaunchPresetsChanged;
     private readonly Func<System.Collections.Generic.IReadOnlyCollection<Guid>>? _getFailedBindIds;
@@ -130,6 +131,7 @@ public partial class SettingsWindow : Window
         _calendar = r.Calendar;
         DefenderFolderText.Text = $"Папка приложения: {_defenderExclusion.AppFolderPath}";
         _onResourceLimitChanged = r.OnResourceLimitChanged;
+        _onVoiceFuzzyMatchingChanged = r.OnVoiceFuzzyMatchingChanged;
         _onKeybindsChanged = r.OnKeybindsChanged;
         _onLaunchPresetsChanged = r.OnLaunchPresetsChanged;
         _getFailedBindIds = r.GetFailedBindIds;
@@ -184,6 +186,7 @@ public partial class SettingsWindow : Window
         SpeechEngineComboBox.SelectedIndex = speechIndex;
 
         SoundEnabledCheckBox.IsChecked = r.SoundEnabled;
+        VoiceFuzzyCheckBox.IsChecked = r.VoiceFuzzyMatchingEnabled;
         int volumePercent = (int)Math.Round(Math.Clamp(r.SoundVolume, 0.0, 1.0) * 100);
         SoundVolumeSlider.Value = volumePercent;
         SoundVolumeLabel.Text = r.SoundEnabled ? $"[{volumePercent}%]" : "[MUTE]";
@@ -421,6 +424,7 @@ public partial class SettingsWindow : Window
     {
         _isInitialized = false;
         SoundEnabledCheckBox.IsChecked = settings.SoundEnabled;
+        VoiceFuzzyCheckBox.IsChecked = settings.VoiceFuzzyMatchingEnabled;
         int percent = (int)Math.Round(SoundVolumeSlider.Value);
         SoundVolumeLabel.Text = settings.SoundEnabled ? $"[{percent}%]" : "[MUTE]";
         DiscordRpcCheckBox.IsChecked = settings.DiscordRpcEnabled;

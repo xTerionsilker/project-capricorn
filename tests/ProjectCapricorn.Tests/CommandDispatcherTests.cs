@@ -32,7 +32,9 @@ public class CommandDispatcherTests
         ICalendarService? calendar = null,
         Func<PlannerAlertResponse, TimeSpan, bool>? plannerAlertHandler = null,
         Action? openPlanner = null,
-        Func<DateTime>? plannerClock = null) =>
+        Func<DateTime>? plannerClock = null,
+        IVoiceAliasMemoryService? voiceAliases = null,
+        Func<bool>? fuzzyEnabledProvider = null) =>
         new(
             media ?? new FakeMusicMediaService(),
             bubble ?? new RecordingBubblePresenter(),
@@ -56,7 +58,9 @@ public class CommandDispatcherTests
             calendar: calendar,
             plannerAlertHandler: plannerAlertHandler,
             openPlanner: openPlanner,
-            plannerClock: plannerClock);
+            plannerClock: plannerClock,
+            voiceAliases: voiceAliases,
+            fuzzyMatchingEnabledProvider: fuzzyEnabledProvider);
     [Theory]
     [InlineData("гугл погода в москве", "https://www.google.com/search?q=%D0%BF%D0%BE%D0%B3%D0%BE%D0%B4%D0%B0%20%D0%B2%20%D0%BC%D0%BE%D1%81%D0%BA%D0%B2%D0%B5")]
     [InlineData("загугли C# 13", "https://www.google.com/search?q=C%23%2013")]
@@ -674,6 +678,163 @@ public class CommandDispatcherTests
         Assert.Equal(expectedHeader, bubble.LastHeader);
         Assert.False(string.IsNullOrWhiteSpace(bubble.LastMessage));
         Assert.False(dispatcher.HasPendingSelection);
+    }
+
+    [Theory]
+    [InlineData("павуза")]
+    [InlineData("паузу")]
+    [InlineData("пауза пожалуйста")]
+    [InlineData("паузаа")]
+    public void Execute_MispronouncedPause_FuzzyMatchesPause(string input)
+    {
+        var media = new FakeMusicMediaService();
+        var dispatcher = CreateDispatcher(media: media);
+
+        bool result = dispatcher.Execute(input);
+
+        Assert.True(result);
+        Assert.Equal(1, media.PauseCount);
+    }
+
+    [Fact]
+    public void Execute_MispronouncedNextTrack_FuzzyMatchesNext()
+    {
+        var media = new FakeMusicMediaService();
+        var dispatcher = CreateDispatcher(media: media);
+
+        Assert.True(dispatcher.Execute("следующую песню"));
+        Assert.Equal(1, media.NextCount);
+    }
+
+    [Fact]
+    public void Execute_MispronouncedVolumePrefix_SetsExactPercent()
+    {
+        var volume = new FakeVolumeService { Volume = 40 };
+        var dispatcher = CreateDispatcher(volume: volume);
+
+        Assert.True(dispatcher.Execute("громкост на 50"));
+        Assert.Equal(50, volume.Volume);
+    }
+
+    [Fact]
+    public void Execute_MispronouncedLaunchVerb_FuzzyPrefixLaunchesSelection()
+    {
+        var launcher = new FakeProgramLauncher();
+        var dispatcher = CreateDispatcher(programLauncher: launcher);
+
+        Assert.True(dispatcher.Execute("открий chrome"));
+        Assert.True(dispatcher.HasPendingSelection);
+
+        Assert.True(dispatcher.Execute("первый"));
+        Assert.Equal("Google Chrome", launcher.Launched?.DisplayName);
+    }
+
+    [Fact]
+    public void Execute_FuzzyMatchingDisabled_ExactStillWorksFuzzyDoesNot()
+    {
+        var media = new FakeMusicMediaService();
+        var dispatcher = CreateDispatcher(media: media, fuzzyEnabledProvider: () => false);
+
+        Assert.False(dispatcher.Execute("павуза"));
+        Assert.Equal(0, media.PauseCount);
+
+        Assert.True(dispatcher.Execute("пауза"));
+        Assert.Equal(1, media.PauseCount);
+    }
+
+    [Fact]
+    public void Execute_FuzzyDangerousPowerCommand_AsksConfirmationBeforeExecuting()
+    {
+        var power = new FakePowerService();
+        var bubble = new RecordingBubblePresenter();
+        SystemPowerAction? executedAction = null;
+        var dispatcher = CreateDispatcher(
+            power: power,
+            bubble: bubble,
+            executePowerWithAnimation: (action, operation) =>
+            {
+                executedAction = action;
+                operation();
+            });
+
+        Assert.True(dispatcher.Execute("выключи"));
+        Assert.Null(power.LastAction);
+        Assert.Null(executedAction);
+        Assert.Equal("[CMD::CONFIRM]", bubble.LastHeader);
+        Assert.True(dispatcher.HasPendingConfirmation);
+
+        Assert.True(dispatcher.Execute("да"));
+        Assert.Equal(SystemPowerAction.Shutdown, executedAction);
+        Assert.Equal("shutdown", power.LastAction);
+        Assert.False(dispatcher.HasPendingConfirmation);
+    }
+
+    [Fact]
+    public void Execute_FuzzyDangerousPowerCommand_CancelledByNo()
+    {
+        var power = new FakePowerService();
+        var dispatcher = CreateDispatcher(power: power);
+
+        Assert.True(dispatcher.Execute("выключи"));
+        Assert.True(dispatcher.HasPendingConfirmation);
+
+        Assert.True(dispatcher.Execute("нет"));
+
+        Assert.Null(power.LastAction);
+        Assert.False(dispatcher.HasPendingConfirmation);
+    }
+
+    [Fact]
+    public void Execute_AmbiguousFuzzyCommand_AsksInsteadOfExecuting()
+    {
+        var browserCleanup = new FakeBrowserCleanupService();
+        var opener = new RecordingUrlOpener();
+        var dispatcher = CreateDispatcher(browserCleanup: browserCleanup, urlOpener: opener);
+
+        Assert.True(dispatcher.Execute("историю"));
+        Assert.True(dispatcher.HasPendingConfirmation);
+        Assert.Null(browserCleanup.LastTargets);
+        Assert.Null(opener.LastOpenedUrl);
+
+        Assert.True(dispatcher.Execute("нет"));
+        Assert.Null(browserCleanup.LastTargets);
+        Assert.Null(opener.LastOpenedUrl);
+    }
+
+    [Fact]
+    public void Execute_FuzzyMatch_LearnsTranscriptAndReplaysIt()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "capricorn-fuzzy-learn-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        string aliasesFile = Path.Combine(folder, "voice_aliases.json");
+        try
+        {
+            var memory = new VoiceAliasMemoryService(aliasesFile);
+            var media = new FakeMusicMediaService();
+            var dispatcher = CreateDispatcher(media: media, voiceAliases: memory);
+
+            Assert.True(dispatcher.Execute("павуза"));
+            Assert.Equal(1, media.PauseCount);
+            Assert.Equal("pause", memory.TryMatch("павуза"));
+
+            var mediaAfterRestart = new FakeMusicMediaService();
+            var dispatcherAfterRestart = CreateDispatcher(
+                media: mediaAfterRestart,
+                voiceAliases: new VoiceAliasMemoryService(aliasesFile));
+
+            Assert.True(dispatcherAfterRestart.Execute("павуза"));
+            Assert.Equal(1, mediaAfterRestart.PauseCount);
+
+            var disabledDispatcher = CreateDispatcher(
+                media: new FakeMusicMediaService(),
+                voiceAliases: new VoiceAliasMemoryService(aliasesFile),
+                fuzzyEnabledProvider: () => false);
+            Assert.False(disabledDispatcher.Execute("павуза"));
+        }
+        finally
+        {
+            try { Directory.Delete(folder, recursive: true); } catch { }
+        }
     }
 
     private sealed class RecordingBubblePresenter : ISpeechBubblePresenter

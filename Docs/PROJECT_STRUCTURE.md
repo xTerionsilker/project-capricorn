@@ -77,7 +77,9 @@ project-capricorn/
 │   ├── UninstallServiceTests.cs
 │   ├── UpdateServiceTests.cs
 │   ├── UsbTriggerServiceTests.cs
-│   └── WakeWordDetectorTests.cs
+│   ├── WakeWordDetectorTests.cs
+│   ├── VoiceTextNormalizerTests.cs      # Нормализация, фонетический скелет, стемы, расстояние Дамерау–Левенштейна
+│   └── VoiceAliasMemoryServiceTests.cs  # Память персональных алиасов: запоминание, замена, лимит, битый файл
 ├── RenderHarness/                     # Dev-only рендер-харнесс UI (вне решения): PNG окон по сценариям, см. RenderHarness/README.md и скилл render-harness
 │   ├── RenderHarness.csproj
 │   ├── Program.cs                     # CLI (--list/--only/--out), реестр сценариев, фейки сервисов, хелперы рендера
@@ -148,7 +150,7 @@ project-capricorn/
         │   ├── PlannerTimeParser.cs   # Чистый голосовой парсер дат: «через N», сегодня/завтра, день-мес, день недели, повторы, длительность
         │   ├── PlannerAlerts.cs       # PlannerAlertCalculator (due-алерты) и PlannerTextFormatter (русские «когда»/длительности)
         │   └── ...                    # SettingsService, SingleInstanceGuard, FocusModeService (+ IFocusModeService.cs), IslandLayoutCalculator, TrayIconService, GlobalHotkeyService, ExternalUrlOpenerService
-        ├── Speech/                    # STT и команды (16 файлов): Sherpa/GigaAM, SpeechAudioPipeline, WakeWordDetector, CommandDispatcher (+ .Cleanup/.Conversation/.VolumePower/.Programs/.YouTube/.Planner.cs)
+        ├── Speech/                    # STT и команды (20 файлов): Sherpa/GigaAM, SpeechAudioPipeline, WakeWordDetector, VoiceTextNormalizer, FuzzyIntentMatcher, VoiceAliasMemoryService, CommandDispatcher (+ .Cleanup/.Conversation/.VolumePower/.Programs/.YouTube/.Planner/.Fuzzy.cs)
         ├── Media/                     # Музыка и интеграции (3 файла): MusicMediaService, YouTubeService, DiscordRichPresenceService
         ├── Effects/                   # Звук, реплики, глитчи, физика (10 файлов): SoundService, SpeechBubbleService, ScreenGlitchService (+ IScreenGlitchService.cs), DragThrowPhysics, MarkdownFlowDocumentRenderer
         └── System/                    # Система и обслуживание (23 файла): PerformanceService (+ .Native.cs, .Format.cs, IPerformanceService.cs), AutoStart/UsbTrigger + ElevationHelper/ElevationDaemonTransport, Update/Uninstall, очистка, громкость/питание, DefenderExclusionService
@@ -168,7 +170,7 @@ project-capricorn/
 - **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Capri.cs`, `SettingsWindow.Hud.cs`, `SettingsWindow.Audio.cs`, `SettingsWindow.Media.cs`, `SettingsWindow.System.cs` — обработчики по вкладкам, `SettingsWindow.Navigation.cs`, `SettingsWindow.Keybinds.cs`, `SettingsWindow.Presets.cs`, `SettingsWindow.Planner.cs`) — окно настроек (`980×640`) с 8 вкладками:
   1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний, режим «Фокус / Не беспокоить».
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), эффекты только на выбранном мониторе.
-  3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, звуковые эффекты.
+  3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`), тест прослушивания микрофона, тумблер `[FUZZY_VOICE]` нечёткого распознавания команд, звуковые эффекты.
   4. `[04] МЕДИА` — музыкальный сервис `Spotify`, параметры Discord Rich Presence.
   5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление; операции, требующие прав администратора (автозапуск, USB-триггер, тихая установка обновления, добавление папки приложения в исключения Defender, полное удаление), помечены тегом `[ADMIN]` (он же — у кнопки «ОБНОВИТЬ» в OTA-диалоге); из невышененного процесса их исполняет `CapricornAdminHelper.exe` через `ElevationHelper` (schtasks — прямая попытка с повтором повышенным при неудаче изменяющей команды, скрипты обновления/удаления — всегда повышенно; отказ в UAC — ошибка без повышения).
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
@@ -194,9 +196,10 @@ project-capricorn/
 - `SherpaSpeechRecognitionService.cs`, `GigaAmSpeechRecognitionService.cs` — реализации локального распознавания; общие потоковые каналы и RMS VAD с `ArrayPool<float>` вынесены в `SpeechAudioPipeline.cs`.
 - `AudioInputDeviceHelper.cs`, `MicrophoneMonitorService.cs` — перечисление, выбор и самопрослушивание микрофонов с живым усилением (`MicrophoneGain`).
 - `ModelDownloadHelper.cs` — скачивание и распаковка моделей в `%AppData%/ProjectCapricorn/models/`.
-- `WakeWordDetector.cs` — распознавание обращения («Капри» / «Каприкорн» / «Capri» / «Capricorn», а также никнеймы «любимая» / «милая») и окно диалога.
+- `WakeWordDetector.cs` — распознавание обращения («Капри» / «Каприкорн» / «Capri» / «Capricorn», а также никнеймы «любимая» / «милая») и окно диалога. При включённом нечётком распознавании обращение матчится фонетически (скелет/расстояние Дамерау–Левенштейна), включая разорванные («кап ри») и склеенные с командой («каприпауза») формы STT.
 - `CommandDispatcher.cs` (+ `CommandDispatcher.Cleanup.cs`, `CommandDispatcher.Conversation.cs`, `CommandDispatcher.VolumePower.cs`, `CommandDispatcher.Programs.cs`, `CommandDispatcher.YouTube.cs` — обработчики по доменам, общие хелперы выбора — в `.Programs.cs`) — разбор голосовых и текстовых команд (`FrozenSet`), алиасы, маршрутизация в сервисы и ответы в облачко; разговорные триггеры в `.Conversation.cs` без побочных действий (обращения «любимая»/«моя любимая»/«ты моя любимая», признания «я тебя люблю», комплименты «красивая»/«умница»/«молодец»/«лучшая», приветствия и «как дела» — реплики `CapriPhrases.Beloved/LoveDeclaration/Compliment/Greeting/HowAreYou`, по 10 вариантов каждый); команды `фокус`/`паника`, `нагрузка` (телеметрия) и пресеты быстрого запуска (`быстрый запуск <имя>` / `пресет <имя>` — обработчик в `.Programs.cs`, список пресетов поступает через провайдер из `AppSettings.LaunchPresets`, каждое приложение запускается по лучшему совпадению `IProgramLauncherService`, отсутствующие и ошибочные перечисляются в итоговой реплике).
 - `FocusModeService.cs` — единый флаг режима «Фокус / Не беспокоить»: подавление напоминаний, глитчей и островков, сохранение в `AppSettings`, событие `StateChanged` для оркестратора; откат — команда «паника», бинд или средний клик по трею.
+- **Нечёткое распознавание команд (`VoiceTextNormalizer.cs`, `FuzzyIntentMatcher.cs`, `CommandDispatcher.Fuzzy.cs`)** — работает только как fallback после точной цепочки алиасов/префиксов и только при включённом `AppSettings.VoiceFuzzyMatchingEnabled` (тумблер `[FUZZY_VOICE]` во вкладке `[03] ГОЛОС И ЗВУК`, по умолчанию включён; тот же флаг отключает нечёткий wake-word). Конвейер: единая нормализация (lowercase, `ё→е`, пунктуация) → выученные алиасы → уверенный фонетический матч целой фразы (скелет согласных классов с оглушением и аканьем, стемы окончаний, расстояние Дамерау–Левенштейна, выравнивание токенов с отрывом от второго кандидата) → нечёткие токеновые префиксы с сохранением аргумента (запуск/убийство программ, громкость с числом, планировщик, поиск) → ключевые основы однозначных интентов («следующ…», «громче…»). Уверенный матч безопасных/средних интентов исполняется и запоминается в `VoiceAliasMemoryService` (`%AppData%/ProjectCapricorn/voice_aliases.json`, лимит 200, сброс настроек память не трогает); неоднозначный матч и любые нечёткие опасные команды (питание, выход) не исполняются, а уходят в pending-подтверждение на 15 сек (`CapriPhrases.ConfirmAskDangerous`/`FuzzySuggest`, пулы строго по 10) — «да»/«нет» принимается и после окна wake-word через `TryHandlePendingConfirmationInput` в `AppCoordinator.OnSpeechRecognized`.
 
 ### Эффекты, звук и анимации (`Services/Effects/`)
 - `SpeechBubbleService.cs` — управление очередью и приоритетами реплик в `SpeechBubbleWindow`.
@@ -235,7 +238,7 @@ project-capricorn/
 # Сборка решения
 dotnet build ProjectCapricorn.slnx -c Release
 
-# Запуск всех модульных тестов (35 тестовых наборов xUnit)
+# Запуск всех модульных тестов (37 тестовых наборов xUnit)
 dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release
 
 # Интеграционные тесты (Trait Category=Integration) изолированы по умолчанию и не выполняются:

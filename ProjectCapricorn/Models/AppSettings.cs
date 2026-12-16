@@ -28,6 +28,7 @@ public class AppSettings
     public int IdleTimeoutSeconds { get; set; } = 5;
     public ScreenGlitchLevel ScreenGlitchLevel { get; set; } = ScreenGlitchLevel.Weak;
     public SpeechRecognitionEngine SpeechEngine { get; set; } = SpeechRecognitionEngine.GigaAM;
+    public bool VoiceFuzzyMatchingEnabled { get; set; } = true;
     public bool SoundEnabled { get; set; } = true;
     public double SoundVolume { get; set; } = 0.3;
     public bool DiscordRpcEnabled { get; set; } = true;

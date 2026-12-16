@@ -39,6 +39,13 @@ public partial class SettingsWindow
         }
     }
 
+    private void VoiceFuzzyCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized) return;
+        _sound?.Play(SoundEffect.UiClick);
+        _onVoiceFuzzyMatchingChanged?.Invoke(VoiceFuzzyCheckBox.IsChecked == true);
+    }
+
     private void SoundEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
     {
         if (!_isInitialized) return;

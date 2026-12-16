@@ -151,6 +151,13 @@ public sealed partial class AppCoordinator
     public ScreenBounds? GetGlitchTargetBounds() =>
         _settings.EffectsOnSelectedMonitorOnly ? ScreenBounds.FromWpfRect(GetSelectedMonitor().BoundsDip) : null;
 
+    private void OnVoiceFuzzyMatchingChanged(bool enabled)
+    {
+        _settings.VoiceFuzzyMatchingEnabled = enabled;
+        _wakeWordDetector.FuzzyEnabled = enabled;
+        SaveSettings();
+    }
+
     private void OnSoundSettingsChanged(bool enabled, double volume)
     {
         _settings.SoundEnabled = enabled;

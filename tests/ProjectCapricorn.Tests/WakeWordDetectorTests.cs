@@ -75,4 +75,57 @@ public class WakeWordDetectorTests
         Assert.Null(command);
         Assert.False(isWakeTriggered);
     }
+
+    [Theory]
+    [InlineData("кабри пауза", "пауза")]
+    [InlineData("кап ри пауза", "пауза")]
+    [InlineData("каприпауза", "пауза")]
+    [InlineData("каприкорнпауза", "пауза")]
+    [InlineData("эй кабри играй", "играй")]
+    [InlineData("слушай кап ри следующий трек", "следующий трек")]
+    public void ProcessInput_FuzzyWakeWord_ReturnsExtractedCommand(string input, string expectedCommand)
+    {
+        var detector = new WakeWordDetector();
+
+        bool processed = detector.ProcessInput(input, out string? command, out bool isWakeTriggered);
+
+        Assert.True(processed);
+        Assert.False(isWakeTriggered);
+        Assert.Equal(expectedCommand, command);
+    }
+
+    [Fact]
+    public void ProcessInput_FuzzyWakeWordOnly_ActivatesListeningWindow()
+    {
+        var detector = new WakeWordDetector();
+
+        bool processed = detector.ProcessInput("кабри", out string? command, out bool isWakeTriggered);
+
+        Assert.True(processed);
+        Assert.True(isWakeTriggered);
+        Assert.Null(command);
+        Assert.True(detector.IsInActiveWindow);
+    }
+
+    [Fact]
+    public void ProcessInput_FuzzyWakeWordDisabled_RequiresExactWakeWord()
+    {
+        var detector = new WakeWordDetector { FuzzyEnabled = false };
+
+        Assert.False(detector.ProcessInput("кабри пауза", out _, out _));
+        Assert.True(detector.ProcessInput("капри пауза", out string? command, out _));
+        Assert.Equal("пауза", command);
+    }
+
+    [Fact]
+    public void ProcessInput_WakeLikeWordAfterOrdinaryWords_IsIgnored()
+    {
+        var detector = new WakeWordDetector();
+
+        bool processed = detector.ProcessInput("принц капризный характер", out string? command, out bool isWakeTriggered);
+
+        Assert.False(processed);
+        Assert.Null(command);
+        Assert.False(isWakeTriggered);
+    }
 }
