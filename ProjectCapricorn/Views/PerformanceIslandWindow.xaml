@@ -18,7 +18,7 @@
           SizeChanged="IslandContainer_SizeChanged">
         <Canvas IsHitTestVisible="False">
             <Path x:Name="IslandFrame" Fill="{DynamicResource IslandBackgroundBrush}"
-                  Stroke="#4280f1" StrokeThickness="1" />
+                  Stroke="#285fe0" StrokeThickness="1" />
         </Canvas>
         <Grid x:Name="IslandContentClip">
             <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
@@ -30,54 +30,54 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" LastChildFill="False">
-                    <TextBlock Text="[03/TELEMETRY]" Foreground="#f0f1f5" FontSize="10" FontWeight="Bold" />
+                    <TextBlock Text="[03/TELEMETRY]" Foreground="#f7f7f7" FontSize="10" FontWeight="Bold" />
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <TextBlock x:Name="AlertBadge" Text="[!]" Foreground="#fe092b"
+                        <TextBlock x:Name="AlertBadge" Text="[!]" Foreground="#e8364c"
                                    FontSize="10.5" FontWeight="Bold" Margin="0,0,4,0"
                                    Visibility="Collapsed" />
-                        <TextBlock x:Name="CompactStatusBadge" Text="[OK]" Foreground="#0fff55"
+                        <TextBlock x:Name="CompactStatusBadge" Text="[OK]" Foreground="#75fc7c"
                                    FontSize="10.5" FontWeight="Bold" />
                     </StackPanel>
                 </DockPanel>
                 <UniformGrid Grid.Row="1" Columns="6" Margin="0,1,0,0">
                     <StackPanel>
-                        <TextBlock Text="CPU" Foreground="#4280f1" FontSize="8.5" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="CpuText" Text="--%" Foreground="#4280f1"
+                        <TextBlock Text="CPU" Foreground="#285fe0" FontSize="8.5" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="CpuText" Text="--%" Foreground="#285fe0"
                                    FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
                                    MaxWidth="46" TextTrimming="CharacterEllipsis"
                                    Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="GPU" Foreground="#4280f1" FontSize="8.5" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="GpuText" Text="—" Foreground="#4280f1"
+                        <TextBlock Text="GPU" Foreground="#285fe0" FontSize="8.5" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="GpuText" Text="—" Foreground="#285fe0"
                                    FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
                                    MaxWidth="46" TextTrimming="CharacterEllipsis"
                                    Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="RAM" Foreground="#0fff55" FontSize="8.5" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="RamText" Text="--%" Foreground="#0fff55"
+                        <TextBlock Text="RAM" Foreground="#75fc7c" FontSize="8.5" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="RamText" Text="--%" Foreground="#75fc7c"
                                    FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
                                    MaxWidth="46" TextTrimming="CharacterEllipsis"
                                    Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="DSK" Foreground="#f0f1f5" FontSize="8.5" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="DiskText" Text="--%" Foreground="#f0f1f5"
+                        <TextBlock Text="DSK" Foreground="#f7f7f7" FontSize="8.5" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="DiskText" Text="--%" Foreground="#f7f7f7"
                                    FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
                                    MaxWidth="46" TextTrimming="CharacterEllipsis"
                                    Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="NET" Foreground="#4280f1" FontSize="8.5" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="NetText" Text="↓--" Foreground="#4280f1"
+                        <TextBlock Text="NET" Foreground="#285fe0" FontSize="8.5" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="NetText" Text="↓--" Foreground="#285fe0"
                                    FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
                                    MaxWidth="46" TextTrimming="CharacterEllipsis"
                                    Typography.NumeralAlignment="Tabular" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="T°" Foreground="#f0f1f5" FontSize="8.5" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="TempText" Text="—°" Foreground="#f0f1f5"
+                        <TextBlock Text="T°" Foreground="#f7f7f7" FontSize="8.5" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="TempText" Text="—°" Foreground="#f7f7f7"
                                    FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center"
                                    MaxWidth="46" TextTrimming="CharacterEllipsis"
                                    Typography.NumeralAlignment="Tabular" />
@@ -93,8 +93,8 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,5">
-                    <TextBlock Text="[03/TELEMETRY]" Foreground="#f0f1f5" FontSize="10" FontWeight="Bold" />
-                    <TextBlock x:Name="ExpandedStatusBadge" Text="[OK]" Foreground="#0fff55"
+                    <TextBlock Text="[03/TELEMETRY]" Foreground="#f7f7f7" FontSize="10" FontWeight="Bold" />
+                    <TextBlock x:Name="ExpandedStatusBadge" Text="[OK]" Foreground="#75fc7c"
                                FontSize="10.5" FontWeight="Bold" DockPanel.Dock="Right" />
                 </DockPanel>
                 <Grid Grid.Row="1">
@@ -108,40 +108,40 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="92" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="CPU" Foreground="#4280f1"
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="CPU" Foreground="#285fe0"
                                FontSize="9" FontWeight="Bold" VerticalAlignment="Center" />
-                    <Border Grid.Row="0" Grid.Column="1" Height="5" Background="#224280f1"
+                    <Border Grid.Row="0" Grid.Column="1" Height="5" Background="#22285fe0"
                             Margin="0,0,6,3">
                         <Border x:Name="CpuBar" HorizontalAlignment="Left" Width="0"
-                                Background="#4280f1" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
+                                Background="#285fe0" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
                     </Border>
                     <TextBlock x:Name="ExpandedCpuText" Grid.Row="0" Grid.Column="2" Text="0%"
-                               Foreground="#4280f1" FontSize="9" FontWeight="Bold"
+                               Foreground="#285fe0" FontSize="9" FontWeight="Bold"
                                HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular" />
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="RAM" Foreground="#0fff55"
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="RAM" Foreground="#75fc7c"
                                FontSize="9" FontWeight="Bold" VerticalAlignment="Center" />
-                    <Border Grid.Row="1" Grid.Column="1" Height="5" Background="#220fff55"
+                    <Border Grid.Row="1" Grid.Column="1" Height="5" Background="#2275fc7c"
                             Margin="0,0,6,3">
                         <Border x:Name="RamBar" HorizontalAlignment="Left" Width="0"
-                                Background="#0fff55" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
+                                Background="#75fc7c" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
                     </Border>
                     <TextBlock x:Name="ExpandedRamText" Grid.Row="1" Grid.Column="2" Text="0 ГБ"
-                               Foreground="#0fff55" FontSize="9" FontWeight="Bold"
+                               Foreground="#75fc7c" FontSize="9" FontWeight="Bold"
                                HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular" />
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="DSK" Foreground="#f0f1f5"
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="DSK" Foreground="#f7f7f7"
                                FontSize="9" FontWeight="Bold" VerticalAlignment="Center" />
-                    <Border Grid.Row="2" Grid.Column="1" Height="5" Background="#22f0f1f5"
+                    <Border Grid.Row="2" Grid.Column="1" Height="5" Background="#22f7f7f7"
                             Margin="0,0,6,3">
                         <Border x:Name="DiskBar" HorizontalAlignment="Left" Width="0"
-                                Background="#f0f1f5" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
+                                Background="#f7f7f7" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
                     </Border>
                     <TextBlock x:Name="ExpandedDiskText" Grid.Row="2" Grid.Column="2" Text="0 ГБ"
-                               Foreground="#f0f1f5" FontSize="9" FontWeight="Bold"
+                               Foreground="#f7f7f7" FontSize="9" FontWeight="Bold"
                                HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular" />
                 </Grid>
-                <Border Grid.Row="2" Margin="0,5,0,0" BorderBrush="#4280f1" BorderThickness="1">
+                <Border Grid.Row="2" Margin="0,5,0,0" BorderBrush="#285fe0" BorderThickness="1">
                     <Canvas x:Name="GraphCanvas" ClipToBounds="True">
-                        <Polyline x:Name="CpuSparkline" Stroke="#4280f1" StrokeThickness="1.5" />
+                        <Polyline x:Name="CpuSparkline" Stroke="#285fe0" StrokeThickness="1.5" />
                     </Canvas>
                 </Border>
             </Grid>
@@ -154,14 +154,14 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Rectangle Grid.Row="0" Width="6" Height="1" Fill="#4280f1" HorizontalAlignment="Right" />
+            <Rectangle Grid.Row="0" Width="6" Height="1" Fill="#285fe0" HorizontalAlignment="Right" />
             <Rectangle x:Name="SpineBar" Grid.Row="1" Width="5" Margin="0,2,3,2"
-                       Fill="#0fff55" HorizontalAlignment="Right" />
-            <Rectangle Grid.Row="2" Width="6" Height="1" Fill="#4280f1" HorizontalAlignment="Right" />
+                       Fill="#75fc7c" HorizontalAlignment="Right" />
+            <Rectangle Grid.Row="2" Width="6" Height="1" Fill="#285fe0" HorizontalAlignment="Right" />
         </Grid>
         <Canvas IsHitTestVisible="False">
-            <Path x:Name="TopLeftBracket" Stroke="#0fff55" StrokeThickness="2" />
-            <Path x:Name="BottomRightBracket" Stroke="#0fff55" StrokeThickness="2" />
+            <Path x:Name="TopLeftBracket" Stroke="#75fc7c" StrokeThickness="2" />
+            <Path x:Name="BottomRightBracket" Stroke="#75fc7c" StrokeThickness="2" />
         </Canvas>
     </Grid>
 </Window>

@@ -23,8 +23,8 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border x:Name="Box" Grid.Column="0" Width="16" Height="16" Background="{DynamicResource HudWindowBackgroundBrush}"
-                                    BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center">
-                                <Rectangle x:Name="CheckMark" Width="8" Height="8" Fill="#0fff55" Visibility="Collapsed" />
+                                    BorderBrush="#285fe0" BorderThickness="1" VerticalAlignment="Center">
+                                <Rectangle x:Name="CheckMark" Width="8" Height="8" Fill="#75fc7c" Visibility="Collapsed" />
                             </Border>
                             <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center">
                                 <ContentPresenter.Resources>
@@ -37,18 +37,18 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#0fff55" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#75fc7c" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="False">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#fe092b" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#e8364c" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#f0f1f5" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#f7f7f7" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#0fff55" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#75fc7c" />
                                 <Setter TargetName="Box" Property="BorderThickness" Value="1.5" />
-                                <Setter Property="Foreground" Value="#0fff55" />
+                                <Setter Property="Foreground" Value="#75fc7c" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.4" />
@@ -59,7 +59,7 @@
             </Setter>
         </Style>
         <Style x:Key="CyberComboBoxItemStyle" TargetType="ComboBoxItem">
-            <Setter Property="Foreground" Value="#f0f1f5" />
+            <Setter Property="Foreground" Value="#f7f7f7" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FontSize" Value="13" />
@@ -80,14 +80,14 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="#184280f1" />
-                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#4280f1" />
-                                <Setter Property="Foreground" Value="#0fff55" />
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#187438e5" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#7438e5" />
+                                <Setter Property="Foreground" Value="#75fc7c" />
                             </Trigger>
 
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#0fff55" />
-                                <Setter Property="Foreground" Value="#0fff55" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#75fc7c" />
+                                <Setter Property="Foreground" Value="#75fc7c" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -96,7 +96,7 @@
         </Style>
         <Style x:Key="CyberComboBoxStyle" TargetType="ComboBox">
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Foreground" Value="#f0f1f5" />
+            <Setter Property="Foreground" Value="#f7f7f7" />
             <Setter Property="ItemContainerStyle" Value="{StaticResource CyberComboBoxItemStyle}" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -106,29 +106,29 @@
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="Border" Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#4280f1" BorderThickness="1">
+                                        <Border x:Name="Border" Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#285fe0" BorderThickness="1">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="26" />
                                                 </Grid.ColumnDefinitions>
                                                 <Path x:Name="Arrow" Grid.Column="1" Data="M 0,0 L 8,0 L 4,5 Z"
-                                                      Fill="#4280f1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                      Fill="#285fe0" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Border" Property="BorderBrush" Value="#0fff55" />
-                                                <Setter TargetName="Arrow" Property="Fill" Value="#0fff55" />
+                                                <Setter TargetName="Border" Property="BorderBrush" Value="#75fc7c" />
+                                                <Setter TargetName="Arrow" Property="Fill" Value="#75fc7c" />
                                             </Trigger>
                                             <Trigger Property="IsChecked" Value="True">
-                                                <Setter TargetName="Border" Property="BorderBrush" Value="#0fff55" />
-                                                <Setter TargetName="Arrow" Property="Fill" Value="#0fff55" />
+                                                <Setter TargetName="Border" Property="BorderBrush" Value="#75fc7c" />
+                                                <Setter TargetName="Arrow" Property="Fill" Value="#75fc7c" />
                                             </Trigger>
                                             <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=ComboBox}}" Value="True">
-                                                <Setter TargetName="Border" Property="BorderBrush" Value="#f0f1f5" />
+                                                <Setter TargetName="Border" Property="BorderBrush" Value="#f7f7f7" />
                                                 <Setter TargetName="Border" Property="BorderThickness" Value="1.5" />
-                                                <Setter TargetName="Arrow" Property="Fill" Value="#f0f1f5" />
+                                                <Setter TargetName="Arrow" Property="Fill" Value="#f7f7f7" />
                                             </DataTrigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -141,7 +141,7 @@
                             <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
                                    AllowsTransparency="True" Focusable="False" PopupAnimation="None">
                                 <Grid MinWidth="{TemplateBinding ActualWidth}" MaxWidth="600" MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                                    <Border Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#fe092b" BorderThickness="1">
+                                    <Border Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#e8364c" BorderThickness="1">
                                         <Grid>
                                             <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
                                             <ScrollViewer SnapsToDevicePixels="True">
@@ -173,13 +173,13 @@
                                 <RowDefinition Height="24" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Border Grid.Row="0" Height="8" Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center" />
+                            <Border Grid.Row="0" Height="8" Background="{DynamicResource HudWindowBackgroundBrush}" BorderBrush="#7438e5" BorderThickness="1" VerticalAlignment="Center" />
                             <Track x:Name="PART_Track" Grid.Row="0">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="6" Background="#4280f1" Margin="1,0,0,0" VerticalAlignment="Center" />
+                                                <Border Height="6" Background="#7438e5" Margin="1,0,0,0" VerticalAlignment="Center" />
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
@@ -198,20 +198,20 @@
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
                                                 <Border x:Name="ThumbBorder" Width="12" Height="22" Background="{DynamicResource HudWindowBackgroundBrush}"
-                                                        BorderBrush="#0fff55" BorderThickness="1.5">
-                                                    <Rectangle x:Name="ThumbCore" Width="3" Height="12" Fill="#0fff55" />
+                                                        BorderBrush="#75fc7c" BorderThickness="1.5">
+                                                    <Rectangle x:Name="ThumbCore" Width="3" Height="12" Fill="#75fc7c" />
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="ThumbBorder" Property="BorderBrush" Value="#f0f1f5" />
+                                                        <Setter TargetName="ThumbBorder" Property="BorderBrush" Value="#f7f7f7" />
                                                     </Trigger>
                                                     <Trigger Property="IsDragging" Value="True">
-                                                        <Setter TargetName="ThumbBorder" Property="BorderBrush" Value="#fe092b" />
-                                                        <Setter TargetName="ThumbCore" Property="Fill" Value="#fe092b" />
+                                                        <Setter TargetName="ThumbBorder" Property="BorderBrush" Value="#e8364c" />
+                                                        <Setter TargetName="ThumbCore" Property="Fill" Value="#e8364c" />
                                                     </Trigger>
                                                     <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=Slider}}" Value="True">
-                                                        <Setter TargetName="ThumbBorder" Property="BorderBrush" Value="#f0f1f5" />
-                                                        <Setter TargetName="ThumbCore" Property="Fill" Value="#f0f1f5" />
+                                                        <Setter TargetName="ThumbBorder" Property="BorderBrush" Value="#f7f7f7" />
+                                                        <Setter TargetName="ThumbCore" Property="Fill" Value="#f7f7f7" />
                                                     </DataTrigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -219,7 +219,7 @@
                                     </Thumb>
                                 </Track.Thumb>
                             </Track>
-                            <TickBar x:Name="BottomTick" Grid.Row="1" Placement="Bottom" Height="4" Fill="#4280f1"
+                            <TickBar x:Name="BottomTick" Grid.Row="1" Placement="Bottom" Height="4" Fill="#285fe0"
                                      Margin="0,2,0,0" Visibility="Collapsed" />
                         </Grid>
                         <ControlTemplate.Triggers>
@@ -238,7 +238,7 @@
 
         <Style x:Key="CyberTabItemStyle" TargetType="TabItem">
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Foreground" Value="#4280f1" />
+            <Setter Property="Foreground" Value="#285fe0" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Cursor" Value="Hand" />
@@ -246,32 +246,32 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
                         <Border x:Name="TabBorder" Background="{DynamicResource HudPanelBackgroundBrush}"
-                                BorderBrush="#444280f1" BorderThickness="1" Margin="0,0,0,6" Padding="16,12">
+                                BorderBrush="#44285fe0" BorderThickness="1" Margin="0,0,0,6" Padding="16,12">
                             <DockPanel LastChildFill="False">
-                                <Rectangle x:Name="Indicator" Width="6" Height="16" Fill="#4280f1" Margin="0,0,10,0" DockPanel.Dock="Left" />
+                                <Rectangle x:Name="Indicator" Width="6" Height="16" Fill="#285fe0" Margin="0,0,10,0" DockPanel.Dock="Left" />
                                 <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
-                                <TextBlock x:Name="ArrowMarker" Text="&gt;" Foreground="#4280f1" FontSize="11"
+                                <TextBlock x:Name="ArrowMarker" Text="&gt;" Foreground="#285fe0" FontSize="11"
                                            DockPanel.Dock="Right" VerticalAlignment="Center" Opacity="0.4" />
                             </DockPanel>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="TabBorder" Property="Background" Value="#160fff55" />
-                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#0fff55" />
-                                <Setter TargetName="Indicator" Property="Fill" Value="#fe092b" />
-                                <Setter TargetName="ArrowMarker" Property="Foreground" Value="#0fff55" />
+                                <Setter TargetName="TabBorder" Property="Background" Value="#1675fc7c" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#75fc7c" />
+                                <Setter TargetName="Indicator" Property="Fill" Value="#e8364c" />
+                                <Setter TargetName="ArrowMarker" Property="Foreground" Value="#75fc7c" />
                                 <Setter TargetName="ArrowMarker" Property="Opacity" Value="1" />
-                                <Setter Property="Foreground" Value="#0fff55" />
+                                <Setter Property="Foreground" Value="#75fc7c" />
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#f0f1f5" />
-                                <Setter Property="Foreground" Value="#f0f1f5" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#f7f7f7" />
+                                <Setter Property="Foreground" Value="#f7f7f7" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#f0f1f5" />
-                                <Setter TargetName="TabBorder" Property="Background" Value="#184280f1" />
-                                <Setter TargetName="Indicator" Property="Fill" Value="#f0f1f5" />
-                                <Setter Property="Foreground" Value="#f0f1f5" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#f7f7f7" />
+                                <Setter TargetName="TabBorder" Property="Background" Value="#187438e5" />
+                                <Setter TargetName="Indicator" Property="Fill" Value="#f7f7f7" />
+                                <Setter Property="Foreground" Value="#f7f7f7" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -281,35 +281,35 @@
         <Style TargetType="Button" BasedOn="{StaticResource Capricorn.Button}" />
 
         <Style x:Key="CyberCardBorderStyle" TargetType="Border">
-            <Setter Property="BorderBrush" Value="#664280f1" />
+            <Setter Property="BorderBrush" Value="#66285fe0" />
             <Setter Property="BorderThickness" Value="3,1,1,1" />
             <Setter Property="Background" Value="{DynamicResource HudPanelBackgroundBrush}" />
             <Setter Property="Padding" Value="18,14" />
             <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
         <Style x:Key="CyberDangerCardBorderStyle" TargetType="Border" BasedOn="{StaticResource CyberCardBorderStyle}">
-            <Setter Property="BorderBrush" Value="#fe092b" />
+            <Setter Property="BorderBrush" Value="#e8364c" />
         </Style>
         <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#0fff55" />
+            <Setter Property="Foreground" Value="#75fc7c" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
         <Style x:Key="ValueBadgeStyle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#4280f1" />
+            <Setter Property="Foreground" Value="#285fe0" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style x:Key="MutedHintStyle" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#A6f0f1f5" />
+            <Setter Property="Foreground" Value="#A6f7f7f7" />
             <Setter Property="FontSize" Value="10.5" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style x:Key="CyberActionButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Background" Value="{DynamicResource HudWindowBackgroundBrush}" />
-            <Setter Property="Foreground" Value="#4280f1" />
-            <Setter Property="BorderBrush" Value="#4280f1" />
+            <Setter Property="Foreground" Value="#285fe0" />
+            <Setter Property="BorderBrush" Value="#285fe0" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="10,5" />
             <Setter Property="FontSize" Value="11" />
@@ -317,17 +317,17 @@
             <Setter Property="Cursor" Value="Hand" />
         </Style>
         <Style x:Key="CyberSuccessButtonStyle" TargetType="Button" BasedOn="{StaticResource CyberActionButtonStyle}">
-            <Setter Property="Foreground" Value="#0fff55" />
-            <Setter Property="BorderBrush" Value="#0fff55" />
+            <Setter Property="Foreground" Value="#75fc7c" />
+            <Setter Property="BorderBrush" Value="#75fc7c" />
         </Style>
         <Style x:Key="CyberDangerButtonStyle" TargetType="Button" BasedOn="{StaticResource CyberActionButtonStyle}">
-            <Setter Property="Foreground" Value="#fe092b" />
-            <Setter Property="BorderBrush" Value="#fe092b" />
+            <Setter Property="Foreground" Value="#e8364c" />
+            <Setter Property="BorderBrush" Value="#e8364c" />
         </Style>
         <Style x:Key="CyberActionButtonPlainStyle" TargetType="Button" BasedOn="{StaticResource Capricorn.ButtonPlain}">
             <Setter Property="Background" Value="{DynamicResource HudWindowBackgroundBrush}" />
-            <Setter Property="Foreground" Value="#4280f1" />
-            <Setter Property="BorderBrush" Value="#4280f1" />
+            <Setter Property="Foreground" Value="#285fe0" />
+            <Setter Property="BorderBrush" Value="#285fe0" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="10,5" />
             <Setter Property="FontSize" Value="11" />
@@ -346,14 +346,14 @@
     <Grid>
         <!-- Корпус окна 980x640 со срезанными углами (Chamfer) -->
         <Path Data="M 28,0 L 980,0 L 980,612 L 952,640 L 0,640 L 0,28 Z"
-              Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="1" />
+              Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#e8364c" StrokeThickness="1" />
         <Path Data="M 28,0 L 980,0 L 980,612 L 952,640 L 0,640 L 0,28 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
-        <Path Data="M 0,38 L 0,28 L 28,0 L 42,0" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
-        <Path Data="M 938,640 L 952,640 L 980,612 L 980,598" Stroke="#0fff55" StrokeThickness="2" IsHitTestVisible="False" />
-        <Path Data="M 964,0 L 980,0 L 980,16" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
-        <Path Data="M 0,624 L 0,640 L 16,640" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
-        <Rectangle Width="6" HorizontalAlignment="Left" Margin="0,28,0,28" Fill="#fe092b" IsHitTestVisible="False" />
+        <Path Data="M 0,38 L 0,28 L 28,0 L 42,0" Stroke="#75fc7c" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 938,640 L 952,640 L 980,612 L 980,598" Stroke="#75fc7c" StrokeThickness="2" IsHitTestVisible="False" />
+        <Path Data="M 964,0 L 980,0 L 980,16" Stroke="#7438e5" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Path Data="M 0,624 L 0,640 L 16,640" Stroke="#7438e5" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Rectangle Width="6" HorizontalAlignment="Left" Margin="0,28,0,28" Fill="#e8364c" IsHitTestVisible="False" />
 
         <Grid x:Name="RootContentGrid" Margin="24,18,24,18">
             <Grid.RowDefinitions>
@@ -365,22 +365,22 @@
 
             <DockPanel Grid.Row="0" LastChildFill="False">
                 <TextBlock FontSize="20" VerticalAlignment="Center">
-                    <Run Text="[ONLINE] " Foreground="#fe092b" FontWeight="Bold" />
-                    <Run Text="CAPRI//CONFIG_LINK" Foreground="#f0f1f5" FontWeight="Bold" />
-                    <Run x:Name="VersionRun" Text="" Foreground="#4280f1" FontSize="11.5" FontWeight="Normal" />
+                    <Run Text="[ONLINE] " Foreground="#e8364c" FontWeight="Bold" />
+                    <Run Text="CAPRI//CONFIG_LINK" Foreground="#f7f7f7" FontWeight="Bold" />
+                    <Run x:Name="VersionRun" Text="" Foreground="#285fe0" FontSize="11.5" FontWeight="Normal" />
                 </TextBlock>
                 <Button Content="[X]" Width="42" Height="32" Padding="0"
                         Style="{StaticResource CyberHudButtonPlainStyle}"
-                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
-                        BorderBrush="#fe092b" BorderThickness="1" Cursor="Hand" Click="CloseButton_Click"
+                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#e8364c"
+                        BorderBrush="#e8364c" BorderThickness="1" Cursor="Hand" Click="CloseButton_Click"
                         AutomationProperties.Name="Закрыть настройки" ToolTip="Закрыть (Esc)"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="13" />
-                <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
+                <Border DockPanel.Dock="Right" BorderBrush="#44285fe0" BorderThickness="1" Background="#12285fe0"
                         Padding="10,4" Margin="0,0,12,0" VerticalAlignment="Center">
-                    <TextBlock Text="SYS://WIN11_X64 · ADMIN" Foreground="#4280f1" FontSize="11" FontWeight="Bold" />
+                    <TextBlock Text="SYS://WIN11_X64 · ADMIN" Foreground="#285fe0" FontSize="11" FontWeight="Bold" />
                 </Border>
             </DockPanel>
-            <Rectangle Grid.Row="1" Height="2" Fill="#fe092b" Margin="0,12,0,14" />
+            <Rectangle Grid.Row="1" Height="2" Fill="#e8364c" Margin="0,12,0,14" />
 
             <TabControl x:Name="SettingsTabControl" Grid.Row="2" TabStripPlacement="Left"
                         Background="Transparent" BorderThickness="0" Margin="0,0,0,12"
@@ -446,9 +446,9 @@
                                     <DockPanel Margin="0,0,0,10">
                                         <CheckBox x:Name="SelfReminderEnabledCheckBox" Content="[REMINDER_PROTOCOL] Напоминание о себе"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Foreground="#75fc7c" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="SelfReminderEnabledCheckBox_Changed" Unchecked="SelfReminderEnabledCheckBox_Changed" />
-                                        <TextBlock x:Name="SelfReminderCountdownLabel" Text="[--:--]" Foreground="#0fff55" FontWeight="Bold" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                        <TextBlock x:Name="SelfReminderCountdownLabel" Text="[--:--]" Foreground="#75fc7c" FontWeight="Bold" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
                                     </DockPanel>
                                     <Grid>
 
@@ -459,8 +459,8 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
                                             <DockPanel Margin="0,0,0,4">
-                                                <TextBlock Text="От (мин):" Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
-                                                <TextBlock x:Name="SelfReminderMinLabel" Text="[10 мин]" Foreground="#4280f1" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock Text="От (мин):" Foreground="#f7f7f7" FontSize="11" FontWeight="Bold" />
+                                                <TextBlock x:Name="SelfReminderMinLabel" Text="[10 мин]" Foreground="#285fe0" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
                                             </DockPanel>
                                             <Slider x:Name="SelfReminderMinSlider" Minimum="1" Maximum="120" TickFrequency="10"
                                                     IsSnapToTickEnabled="True" TickPlacement="BottomRight"
@@ -469,8 +469,8 @@
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <DockPanel Margin="0,0,0,4">
-                                                <TextBlock Text="До (мин):" Foreground="#f0f1f5" FontSize="11" FontWeight="Bold" />
-                                                <TextBlock x:Name="SelfReminderMaxLabel" Text="[30 мин]" Foreground="#4280f1" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                                                <TextBlock Text="До (мин):" Foreground="#f7f7f7" FontSize="11" FontWeight="Bold" />
+                                                <TextBlock x:Name="SelfReminderMaxLabel" Text="[30 мин]" Foreground="#285fe0" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" />
                                             </DockPanel>
                                             <Slider x:Name="SelfReminderMaxSlider" Minimum="1" Maximum="120" TickFrequency="10"
                                                     IsSnapToTickEnabled="True" TickPlacement="BottomRight"
@@ -486,7 +486,7 @@
                                 <StackPanel>
                                     <CheckBox x:Name="FocusModeEnabledCheckBox" Content="[SAFETY_PROTOCOL] Фокус / не беспокоить"
                                               Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Foreground="#75fc7c" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                               Checked="FocusModeEnabledCheckBox_Changed" Unchecked="FocusModeEnabledCheckBox_Changed" />
                                     <TextBlock Text="Отключает напоминания и глитчи, скрывает островки. Снять: команда «паника» или средний клик по иконке в трее."
                                                Style="{StaticResource MutedHintStyle}" Margin="0,8,0,0" TextWrapping="Wrap" />
@@ -517,7 +517,7 @@
                                                   SelectionChanged="MonitorComboBox_SelectionChanged" Margin="0,0,0,10" />
                                         <CheckBox x:Name="EffectsSelectedMonitorCheckBox" Content="Эффекты только на этом мониторе"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                  Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                   Checked="EffectsSelectedMonitorCheckBox_Changed" Unchecked="EffectsSelectedMonitorCheckBox_Changed" />
                                     </StackPanel>
                                 </Border>
@@ -548,17 +548,17 @@
                                         <TextBlock Text="[HUD_ISLANDS] Островки на экране" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                         <CheckBox x:Name="MusicIslandEnabledCheckBox" Content="Музыкальный островок (верх)"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                  Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                   Checked="MusicIslandEnabledCheckBox_Changed" Unchecked="MusicIslandEnabledCheckBox_Changed"
                                                   Margin="0,0,0,8" />
                                         <CheckBox x:Name="BatteryIslandEnabledCheckBox" Content="Островок заряда BT-девайсов"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                  Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                   Checked="BatteryIslandEnabledCheckBox_Changed" Unchecked="BatteryIslandEnabledCheckBox_Changed"
                                                   Margin="0,0,0,8" />
                                         <CheckBox x:Name="PerformanceIslandEnabledCheckBox" Content="Островок телеметрии (CPU/GPU/RAM/сеть)"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                  Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                   Checked="PerformanceIslandEnabledCheckBox_Changed" Unchecked="PerformanceIslandEnabledCheckBox_Changed"
                                                   Margin="0,0,0,8" />
                                         <Grid>
@@ -567,7 +567,7 @@
                                                 <ColumnDefinition Width="8" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="Порог низкого заряда:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                            <TextBlock Grid.Column="0" Text="Порог низкого заряда:" Foreground="#285fe0" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" TextWrapping="Wrap" />
                                             <ComboBox x:Name="BatteryThresholdComboBox" Grid.Column="2" Width="76" Height="24" FontWeight="Bold" FontSize="11"
                                                       Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
                                                       AutomationProperties.Name="Порог низкого заряда Bluetooth-девайсов"
@@ -585,7 +585,7 @@
                                                 <ColumnDefinition Width="8" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="Музыка:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Text="Музыка:" Foreground="#285fe0" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
                                             <ComboBox x:Name="MusicAnchorComboBox" Grid.Column="2" Width="180" Height="24" FontWeight="Bold" FontSize="11"
                                                       Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
                                                       AutomationProperties.Name="Расположение музыкального островка"
@@ -597,7 +597,7 @@
                                                 <ColumnDefinition Width="8" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="Батарея:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Text="Батарея:" Foreground="#285fe0" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
                                             <ComboBox x:Name="BatteryAnchorComboBox" Grid.Column="2" Width="180" Height="24" FontWeight="Bold" FontSize="11"
                                                       Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
                                                       AutomationProperties.Name="Расположение островка заряда"
@@ -609,7 +609,7 @@
                                                 <ColumnDefinition Width="8" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="Телеметрия:" Foreground="#4280f1" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Text="Телеметрия:" Foreground="#285fe0" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
                                             <ComboBox x:Name="PerformanceAnchorComboBox" Grid.Column="2" Width="180" Height="24" FontWeight="Bold" FontSize="11"
                                                       Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
                                                       AutomationProperties.Name="Расположение островка телеметрии"
@@ -640,14 +640,14 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="Движок STT" Foreground="#4280f1" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
+                                            <TextBlock Text="Движок STT" Foreground="#285fe0" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
                                             <ComboBox x:Name="SpeechEngineComboBox" Height="28" FontWeight="Bold" FontSize="12"
                                                       Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
                                                       AutomationProperties.Name="Движок распознавания речи STT"
                                                       SelectionChanged="SpeechEngineComboBox_SelectionChanged" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="Микрофон" Foreground="#4280f1" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
+                                            <TextBlock Text="Микрофон" Foreground="#285fe0" FontSize="11" FontWeight="Bold" Margin="0,0,0,4" />
                                             <ComboBox x:Name="MicrophoneComboBox" Height="28" FontWeight="Bold" FontSize="12"
                                                       Cursor="Hand" Style="{StaticResource CyberComboBoxStyle}"
                                                       AutomationProperties.Name="Выбор микрофона"
@@ -656,7 +656,7 @@
                                     </Grid>
 
                                     <DockPanel Margin="0,12,0,6">
-                                        <TextBlock Text="Громкость / чувствительность микрофона" Foreground="#4280f1" FontSize="11.5" FontWeight="Bold" />
+                                        <TextBlock Text="Громкость / чувствительность микрофона" Foreground="#285fe0" FontSize="11.5" FontWeight="Bold" />
                                         <TextBlock x:Name="MicrophoneGainLabel" Text="[100%]" Style="{StaticResource ValueBadgeStyle}" Typography.NumeralAlignment="Tabular" />
                                     </DockPanel>
                                     <Slider x:Name="MicrophoneGainSlider" Minimum="10" Maximum="300" TickFrequency="10"
@@ -673,14 +673,14 @@
                                         </Grid.ColumnDefinitions>
                                         <Button x:Name="MicrophoneTestButton" Grid.Column="0" Content="[ПРОВЕРИТЬ МИКРОФОН]"
                                                 Height="28" Padding="12,0"
-                                                Background="#1A4280f1" Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1"
+                                                Background="#1A285fe0" Foreground="#285fe0" BorderBrush="#285fe0" BorderThickness="1"
                                                 FontSize="11" FontWeight="Bold" Style="{StaticResource CyberHudButtonStyle}"
                                                 AutomationProperties.Name="Проверить микрофон и послушать себя"
                                                 Click="MicrophoneTestButton_Click" />
                                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                             <ProgressBar x:Name="MicrophoneLevelBar" Minimum="0" Maximum="100" Value="0"
                                                          Height="8" Background="{DynamicResource HudWindowBackgroundBrush}"
-                                                         Foreground="#0fff55" BorderBrush="#4280f1" BorderThickness="1"
+                                                         Foreground="#75fc7c" BorderBrush="#285fe0" BorderThickness="1"
                                                          AutomationProperties.Name="Уровень сигнала микрофона" />
                                             <TextBlock x:Name="MicrophoneTestStatusText"
                                                        Text="Нажми для проверки — услышишь свой голос с текущим усилением"
@@ -695,7 +695,7 @@
                                     <DockPanel Margin="0,0,0,8">
                                         <CheckBox x:Name="SoundEnabledCheckBox" Content="[AUDIO_PROTOCOL] Звуки 16-bit"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Foreground="#75fc7c" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="SoundEnabledCheckBox_Changed" Unchecked="SoundEnabledCheckBox_Changed" />
                                         <TextBlock x:Name="SoundVolumeLabel" Text="[30%]" Style="{StaticResource ValueBadgeStyle}" Typography.NumeralAlignment="Tabular" />
                                     </DockPanel>
@@ -736,13 +736,13 @@
                                 <StackPanel>
                                     <CheckBox x:Name="DiscordRpcCheckBox" Content="[DISCORD_PROTOCOL] Discord Rich Presence"
                                               Style="{StaticResource CyberCheckBoxStyle}"
-                                              Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                              Foreground="#75fc7c" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                               Checked="DiscordRpcCheckBox_Changed" Unchecked="DiscordRpcCheckBox_Changed"
                                               Margin="0,0,0,10" />
-                                    <Border x:Name="DiscordElementsPanel" BorderBrush="#444280f1" BorderThickness="1"
+                                    <Border x:Name="DiscordElementsPanel" BorderBrush="#44285fe0" BorderThickness="1"
                                             Background="{DynamicResource HudWindowBackgroundBrush}" Padding="14,10">
                                         <StackPanel>
-                                            <TextBlock x:Name="DiscordElementsHeaderText" Text="[PRESENCE_ELEMENTS] Отображаемые элементы" Foreground="#0fff55"
+                                            <TextBlock x:Name="DiscordElementsHeaderText" Text="[PRESENCE_ELEMENTS] Отображаемые элементы" Foreground="#75fc7c"
                                                        FontSize="11.5" FontWeight="Bold" Margin="0,0,0,10" />
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
@@ -753,29 +753,29 @@
                                                 <StackPanel Grid.Column="0">
                                                     <CheckBox x:Name="DiscordShowTrackCheckBox" Content="Текущий трек / ожидание"
                                                               Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,8"
-                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                               Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
                                                     <CheckBox x:Name="DiscordShowTimestampsCheckBox" Content="Таймер прогресса трека"
                                                               Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,8"
-                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                               Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
                                                     <CheckBox x:Name="DiscordShowSpeechEngineCheckBox" Content="Модель речи (STT)"
                                                               Style="{StaticResource CyberCheckBoxStyle}"
-                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                               Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="2">
                                                     <CheckBox x:Name="DiscordShowVersionCheckBox" Content="Версия Капри"
                                                               Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,8"
-                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                               Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
                                                     <CheckBox x:Name="DiscordShowDownloadButtonCheckBox" Content="Кнопка «Сайт Capricorn»"
                                                               Style="{StaticResource CyberCheckBoxStyle}" Margin="0,0,0,8"
-                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                               Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
                                                     <CheckBox x:Name="DiscordShowAssetsCheckBox" Content="Иконки и логотип"
                                                               Style="{StaticResource CyberCheckBoxStyle}"
-                                                              Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                              Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                               Checked="DiscordOptionCheckBox_Changed" Unchecked="DiscordOptionCheckBox_Changed" />
                                                 </StackPanel>
                                             </Grid>
@@ -801,11 +801,11 @@
                                     <StackPanel>
                                         <CheckBox x:Name="AutoStartCheckBox" Content="[STARTUP_PROTOCOL] Автозагрузка [ADMIN]"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Foreground="#75fc7c" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="AutoStartCheckBox_Changed" Unchecked="AutoStartCheckBox_Changed" />
                                         <TextBlock Text="Запуск через Планировщик Windows при входе в систему"
                                                    Style="{StaticResource MutedHintStyle}" Margin="23,6,0,0" />
-                                        <TextBlock x:Name="AutoStartStatusText" Foreground="#fe092b" FontSize="10.5" Margin="23,4,0,0"
+                                        <TextBlock x:Name="AutoStartStatusText" Foreground="#e8364c" FontSize="10.5" Margin="23,4,0,0"
                                                    TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
                                     </StackPanel>
                                 </Border>
@@ -813,7 +813,7 @@
                                     <StackPanel>
                                         <CheckBox x:Name="ResourceLimitCheckBox" Content="[ECO_PROTOCOL] Экономия ресурсов"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Foreground="#75fc7c" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="ResourceLimitCheckBox_Changed" Unchecked="ResourceLimitCheckBox_Changed" />
                                         <TextBlock Text="Отключает STT и глитчи, снижает частоту опроса и приоритет"
                                                    Style="{StaticResource MutedHintStyle}" Margin="23,6,0,0" />
@@ -831,11 +831,11 @@
                                     <StackPanel>
                                         <CheckBox x:Name="AutoUpdateCheckBox" Content="[OTA_PROTOCOL] Автообновление"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#0fff55" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                  Foreground="#75fc7c" FontSize="12" FontWeight="Bold" Cursor="Hand"
                                                   Checked="AutoUpdateCheckBox_Changed" Unchecked="AutoUpdateCheckBox_Changed" />
                                         <CheckBox x:Name="AutoDownloadUpdatesCheckBox" Content="[OTA_AUTO] Тихая загрузка + установка [ADMIN]"
                                                   Style="{StaticResource CyberCheckBoxStyle}"
-                                                  Foreground="#0fff55" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
+                                                  Foreground="#75fc7c" FontSize="11.5" FontWeight="Bold" Cursor="Hand"
                                                   Margin="0,8,0,0"
                                                   Checked="AutoDownloadUpdatesCheckBox_Changed" Unchecked="AutoDownloadUpdatesCheckBox_Changed" />
                                         <TextBlock x:Name="AutoDownloadHint" Text="Скачает и перезапустится без окна-предложения"
@@ -846,7 +846,7 @@
                                                 <ColumnDefinition Width="8" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock x:Name="UpdateStatusText" Grid.Column="0" Foreground="#4280f1" FontSize="10.5"
+                                            <TextBlock x:Name="UpdateStatusText" Grid.Column="0" Foreground="#285fe0" FontSize="10.5"
                                                        VerticalAlignment="Center" TextWrapping="Wrap" Visibility="Collapsed"
                                                        AutomationProperties.LiveSetting="Polite" />
                                             <Button x:Name="CheckUpdatesBtn" Grid.Column="2" Content="[ПРОВЕРИТЬ]"
@@ -886,7 +886,7 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="[USB_TRIGGER_PROTOCOL] Запуск по USB-флешке [ADMIN]" Style="{StaticResource SectionTitleStyle}" TextWrapping="Wrap" />
                                         <TextBlock x:Name="UsbTriggerStatusText" Grid.Column="2" Text="[НЕ НАСТРОЕНО]"
-                                                   Foreground="#A6f0f1f5" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                                   Foreground="#A6f7f7f7" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
                                     </Grid>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -932,7 +932,7 @@
                                                 AutomationProperties.Name="Добавить папку приложения в исключения Microsoft Defender"
                                                 Click="AddDefenderExclusionButton_Click" />
                                     </Grid>
-                                    <TextBlock x:Name="DefenderStatusText" Foreground="#4280f1" FontSize="10.5" Margin="0,8,0,0"
+                                    <TextBlock x:Name="DefenderStatusText" Foreground="#285fe0" FontSize="10.5" Margin="0,8,0,0"
                                                TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
                                 </StackPanel>
                             </Border>
@@ -946,7 +946,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                            <TextBlock Text="[RESET_PROTOCOL] Сброс настроек" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,2" TextWrapping="Wrap" />
+                                            <TextBlock Text="[RESET_PROTOCOL] Сброс настроек" Foreground="#e8364c" FontSize="12" FontWeight="Bold" Margin="0,0,0,2" TextWrapping="Wrap" />
                                             <TextBlock Text="Сбрасывает только настройки, бинды, автозапуск и USB-триггер к значениям по умолчанию"
                                                        Style="{StaticResource MutedHintStyle}" />
                                         </StackPanel>
@@ -956,12 +956,12 @@
                                     </Grid>
                                     <StackPanel x:Name="ResetSettingsConfirmPanel" Visibility="Collapsed" Margin="0,10,0,0">
                                         <TextBlock Text="Сбросить все настройки к значениям по умолчанию? Приложение и модели STT сохранятся."
-                                                   Foreground="#fe092b" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                                   Foreground="#e8364c" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                             <Button x:Name="CancelResetSettingsBtn" Content="[ОТМЕНА]" Margin="0,0,8,0"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="CancelResetSettingsButton_Click" />
                                             <Button x:Name="ConfirmResetSettingsBtn" Content="[ПОДТВЕРДИТЬ СБРОС]"
-                                                    Background="#33fe092b" Style="{StaticResource CyberDangerButtonStyle}"
+                                                    Background="#33e8364c" Style="{StaticResource CyberDangerButtonStyle}"
                                                     Click="ConfirmResetSettingsButton_Click" />
                                         </StackPanel>
                                     </StackPanel>
@@ -977,7 +977,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                            <TextBlock Text="[UNINSTALL_PROTOCOL] Полное удаление [ADMIN]" Foreground="#fe092b" FontSize="12" FontWeight="Bold" Margin="0,0,0,2" TextWrapping="Wrap" />
+                                            <TextBlock Text="[UNINSTALL_PROTOCOL] Полное удаление [ADMIN]" Foreground="#e8364c" FontSize="12" FontWeight="Bold" Margin="0,0,0,2" TextWrapping="Wrap" />
                                             <TextBlock Text="Удаляет модели STT, настройки, задачи планировщика, исключение Defender, временные файлы и приложение"
                                                        Style="{StaticResource MutedHintStyle}" />
                                         </StackPanel>
@@ -987,12 +987,12 @@
                                     </Grid>
                                     <StackPanel x:Name="UninstallConfirmPanel" Visibility="Collapsed" Margin="0,10,0,0">
                                         <TextBlock Text="ВНИМАНИЕ: действие необратимо. Все данные и файлы Капри будут удалены."
-                                                   Foreground="#fe092b" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                                   Foreground="#e8364c" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                             <Button x:Name="CancelUninstallBtn" Content="[ОТМЕНА]" Margin="0,0,8,0"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="CancelUninstallButton_Click" />
                                             <Button x:Name="ConfirmUninstallBtn" Content="[ПОДТВЕРДИТЬ УДАЛЕНИЕ]"
-                                                    Background="#33fe092b" Style="{StaticResource CyberDangerButtonStyle}"
+                                                    Background="#33e8364c" Style="{StaticResource CyberDangerButtonStyle}"
                                                     Click="ConfirmUninstallButton_Click" />
                                         </StackPanel>
                                     </StackPanel>
@@ -1021,19 +1021,19 @@
                                               AutomationProperties.Name="Настройка для бинда"
                                               Style="{StaticResource CyberComboBoxStyle}" />
                                     <Button x:Name="BindCaptureBtn" Grid.Column="2" Height="30" Content="[ЗАХВАТ КЛАВИШ]"
-                                            Padding="10,5" Foreground="#f0f1f5" Style="{StaticResource CyberActionButtonStyle}"
+                                            Padding="10,5" Foreground="#f7f7f7" Style="{StaticResource CyberActionButtonStyle}"
                                             Click="BindCaptureButton_Click" />
                                     <Button x:Name="AddBindBtn" Grid.Column="4" Height="30" Content="[ДОБАВИТЬ]"
                                             Padding="12,5" Style="{StaticResource CyberSuccessButtonStyle}"
                                             Click="AddBindButton_Click" />
                                 </Grid>
-                                <TextBlock x:Name="BindStatusText" Foreground="#fe092b" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock x:Name="BindStatusText" Foreground="#e8364c" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                                 <StackPanel x:Name="BindConfirmPanel" Visibility="Collapsed" Margin="0,10,0,0">
-                                    <TextBlock x:Name="BindConfirmText" Foreground="#fe092b" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <TextBlock x:Name="BindConfirmText" Foreground="#e8364c" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                         <Button x:Name="CancelBindDeleteBtn" Content="[ОТМЕНА]" Margin="0,0,8,0"
                                                 Style="{StaticResource CyberActionButtonStyle}" Click="CancelBindDeleteButton_Click" />
-                                        <Button x:Name="ConfirmBindDeleteBtn" Content="[УДАЛИТЬ]" Background="#33fe092b"
+                                        <Button x:Name="ConfirmBindDeleteBtn" Content="[УДАЛИТЬ]" Background="#33e8364c"
                                                 Style="{StaticResource CyberDangerButtonStyle}" Click="ConfirmBindDeleteButton_Click" />
                                     </StackPanel>
                                 </StackPanel>
@@ -1044,7 +1044,7 @@
                             <StackPanel>
                                 <TextBlock Text="[BIND_LIST] Настроенные бинды" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                         <TextBlock x:Name="EmptyBindsText" Text="Бинды не настроены. Выберите настройку и назначьте клавишу выше."
-                                                   Foreground="#A6f0f1f5" FontSize="11" TextWrapping="Wrap" />
+                                                   Foreground="#A6f7f7f7" FontSize="11" TextWrapping="Wrap" />
                                         <ItemsControl x:Name="KeybindsList">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
@@ -1053,7 +1053,7 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border BorderBrush="#444280f1" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
+                                                    <Border BorderBrush="#44285fe0" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="*" />
@@ -1063,16 +1063,16 @@
                                                                 <ColumnDefinition Width="Auto" />
                                                             </Grid.ColumnDefinitions>
                                                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding SettingLabel}" Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                                                                <TextBlock Text="{Binding StatusNote}" Foreground="#fe092b" FontSize="10" TextWrapping="Wrap" Visibility="{Binding StatusVisibility}" />
+                                                                <TextBlock Text="{Binding SettingLabel}" Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding StatusNote}" Foreground="#e8364c" FontSize="10" TextWrapping="Wrap" Visibility="{Binding StatusVisibility}" />
                                                             </StackPanel>
-                                                            <Border Grid.Column="2" BorderBrush="#4280f1" BorderThickness="1" Padding="10,5" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding HotkeyText}" Foreground="#0fff55" FontSize="11" FontWeight="Bold" />
+                                                            <Border Grid.Column="2" BorderBrush="#285fe0" BorderThickness="1" Padding="10,5" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding HotkeyText}" Foreground="#75fc7c" FontSize="11" FontWeight="Bold" />
                                                             </Border>
                                                             <Button Grid.Column="4" Content="[УДАЛИТЬ]" Tag="{Binding Id}"
                                                                     VerticalAlignment="Center" Padding="10,5"
-                                                                    Background="Transparent" Foreground="#fe092b"
-                                                                    BorderBrush="#fe092b" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                                    Background="Transparent" Foreground="#e8364c"
+                                                                    BorderBrush="#e8364c" BorderThickness="1" FontSize="10" FontWeight="Bold"
                                                                     Cursor="Hand" Click="DeleteBindButton_Click" />
                                                         </Grid>
                                                     </Border>
@@ -1091,11 +1091,11 @@
                         <Border Style="{StaticResource CyberCardBorderStyle}">
                             <StackPanel>
                                 <TextBlock Text="[PRESET_EDITOR] Пресет быстрого запуска" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
-                                <TextBlock Text="Название" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                <TextBlock Text="Название" Foreground="#A6f7f7f7" FontSize="11" Margin="0,0,0,4" />
                                 <TextBox x:Name="PresetNameTextBox" Height="30"
                                          AutomationProperties.Name="Название пресета"
                                          Style="{StaticResource Capricorn.TextBox}" />
-                                <TextBlock Text="Приложения — по одному на строку (ищутся в системе по названию)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,10,0,4" />
+                                <TextBlock Text="Приложения — по одному на строку (ищутся в системе по названию)" Foreground="#A6f7f7f7" FontSize="11" Margin="0,10,0,4" />
                                 <TextBox x:Name="PresetAppsTextBox" Height="96" AcceptsReturn="True" TextWrapping="Wrap"
                                          VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
                                          AutomationProperties.Name="Приложения пресета"
@@ -1107,21 +1107,21 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Button Grid.Column="0" Height="30" Content="[НОВЫЙ ПРЕСЕТ]"
-                                            Padding="12,5" Foreground="#f0f1f5" Style="{StaticResource CyberActionButtonStyle}"
+                                            Padding="12,5" Foreground="#f7f7f7" Style="{StaticResource CyberActionButtonStyle}"
                                             Click="NewPresetButton_Click" />
                                     <Button Grid.Column="2" Height="30" Content="[СОХРАНИТЬ]"
                                             Padding="12,5" Style="{StaticResource CyberSuccessButtonStyle}"
                                             Click="SavePresetButton_Click" />
                                 </Grid>
                                 <TextBlock Text="Запуск голосом: «Капри, быстрый запуск [название]» — например, «Капри, пресет хикка»."
-                                           Foreground="#4280f1" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap" />
-                                <TextBlock x:Name="PresetStatusText" Foreground="#fe092b" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                           Foreground="#285fe0" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                <TextBlock x:Name="PresetStatusText" Foreground="#e8364c" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                                 <StackPanel x:Name="PresetConfirmPanel" Visibility="Collapsed" Margin="0,10,0,0">
-                                    <TextBlock x:Name="PresetConfirmText" Foreground="#fe092b" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <TextBlock x:Name="PresetConfirmText" Foreground="#e8364c" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,8" />
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                         <Button x:Name="CancelPresetConfirmBtn" Content="[ОТМЕНА]" Margin="0,0,8,0"
                                                 Style="{StaticResource CyberActionButtonStyle}" Click="CancelPresetConfirmButton_Click" />
-                                        <Button x:Name="ConfirmPresetConfirmBtn" Content="[СБРОСИТЬ ПРАВКИ]" Background="#33fe092b"
+                                        <Button x:Name="ConfirmPresetConfirmBtn" Content="[СБРОСИТЬ ПРАВКИ]" Background="#33e8364c"
                                                 Style="{StaticResource CyberDangerButtonStyle}" Click="ConfirmPresetConfirmButton_Click" />
                                     </StackPanel>
                                 </StackPanel>
@@ -1132,7 +1132,7 @@
                             <StackPanel>
                                 <TextBlock Text="[PRESET_LIST] Настроенные пресеты" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                         <TextBlock x:Name="EmptyPresetsText" Text="Пресеты не настроены. Создайте первый пресет выше."
-                                                   Foreground="#A6f0f1f5" FontSize="11" TextWrapping="Wrap" />
+                                                   Foreground="#A6f7f7f7" FontSize="11" TextWrapping="Wrap" />
                                         <ItemsControl x:Name="PresetList">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
@@ -1141,7 +1141,7 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border BorderBrush="#444280f1" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
+                                                    <Border BorderBrush="#44285fe0" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="*" />
@@ -1151,18 +1151,18 @@
                                                                 <ColumnDefinition Width="Auto" />
                                                             </Grid.ColumnDefinitions>
                                                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding Name}" Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                                                                <TextBlock Text="{Binding ApplicationsSummary}" Foreground="#A6f0f1f5" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding Name}" Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding ApplicationsSummary}" Foreground="#A6f7f7f7" FontSize="10" TextTrimming="CharacterEllipsis" />
                                                             </StackPanel>
                                                             <Button Grid.Column="2" Content="[ИЗМЕНИТЬ]" Tag="{Binding Index}"
                                                                     VerticalAlignment="Center" Padding="10,5"
-                                                                    Background="Transparent" Foreground="#4280f1"
-                                                                    BorderBrush="#4280f1" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                                    Background="Transparent" Foreground="#285fe0"
+                                                                    BorderBrush="#285fe0" BorderThickness="1" FontSize="10" FontWeight="Bold"
                                                                     Cursor="Hand" Click="EditPresetButton_Click" />
                                                             <Button Grid.Column="4" Content="[УДАЛИТЬ]" Tag="{Binding Index}"
                                                                     VerticalAlignment="Center" Padding="10,5"
-                                                                    Background="Transparent" Foreground="#fe092b"
-                                                                    BorderBrush="#fe092b" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                                    Background="Transparent" Foreground="#e8364c"
+                                                                    BorderBrush="#e8364c" BorderThickness="1" FontSize="10" FontWeight="Bold"
                                                                     Cursor="Hand" Click="DeletePresetButton_Click" />
                                                         </Grid>
                                                     </Border>
@@ -1182,9 +1182,9 @@
                             <StackPanel>
                                 <TextBlock Text="[REMINDER_PROTOCOL] Напоминания Капри" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                 <TextBlock Text="Голосом: «Капри, напомни через 10 минут позвонить» или «напомни завтра в 9 купить молоко». Срабатывание — громкое и до подтверждения, даже в фокус-режиме."
-                                           Foreground="#4280f1" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                           Foreground="#285fe0" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,10" />
                                 <TextBlock x:Name="EmptyRemindersText" Text="Напоминаний нет. Заполните редактор ниже или скажите Капри голосом."
-                                           Foreground="#A6f0f1f5" FontSize="11" TextWrapping="Wrap" />
+                                           Foreground="#A6f7f7f7" FontSize="11" TextWrapping="Wrap" />
                                 <ItemsControl x:Name="ReminderList">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -1193,7 +1193,7 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="#444280f1" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
+                                            <Border BorderBrush="#44285fe0" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
@@ -1205,23 +1205,23 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding WhenLabel}" Foreground="#A6f0f1f5" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Title}" Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding WhenLabel}" Foreground="#A6f7f7f7" FontSize="10" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
                                                     <Button Grid.Column="2" Content="[ГОТОВО]" Tag="{Binding Id}"
                                                             VerticalAlignment="Center" Padding="10,5"
-                                                            Background="Transparent" Foreground="#0fff55"
-                                                            BorderBrush="#0fff55" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                            Background="Transparent" Foreground="#75fc7c"
+                                                            BorderBrush="#75fc7c" BorderThickness="1" FontSize="10" FontWeight="Bold"
                                                             Cursor="Hand" Click="CompleteReminderButton_Click" />
                                                     <Button Grid.Column="4" Content="[ИЗМЕНИТЬ]" Tag="{Binding Id}"
                                                             VerticalAlignment="Center" Padding="10,5"
-                                                            Background="Transparent" Foreground="#4280f1"
-                                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                            Background="Transparent" Foreground="#285fe0"
+                                                            BorderBrush="#285fe0" BorderThickness="1" FontSize="10" FontWeight="Bold"
                                                             Cursor="Hand" Click="EditReminderButton_Click" />
                                                     <Button Grid.Column="6" Content="[УДАЛИТЬ]" Tag="{Binding Id}"
                                                             VerticalAlignment="Center" Padding="10,5"
-                                                            Background="Transparent" Foreground="#fe092b"
-                                                            BorderBrush="#fe092b" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                            Background="Transparent" Foreground="#e8364c"
+                                                            BorderBrush="#e8364c" BorderThickness="1" FontSize="10" FontWeight="Bold"
                                                             Cursor="Hand" Click="DeleteReminderButton_Click" />
                                                 </Grid>
                                             </Border>
@@ -1229,7 +1229,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
-                                <TextBlock Text="Новое напоминание / правка выбранного" Foreground="#A6f0f1f5" FontSize="11" Margin="0,12,0,4" />
+                                <TextBlock Text="Новое напоминание / правка выбранного" Foreground="#A6f7f7f7" FontSize="11" Margin="0,12,0,4" />
                                 <TextBox x:Name="ReminderTitleTextBox" Height="30"
                                          AutomationProperties.Name="Текст напоминания"
                                          Style="{StaticResource Capricorn.TextBox}" />
@@ -1242,13 +1242,13 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Дата (ДД.ММ.ГГГГ)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <TextBlock Text="Дата (ДД.ММ.ГГГГ)" Foreground="#A6f7f7f7" FontSize="11" Margin="0,0,0,4" />
                                         <TextBox x:Name="ReminderDateTextBox" Height="30"
                                                  AutomationProperties.Name="Дата напоминания"
                                                  Style="{StaticResource Capricorn.TextBox}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Время (ЧЧ:ММ)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <TextBlock Text="Время (ЧЧ:ММ)" Foreground="#A6f7f7f7" FontSize="11" Margin="0,0,0,4" />
                                         <TextBox x:Name="ReminderTimeTextBox" Height="30"
                                                  AutomationProperties.Name="Время напоминания"
                                                  Style="{StaticResource Capricorn.TextBox}" />
@@ -1269,13 +1269,13 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Button Grid.Column="0" Height="30" Content="[НОВОЕ]"
-                                            Padding="12,5" Foreground="#f0f1f5" Style="{StaticResource CyberActionButtonStyle}"
+                                            Padding="12,5" Foreground="#f7f7f7" Style="{StaticResource CyberActionButtonStyle}"
                                             Click="NewReminderButton_Click" />
                                     <Button Grid.Column="2" Height="30" Content="[СОХРАНИТЬ]"
                                             Padding="12,5" Style="{StaticResource CyberSuccessButtonStyle}"
                                             Click="SaveReminderButton_Click" />
                                 </Grid>
-                                <TextBlock x:Name="ReminderStatusText" Foreground="#fe092b" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock x:Name="ReminderStatusText" Foreground="#e8364c" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
                         </Border>
 
@@ -1283,7 +1283,7 @@
                             <StackPanel>
                                 <TextBlock Text="[CALENDAR_PROTOCOL] Календарь" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
                                 <TextBlock Text="Голосом: «Капри, создай событие завтра в 14 совещание» или «каждый день в 8 пробежка». Спрашивай: «что у меня завтра?»."
-                                           Foreground="#4280f1" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                           Foreground="#285fe0" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,10" />
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
@@ -1296,7 +1296,7 @@
                                             Style="{StaticResource CyberActionButtonStyle}" Click="PrevCalendarMonthButton_Click"
                                             AutomationProperties.Name="Предыдущий месяц" />
                                     <TextBlock x:Name="CalendarMonthTitle" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               Foreground="#f0f1f5" FontSize="14" FontWeight="Bold" />
+                                               Foreground="#f7f7f7" FontSize="14" FontWeight="Bold" />
                                     <Button x:Name="CalendarNextMonthBtn" Grid.Column="2" Content="[&gt;]" Width="56" Height="30"
                                             Style="{StaticResource CyberActionButtonStyle}" Click="NextCalendarMonthButton_Click"
                                             AutomationProperties.Name="Следующий месяц" />
@@ -1304,19 +1304,19 @@
                                             Style="{StaticResource CyberActionButtonStyle}" Click="TodayCalendarButton_Click" />
                                 </Grid>
                                 <UniformGrid Columns="7" Margin="0,0,0,2">
-                                    <TextBlock Text="ПН" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
-                                    <TextBlock Text="ВТ" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
-                                    <TextBlock Text="СР" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
-                                    <TextBlock Text="ЧТ" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
-                                    <TextBlock Text="ПТ" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
-                                    <TextBlock Text="СБ" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
-                                    <TextBlock Text="ВС" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="ПН" Foreground="#A6f7f7f7" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="ВТ" Foreground="#A6f7f7f7" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="СР" Foreground="#A6f7f7f7" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="ЧТ" Foreground="#A6f7f7f7" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="ПТ" Foreground="#A6f7f7f7" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="СБ" Foreground="#A6f7f7f7" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="ВС" Foreground="#A6f7f7f7" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
                                 </UniformGrid>
                                 <UniformGrid x:Name="CalendarGrid" Columns="7" Rows="6" />
 
-                                <TextBlock x:Name="CalendarDayTitle" Text="[СОБЫТИЯ ДНЯ]" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,12,0,8" />
+                                <TextBlock x:Name="CalendarDayTitle" Text="[СОБЫТИЯ ДНЯ]" Foreground="#75fc7c" FontSize="12" FontWeight="Bold" Margin="0,12,0,8" />
                                 <TextBlock x:Name="EmptyCalendarDayText" Text="В этот день событий нет. Создайте событие в редакторе ниже."
-                                           Foreground="#A6f0f1f5" FontSize="11" TextWrapping="Wrap" />
+                                           Foreground="#A6f7f7f7" FontSize="11" TextWrapping="Wrap" />
                                 <ItemsControl x:Name="CalendarDayList">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -1325,7 +1325,7 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="#444280f1" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
+                                            <Border BorderBrush="#44285fe0" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
@@ -1335,18 +1335,18 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding Detail}" Foreground="#A6f0f1f5" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Title}" Foreground="#f7f7f7" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Detail}" Foreground="#A6f7f7f7" FontSize="10" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
                                                     <Button Grid.Column="2" Content="[ИЗМЕНИТЬ]" Tag="{Binding Id}"
                                                             VerticalAlignment="Center" Padding="10,5"
-                                                            Background="Transparent" Foreground="#4280f1"
-                                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                            Background="Transparent" Foreground="#285fe0"
+                                                            BorderBrush="#285fe0" BorderThickness="1" FontSize="10" FontWeight="Bold"
                                                             Cursor="Hand" Click="EditCalendarButton_Click" />
                                                     <Button Grid.Column="4" Content="[УДАЛИТЬ]" Tag="{Binding Id}"
                                                             VerticalAlignment="Center" Padding="10,5"
-                                                            Background="Transparent" Foreground="#fe092b"
-                                                            BorderBrush="#fe092b" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                            Background="Transparent" Foreground="#e8364c"
+                                                            BorderBrush="#e8364c" BorderThickness="1" FontSize="10" FontWeight="Bold"
                                                             Cursor="Hand" Click="DeleteCalendarButton_Click" />
                                                 </Grid>
                                             </Border>
@@ -1354,11 +1354,11 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
-                                <TextBlock Text="Новое событие / правка выбранного" Foreground="#A6f0f1f5" FontSize="11" Margin="0,12,0,4" />
+                                <TextBlock Text="Новое событие / правка выбранного" Foreground="#A6f7f7f7" FontSize="11" Margin="0,12,0,4" />
                                 <TextBox x:Name="CalendarTitleTextBox" Height="30"
                                          AutomationProperties.Name="Название события"
                                          Style="{StaticResource Capricorn.TextBox}" />
-                                <TextBlock Text="Заметка (необязательно)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,10,0,4" />
+                                <TextBlock Text="Заметка (необязательно)" Foreground="#A6f7f7f7" FontSize="11" Margin="0,10,0,4" />
                                 <TextBox x:Name="CalendarNotesTextBox" Height="48" AcceptsReturn="True" TextWrapping="Wrap"
                                          VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
                                          AutomationProperties.Name="Заметка события"
@@ -1372,19 +1372,19 @@
                                         <ColumnDefinition Width="110" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Дата начала (ДД.ММ.ГГГГ)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <TextBlock Text="Дата начала (ДД.ММ.ГГГГ)" Foreground="#A6f7f7f7" FontSize="11" Margin="0,0,0,4" />
                                         <TextBox x:Name="CalendarDateTextBox" Height="30"
                                                  AutomationProperties.Name="Дата события"
                                                  Style="{StaticResource Capricorn.TextBox}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Время (ЧЧ:ММ)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <TextBlock Text="Время (ЧЧ:ММ)" Foreground="#A6f7f7f7" FontSize="11" Margin="0,0,0,4" />
                                         <TextBox x:Name="CalendarTimeTextBox" Height="30"
                                                  AutomationProperties.Name="Время события"
                                                  Style="{StaticResource Capricorn.TextBox}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="4">
-                                        <TextBlock Text="Длительность" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <TextBlock Text="Длительность" Foreground="#A6f7f7f7" FontSize="11" Margin="0,0,0,4" />
                                         <ComboBox x:Name="CalendarDurationComboBox" Height="30"
                                                   AutomationProperties.Name="Длительность события"
                                                   Style="{StaticResource CyberComboBoxStyle}" />
@@ -1397,13 +1397,13 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Повтор" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <TextBlock Text="Повтор" Foreground="#A6f7f7f7" FontSize="11" Margin="0,0,0,4" />
                                         <ComboBox x:Name="CalendarRecurrenceComboBox" Height="30"
                                                   AutomationProperties.Name="Повтор события"
                                                   Style="{StaticResource CyberComboBoxStyle}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Напомнить заранее" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <TextBlock Text="Напомнить заранее" Foreground="#A6f7f7f7" FontSize="11" Margin="0,0,0,4" />
                                         <ComboBox x:Name="CalendarRemindComboBox" Height="30"
                                                   AutomationProperties.Name="Напомнить заранее"
                                                   Style="{StaticResource CyberComboBoxStyle}" />
@@ -1416,13 +1416,13 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Button Grid.Column="0" Height="30" Content="[НОВОЕ СОБЫТИЕ]"
-                                            Padding="12,5" Foreground="#f0f1f5" Style="{StaticResource CyberActionButtonStyle}"
+                                            Padding="12,5" Foreground="#f7f7f7" Style="{StaticResource CyberActionButtonStyle}"
                                             Click="NewCalendarButton_Click" />
                                     <Button Grid.Column="2" Height="30" Content="[СОХРАНИТЬ СОБЫТИЕ]"
                                             Padding="12,5" Style="{StaticResource CyberSuccessButtonStyle}"
                                             Click="SaveCalendarButton_Click" />
                                 </Grid>
-                                <TextBlock x:Name="CalendarStatusText" Foreground="#fe092b" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock x:Name="CalendarStatusText" Foreground="#e8364c" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                             </StackPanel>
                         </Border>
                         </StackPanel>
@@ -1439,12 +1439,12 @@
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Content="[SYNC] Готово" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#0fff55"
-                        BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="CloseButton_Click" />
-                <Button x:Name="HelpButton" Grid.Column="2" Content="[HELP] Справка" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                        BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="HelpButton_Click" />
-                <Button x:Name="ExitButton" Grid.Column="4" Content="[EXIT] Выход" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
-                        BorderBrush="#fe092b" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="ExitAppButton_Click" />
+                <Button Grid.Column="0" Content="[SYNC] Готово" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#75fc7c"
+                        BorderBrush="#75fc7c" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="CloseButton_Click" />
+                <Button x:Name="HelpButton" Grid.Column="2" Content="[HELP] Справка" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#285fe0"
+                        BorderBrush="#285fe0" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="HelpButton_Click" />
+                <Button x:Name="ExitButton" Grid.Column="4" Content="[EXIT] Выход" Height="34" Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#e8364c"
+                        BorderBrush="#e8364c" BorderThickness="1" FontWeight="Bold" Cursor="Hand" Click="ExitAppButton_Click" />
             </Grid>
         </Grid>
     </Grid>

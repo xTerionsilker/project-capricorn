@@ -74,9 +74,9 @@
                     Visibility="Collapsed"
                     VerticalAlignment="Bottom" HorizontalAlignment="Center"
                     Margin="0,0,0,-20" Padding="14,6"
-                    Background="#040014" BorderBrush="#0fff55" BorderThickness="4,1,1,1"
+                    Background="#040014" BorderBrush="#75fc7c" BorderThickness="4,1,1,1"
                     IsHitTestVisible="False">
-                <TextBlock Text="[FOCUS//DND]" Foreground="#0fff55"
+                <TextBlock Text="[FOCUS//DND]" Foreground="#75fc7c"
                            FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace" FontSize="11" />
             </Border>
         </Grid>

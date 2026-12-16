@@ -10,9 +10,9 @@ public static class MarkdownFlowDocumentRenderer
 {
     private const string EmptyFallbackText = "Описание изменений не указано.";
 
-    private static readonly SolidColorBrush PrimaryTextBrush = CreateFrozenBrush("#f0f1f5");
-    private static readonly SolidColorBrush HeadingPrimaryBrush = CreateFrozenBrush("#0fff55");
-    private static readonly SolidColorBrush AccentBlueBrush = CreateFrozenBrush("#4280f1");
+    private static readonly SolidColorBrush PrimaryTextBrush = CreateFrozenBrush("#f7f7f7");
+    private static readonly SolidColorBrush HeadingPrimaryBrush = CreateFrozenBrush("#75fc7c");
+    private static readonly SolidColorBrush AccentBlueBrush = CreateFrozenBrush("#285fe0");
     private static readonly SolidColorBrush CodeBackgroundBrush = CreateFrozenBrush("#040014");
     private static readonly SolidColorBrush BorderBlueBrush = CreateFrozenBrush("#1c3566");
     private static readonly FontFamily MonoFont = new("Cascadia Code, Cascadia Mono, Consolas, monospace");

@@ -27,22 +27,22 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Background="#F0040014"
-                    BorderBrush="#fe092b"
+                    BorderBrush="#e8364c"
                     BorderThickness="1.5"
                     Padding="28,24"
                     Opacity="0">
                 <StackPanel>
-                    <Rectangle Height="3" Fill="#fe092b" Margin="0,0,0,12" />
+                    <Rectangle Height="3" Fill="#e8364c" Margin="0,0,0,12" />
                     <DockPanel Margin="0,0,0,10">
                         <TextBlock x:Name="HeaderTagText"
                                    Text="[SYS::POWER_DOWN]"
-                                   Foreground="#fe092b"
+                                   Foreground="#e8364c"
                                    FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
                                    FontSize="13"
                                    FontWeight="Bold" />
                         <TextBlock x:Name="TelemetryCodeText"
                                    Text="0x000000FF"
-                                   Foreground="#A6f0f1f5"
+                                   Foreground="#A6f7f7f7"
                                    FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
                                    FontSize="11"
                                    DockPanel.Dock="Right"
@@ -51,7 +51,7 @@
 
                     <TextBlock x:Name="TitleText"
                                Text="INITIATING SYSTEM SHUTDOWN…"
-                               Foreground="#f0f1f5"
+                               Foreground="#f7f7f7"
                                FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
                                FontSize="22"
                                FontWeight="Bold"
@@ -59,16 +59,16 @@
 
                     <TextBlock x:Name="SubStatusText"
                                Text="FLUSHING BUFFERS // CUTTING POWER RAIL"
-                               Foreground="#A6f0f1f5"
+                               Foreground="#A6f7f7f7"
                                FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
                                FontSize="12"
                                Margin="0,0,0,18" />
 
-                    <Border Height="12" Background="#144280f1" BorderBrush="#4280f1" BorderThickness="1">
+                    <Border Height="12" Background="#14285fe0" BorderBrush="#285fe0" BorderThickness="1">
                         <Rectangle x:Name="ProgressFill"
                                    HorizontalAlignment="Left"
                                    Width="0"
-                                   Fill="#fe092b"
+                                   Fill="#e8364c"
                                    OpacityMask="{StaticResource HudSegmentMaskBrush}" />
                     </Border>
                 </StackPanel>
@@ -80,7 +80,7 @@
                    Height="4"
                    VerticalAlignment="Center"
                    HorizontalAlignment="Stretch"
-                   Fill="#f0f1f5"
+                   Fill="#f7f7f7"
                    Opacity="0"
                    RenderTransformOrigin="0.5,0.5">
             <Rectangle.RenderTransform>

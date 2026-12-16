@@ -14,7 +14,7 @@
                             <RectangleGeometry Rect="0,0,1,2" />
                         </GeometryDrawing.Geometry>
                     </GeometryDrawing>
-                    <GeometryDrawing Brush="#124280f1">
+                    <GeometryDrawing Brush="#12285fe0">
                         <GeometryDrawing.Geometry>
                             <RectangleGeometry Rect="0,2,1,2" />
                         </GeometryDrawing.Geometry>
@@ -43,13 +43,13 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Thumb">
-                        <Border x:Name="ThumbBorder" Background="#4280f1" BorderBrush="#f0f1f5" BorderThickness="0" />
+                        <Border x:Name="ThumbBorder" Background="#7438e5" BorderBrush="#f7f7f7" BorderThickness="0" />
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ThumbBorder" Property="Background" Value="#0fff55" />
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#75fc7c" />
                             </Trigger>
                             <Trigger Property="IsDragging" Value="True">
-                                <Setter TargetName="ThumbBorder" Property="Background" Value="#f0f1f5" />
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#f7f7f7" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -74,7 +74,7 @@
         <Style TargetType="ScrollBar">
             <Setter Property="OverridesDefaultStyle" Value="True" />
             <Setter Property="Background" Value="{DynamicResource HudWindowBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="#664280f1" />
+            <Setter Property="BorderBrush" Value="#66285fe0" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Width" Value="10" />
             <Setter Property="MinWidth" Value="10" />
@@ -156,15 +156,15 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#B30fff55" />
-                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f0f1f5" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#B375fc7c" />
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f7f7f7" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#D90fff55" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#D975fc7c" />
                                 <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#040014" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#FF0fff55" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#FF75fc7c" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />
@@ -190,15 +190,15 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#184280f1" />
-                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f0f1f5" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#187438e5" />
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f7f7f7" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#220fff55" />
-                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#0fff55" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#2275fc7c" />
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#75fc7c" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#280fff55" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#2875fc7c" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />
@@ -225,15 +225,15 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#184280f1" />
-                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f0f1f5" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#187438e5" />
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f7f7f7" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#220fff55" />
-                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#0fff55" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#2275fc7c" />
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#75fc7c" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#280fff55" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#2875fc7c" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />

@@ -20,8 +20,8 @@
             <Setter Property="Width" Value="30" />
             <Setter Property="Height" Value="28" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#f0f1f5" />
-            <Setter Property="BorderBrush" Value="#4280f1" />
+            <Setter Property="Foreground" Value="#f7f7f7" />
+            <Setter Property="BorderBrush" Value="#285fe0" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FontSize" Value="10" />
             <Setter Property="FontWeight" Value="Bold" />
@@ -36,15 +36,15 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#0fff55" />
-                                <Setter Property="Foreground" Value="#0fff55" />
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#75fc7c" />
+                                <Setter Property="Foreground" Value="#75fc7c" />
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f0f1f5" />
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#184280f1" />
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#f7f7f7" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#187438e5" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="BtnBorder" Property="Background" Value="#264280f1" />
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#267438e5" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -56,7 +56,7 @@
           SizeChanged="IslandContainer_SizeChanged">
         <Canvas IsHitTestVisible="False">
             <Path x:Name="IslandFrame" Fill="{DynamicResource IslandBackgroundBrush}"
-                  Stroke="#4280f1" StrokeThickness="1" />
+                  Stroke="#285fe0" StrokeThickness="1" />
         </Canvas>
         <Grid x:Name="IslandContentClip">
             <Rectangle Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
@@ -69,8 +69,8 @@
                     <RowDefinition Height="2" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" LastChildFill="False">
-                    <TextBlock Text="[01/MEDIA]" Foreground="#f0f1f5" FontSize="10" FontWeight="Bold" />
-                    <TextBlock x:Name="CompactStatusBadge" Text="[▶]" Foreground="#0fff55"
+                    <TextBlock Text="[01/MEDIA]" Foreground="#f7f7f7" FontSize="10" FontWeight="Bold" />
+                    <TextBlock x:Name="CompactStatusBadge" Text="[▶]" Foreground="#75fc7c"
                                FontSize="10.5" FontWeight="Bold" DockPanel.Dock="Right" />
                 </DockPanel>
                 <Grid Grid.Row="1" Margin="0,1,0,0">
@@ -79,10 +79,10 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Width="26" Height="24" Background="#144280f1"
-                            BorderBrush="#4280f1" BorderThickness="1" VerticalAlignment="Center">
+                    <Border Grid.Column="0" Width="26" Height="24" Background="#14285fe0"
+                            BorderBrush="#285fe0" BorderThickness="1" VerticalAlignment="Center">
                         <Grid>
-                            <TextBlock x:Name="CompactCoverPlaceholder" Text="♫" Foreground="#4280f1"
+                            <TextBlock x:Name="CompactCoverPlaceholder" Text="♫" Foreground="#285fe0"
                                        FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                             <Image x:Name="CompactCoverImage" Width="26" Height="26" Stretch="UniformToFill" Visibility="Collapsed"
@@ -90,17 +90,17 @@
                                    RenderOptions.BitmapScalingMode="HighQuality" />
                         </Grid>
                     </Border>
-                    <TextBlock x:Name="CompactTitleText" Grid.Column="1" Text="—" Foreground="#f0f1f5"
+                    <TextBlock x:Name="CompactTitleText" Grid.Column="1" Text="—" Foreground="#f7f7f7"
                                FontSize="12.5" FontWeight="Bold" TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" Margin="8,0,8,0" />
                     <TextBlock x:Name="CompactTimeText" Grid.Column="2" Text="00:00"
-                               Typography.NumeralAlignment="Tabular" Foreground="#4280f1"
+                               Typography.NumeralAlignment="Tabular" Foreground="#285fe0"
                                FontSize="10" FontWeight="Bold" VerticalAlignment="Center" />
                 </Grid>
                 <Grid x:Name="CompactProgressTrack" Grid.Row="2" Height="2"
-                      Background="#224280f1" ClipToBounds="True">
+                      Background="#22285fe0" ClipToBounds="True">
                     <Border x:Name="CompactProgressFill" HorizontalAlignment="Left" Width="0"
-                            Background="#0fff55" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
+                            Background="#75fc7c" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
                 </Grid>
             </Grid>
 
@@ -112,8 +112,8 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,5">
-                    <TextBlock Text="[01/MEDIA]" Foreground="#f0f1f5" FontSize="10" FontWeight="Bold" />
-                    <TextBlock x:Name="StatusBadge" Text="[▶ PLAYING]" Foreground="#0fff55"
+                    <TextBlock Text="[01/MEDIA]" Foreground="#f7f7f7" FontSize="10" FontWeight="Bold" />
+                    <TextBlock x:Name="StatusBadge" Text="[▶ PLAYING]" Foreground="#75fc7c"
                                FontSize="10.5" FontWeight="Bold" DockPanel.Dock="Right" />
                 </DockPanel>
                 <Grid Grid.Row="1">
@@ -121,10 +121,10 @@
                         <ColumnDefinition Width="52" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Width="52" Height="52" Background="#144280f1"
-                            BorderBrush="#4280f1" BorderThickness="1">
+                    <Border Grid.Column="0" Width="52" Height="52" Background="#14285fe0"
+                            BorderBrush="#285fe0" BorderThickness="1">
                         <Grid>
-                            <TextBlock x:Name="CoverPlaceholder" Text="♫" Foreground="#4280f1"
+                            <TextBlock x:Name="CoverPlaceholder" Text="♫" Foreground="#285fe0"
                                        FontSize="20" FontWeight="Bold" HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                             <Image x:Name="CoverImage" Width="52" Height="52" Stretch="UniformToFill" Visibility="Collapsed"
@@ -133,16 +133,16 @@
                         </Grid>
                     </Border>
                     <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                        <TextBlock x:Name="TitleText" Text="—" Foreground="#f0f1f5"
+                        <TextBlock x:Name="TitleText" Text="—" Foreground="#f7f7f7"
                                    FontSize="13" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="ArtistText" Text="" Foreground="#4280f1"
+                        <TextBlock x:Name="ArtistText" Text="" Foreground="#285fe0"
                                    FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,1,0,5" />
-                        <Grid x:Name="ProgressTrack" Height="4" Background="#224280f1" ClipToBounds="True">
+                        <Grid x:Name="ProgressTrack" Height="4" Background="#22285fe0" ClipToBounds="True">
                             <Border x:Name="ProgressFill" HorizontalAlignment="Left" Width="0"
-                                    Background="#0fff55" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
+                                    Background="#75fc7c" OpacityMask="{StaticResource HudSegmentMaskBrush}" />
                         </Grid>
                         <TextBlock x:Name="TimeText" Text="00:00 / 00:00" Typography.NumeralAlignment="Tabular"
-                                   Foreground="#f0f1f5" FontSize="10" Margin="0,3,0,0" />
+                                   Foreground="#f7f7f7" FontSize="10" Margin="0,3,0,0" />
                     </StackPanel>
                 </Grid>
                 <StackPanel x:Name="ControlsPanel" Grid.Row="2" Orientation="Horizontal"
@@ -167,14 +167,14 @@
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Rectangle Grid.Row="0" Width="6" Height="1" Fill="#4280f1" HorizontalAlignment="Right" />
+            <Rectangle Grid.Row="0" Width="6" Height="1" Fill="#285fe0" HorizontalAlignment="Right" />
             <Rectangle x:Name="SpineBar" Grid.Row="1" Width="5" Margin="0,2,3,2"
-                       Fill="#0fff55" HorizontalAlignment="Right" />
-            <Rectangle Grid.Row="2" Width="6" Height="1" Fill="#4280f1" HorizontalAlignment="Right" />
+                       Fill="#75fc7c" HorizontalAlignment="Right" />
+            <Rectangle Grid.Row="2" Width="6" Height="1" Fill="#285fe0" HorizontalAlignment="Right" />
         </Grid>
         <Canvas IsHitTestVisible="False">
-            <Path x:Name="TopLeftBracket" Stroke="#0fff55" StrokeThickness="2" />
-            <Path x:Name="BottomRightBracket" Stroke="#0fff55" StrokeThickness="2" />
+            <Path x:Name="TopLeftBracket" Stroke="#75fc7c" StrokeThickness="2" />
+            <Path x:Name="BottomRightBracket" Stroke="#75fc7c" StrokeThickness="2" />
         </Canvas>
     </Grid>
 </Window>

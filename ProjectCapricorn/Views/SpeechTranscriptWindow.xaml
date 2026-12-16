@@ -28,12 +28,12 @@
               SizeChanged="TranscriptContainer_SizeChanged">
             <Path x:Name="TranscriptFrame"
                   Fill="{DynamicResource HudWindowBackgroundBrush}"
-                  Stroke="#fe092b"
+                  Stroke="#e8364c"
                   StrokeThickness="1" />
             <Grid x:Name="TranscriptContentClip">
                 <Rectangle Fill="{StaticResource CrtScanlinesBrush}"
                            IsHitTestVisible="False" />
-                <Rectangle Width="4" HorizontalAlignment="Left" Fill="#4280f1" IsHitTestVisible="False" />
+                <Rectangle Width="4" HorizontalAlignment="Left" Fill="#285fe0" IsHitTestVisible="False" />
                 <StackPanel Margin="16,8">
                     <Grid Margin="0,0,0,4">
                         <Grid.ColumnDefinitions>
@@ -43,18 +43,18 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0"
                                    Text="[MIC//WAKE]"
-                                   Foreground="#0fff55"
+                                   Foreground="#75fc7c"
                                    FontSize="10.5"
                                    FontWeight="Bold" />
                         <TextBlock x:Name="EngineTag"
                                    Grid.Column="2"
                                    Text="ACTIVE"
-                                   Foreground="#4280f1"
+                                   Foreground="#285fe0"
                                    FontSize="10.5"
                                    FontWeight="Bold"
                                    HorizontalAlignment="Right" />
                     </Grid>
-                    <Rectangle Height="2" Fill="#fe092b" Margin="0,0,0,7" Opacity="0.7" />
+                    <Rectangle Height="2" Fill="#e8364c" Margin="0,0,0,7" Opacity="0.7" />
                     <TextBlock x:Name="TranscriptText"
                                Text="Слушаю команду…"
                                Foreground="#8c98b3"

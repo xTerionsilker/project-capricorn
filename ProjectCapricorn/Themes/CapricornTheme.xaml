@@ -3,21 +3,25 @@
 
     <!-- Дизайн-токены Hi-Tech / Low-Life (AGENTS.md) -->
     <SolidColorBrush x:Key="Capricorn.Black" Color="#FF040014" />
-    <SolidColorBrush x:Key="Capricorn.White" Color="#FFf0f1f5" />
-    <SolidColorBrush x:Key="Capricorn.Blue" Color="#FF4280f1" />
-    <SolidColorBrush x:Key="Capricorn.Green" Color="#FF0fff55" />
-    <SolidColorBrush x:Key="Capricorn.Red" Color="#FFfe092b" />
+    <SolidColorBrush x:Key="Capricorn.White" Color="#FFf7f7f7" />
+    <SolidColorBrush x:Key="Capricorn.Blue" Color="#FF285fe0" />
+    <SolidColorBrush x:Key="Capricorn.Green" Color="#FF75fc7c" />
+    <SolidColorBrush x:Key="Capricorn.Red" Color="#FFe8364c" />
     <SolidColorBrush x:Key="Capricorn.Panel" Color="#FF080220" />
     <SolidColorBrush x:Key="Capricorn.Muted" Color="#FF8c98b3" />
     <SolidColorBrush x:Key="Capricorn.MutedBlue" Color="#FF8fa8d6" />
-    <SolidColorBrush x:Key="Capricorn.Blue12" Color="#1F4280f1" />
-    <SolidColorBrush x:Key="Capricorn.Blue18" Color="#2E4280f1" />
-    <SolidColorBrush x:Key="Capricorn.Blue28" Color="#474280f1" />
-    <SolidColorBrush x:Key="Capricorn.Green14" Color="#240fff55" />
-    <SolidColorBrush x:Key="Capricorn.Green22" Color="#380fff55" />
-    <SolidColorBrush x:Key="Capricorn.Red12" Color="#1Ffe092b" />
-    <SolidColorBrush x:Key="Capricorn.Red24" Color="#3Dfe092b" />
-    <SolidColorBrush x:Key="Capricorn.Red40" Color="#66fe092b" />
+    <SolidColorBrush x:Key="Capricorn.Blue12" Color="#1F285fe0" />
+    <SolidColorBrush x:Key="Capricorn.Blue18" Color="#2E285fe0" />
+    <SolidColorBrush x:Key="Capricorn.Blue28" Color="#47285fe0" />
+    <SolidColorBrush x:Key="Capricorn.Green14" Color="#2475fc7c" />
+    <SolidColorBrush x:Key="Capricorn.Green22" Color="#3875fc7c" />
+    <SolidColorBrush x:Key="Capricorn.Red12" Color="#1Fe8364c" />
+    <SolidColorBrush x:Key="Capricorn.Red24" Color="#3De8364c" />
+    <SolidColorBrush x:Key="Capricorn.Red40" Color="#66e8364c" />
+    <SolidColorBrush x:Key="Capricorn.Purple" Color="#FF7438e5" />
+    <SolidColorBrush x:Key="Capricorn.Purple12" Color="#1F7438e5" />
+    <SolidColorBrush x:Key="Capricorn.Purple18" Color="#2E7438e5" />
+    <SolidColorBrush x:Key="Capricorn.Purple28" Color="#477438e5" />
 
     <FontFamily x:Key="Capricorn.FontMono">Cascadia Code, Cascadia Mono, Consolas, Courier New, monospace</FontFamily>
     <FontFamily x:Key="Capricorn.FontDisplay">Bahnschrift, Segoe UI, Segoe UI Variable, sans-serif</FontFamily>
@@ -28,7 +32,7 @@
                 <GeometryDrawing Brush="Transparent">
                     <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,1,2" /></GeometryDrawing.Geometry>
                 </GeometryDrawing>
-                <GeometryDrawing Brush="#144280f1">
+                <GeometryDrawing Brush="#14285fe0">
                     <GeometryDrawing.Geometry><RectangleGeometry Rect="0,2,1,1" /></GeometryDrawing.Geometry>
                 </GeometryDrawing>
             </DrawingGroup>
@@ -93,7 +97,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource Capricorn.Blue18}" />
+                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource Capricorn.Purple18}" />
                             <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource Capricorn.White}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
@@ -130,7 +134,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource Capricorn.Blue18}" />
+                            <Setter TargetName="BtnBorder" Property="Background" Value="{StaticResource Capricorn.Purple18}" />
                             <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{StaticResource Capricorn.White}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
@@ -156,7 +160,7 @@
         <Setter Property="CaretBrush" Value="{StaticResource Capricorn.Green}" />
         <Setter Property="FontFamily" Value="{StaticResource Capricorn.FontMono}" />
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="SelectionBrush" Value="{StaticResource Capricorn.Blue28}" />
+        <Setter Property="SelectionBrush" Value="{StaticResource Capricorn.Purple28}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
             <Setter.Value>
@@ -182,7 +186,7 @@
     </Style>
 
     <Style x:Key="Capricorn.ProgressBar" TargetType="ProgressBar">
-        <Setter Property="Background" Value="{StaticResource Capricorn.Blue12}" />
+        <Setter Property="Background" Value="{StaticResource Capricorn.Purple12}" />
         <Setter Property="Foreground" Value="{StaticResource Capricorn.Green}" />
         <Setter Property="BorderBrush" Value="{StaticResource Capricorn.Blue}" />
         <Setter Property="BorderThickness" Value="1" />

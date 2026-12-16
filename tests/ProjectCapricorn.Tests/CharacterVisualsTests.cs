@@ -16,9 +16,9 @@ public class CharacterVisualsTests
     }
 
     [Fact]
-    public void PaletteBrushes_ContainsFiveStandardProjectColors()
+    public void PaletteBrushes_ContainsSixStandardProjectColors()
     {
-        Assert.Equal(5, MainWindow.PaletteBrushes.Length);
+        Assert.Equal(6, MainWindow.PaletteBrushes.Length);
         foreach (var brush in MainWindow.PaletteBrushes)
         {
             Assert.True(brush.IsFrozen);
@@ -26,9 +26,9 @@ public class CharacterVisualsTests
     }
 
     [Fact]
-    public void AuraColorBrushes_ContainsFourAuraColors()
+    public void AuraColorBrushes_ContainsFiveAuraColors()
     {
-        Assert.Equal(4, MainWindow.AuraColorBrushes.Length);
+        Assert.Equal(5, MainWindow.AuraColorBrushes.Length);
         foreach (var brush in MainWindow.AuraColorBrushes)
         {
             Assert.True(brush.IsFrozen);

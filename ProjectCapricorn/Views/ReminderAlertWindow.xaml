@@ -17,14 +17,14 @@
     </Window.RenderTransform>
     <Grid>
         <Path Data="M 24,0 L 560,0 L 560,356 L 536,380 L 0,380 L 0,24 Z"
-              Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="2" />
+              Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#e8364c" StrokeThickness="2" />
         <Path Data="M 24,0 L 560,0 L 560,356 L 536,380 L 0,380 L 0,24 Z"
               Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
-        <Path Data="M 0,34 L 0,24 L 24,0 L 38,0" Stroke="#fe092b" StrokeThickness="3" IsHitTestVisible="False" />
-        <Path Data="M 504,380 L 536,380 L 560,356 L 560,342" Stroke="#fe092b" StrokeThickness="3" IsHitTestVisible="False" />
-        <Path Data="M 546,0 L 560,0 L 560,14" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
-        <Path Data="M 0,366 L 0,380 L 14,380" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
-        <Rectangle Width="6" HorizontalAlignment="Left" Margin="0,24,0,24" Fill="#fe092b" IsHitTestVisible="False" />
+        <Path Data="M 0,34 L 0,24 L 24,0 L 38,0" Stroke="#e8364c" StrokeThickness="3" IsHitTestVisible="False" />
+        <Path Data="M 504,380 L 536,380 L 560,356 L 560,342" Stroke="#e8364c" StrokeThickness="3" IsHitTestVisible="False" />
+        <Path Data="M 546,0 L 560,0 L 560,14" Stroke="#7438e5" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Path Data="M 0,366 L 0,380 L 14,380" Stroke="#7438e5" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Rectangle Width="6" HorizontalAlignment="Left" Margin="0,24,0,24" Fill="#e8364c" IsHitTestVisible="False" />
 
         <Grid x:Name="RootContentGrid" Margin="24,18,24,18">
             <Grid.RowDefinitions>
@@ -40,31 +40,31 @@
 
             <DockPanel Grid.Row="0" LastChildFill="False">
                 <TextBlock FontSize="20" VerticalAlignment="Center">
-                    <Run x:Name="AlertKindRun" Text="[ALERT//REMINDER] " Foreground="#fe092b" FontWeight="Bold" />
-                    <Run Text="CAPRI//PLAN_FIRE" Foreground="#f0f1f5" FontWeight="Bold" />
+                    <Run x:Name="AlertKindRun" Text="[ALERT//REMINDER] " Foreground="#e8364c" FontWeight="Bold" />
+                    <Run Text="CAPRI//PLAN_FIRE" Foreground="#f7f7f7" FontWeight="Bold" />
                 </TextBlock>
                 <Button x:Name="CloseBtn" Content="[X]" Width="40" Height="30" Style="{StaticResource CyberHudButtonPlainStyle}"
-                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
-                        BorderBrush="#fe092b" BorderThickness="1" Click="CloseButton_Click"
+                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#e8364c"
+                        BorderBrush="#e8364c" BorderThickness="1" Click="CloseButton_Click"
                         AutomationProperties.Name="Отложить напоминание на 10 минут"
                         ToolTip="Отложить на 10 минут (Esc)"
                         DockPanel.Dock="Right" FontWeight="Bold" FontSize="13" />
-                <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
+                <Border DockPanel.Dock="Right" BorderBrush="#44285fe0" BorderThickness="1" Background="#12285fe0"
                         Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="FireCountText" Text="FIRE" Foreground="#4280f1" FontSize="10" FontWeight="Bold" />
+                    <TextBlock x:Name="FireCountText" Text="FIRE" Foreground="#285fe0" FontSize="10" FontWeight="Bold" />
                 </Border>
             </DockPanel>
 
-            <Rectangle Grid.Row="1" Height="2" Fill="#fe092b" Margin="0,12,0,12" />
+            <Rectangle Grid.Row="1" Height="2" Fill="#e8364c" Margin="0,12,0,12" />
 
-            <TextBlock x:Name="TitleText" Grid.Row="2" Foreground="#f0f1f5" FontSize="20" FontWeight="Bold"
+            <TextBlock x:Name="TitleText" Grid.Row="2" Foreground="#f7f7f7" FontSize="20" FontWeight="Bold"
                        TextWrapping="Wrap" Margin="0,0,0,6" />
-            <TextBlock x:Name="WhenText" Grid.Row="3" Foreground="#0fff55" FontSize="14" FontWeight="Bold"
+            <TextBlock x:Name="WhenText" Grid.Row="3" Foreground="#75fc7c" FontSize="14" FontWeight="Bold"
                        TextWrapping="Wrap" Margin="0,0,0,8" />
-            <TextBlock x:Name="PhraseText" Grid.Row="4" Foreground="#4280f1" FontSize="12"
+            <TextBlock x:Name="PhraseText" Grid.Row="4" Foreground="#285fe0" FontSize="12"
                        TextWrapping="Wrap" Margin="0,0,0,8" />
 
-            <TextBlock x:Name="NotesText" Grid.Row="5" Foreground="#A6f0f1f5" FontSize="11.5"
+            <TextBlock x:Name="NotesText" Grid.Row="5" Foreground="#A6f7f7f7" FontSize="11.5"
                        TextWrapping="Wrap" VerticalAlignment="Top" />
 
             <Grid Grid.Row="6" Margin="0,0,0,8">
@@ -75,29 +75,29 @@
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Button x:Name="AckBtn" Grid.Column="0" Content="[ГОТОВО]" Height="40" Background="#0fff55"
-                        Foreground="#040014" BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold"
+                <Button x:Name="AckBtn" Grid.Column="0" Content="[ГОТОВО]" Height="40" Background="#75fc7c"
+                        Foreground="#040014" BorderBrush="#75fc7c" BorderThickness="1" FontWeight="Bold"
                         Style="{StaticResource CyberHudButtonSolidStyle}" Click="AckButton_Click"
                         AutomationProperties.Name="Подтвердить выполнение" />
                 <Button x:Name="Snooze10Btn" Grid.Column="2" Content="[ОТЛОЖИТЬ +10 МИН]" Height="40"
                         Background="{DynamicResource HudWindowBackgroundBrush}"
-                        Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold"
+                        Foreground="#285fe0" BorderBrush="#285fe0" BorderThickness="1" FontWeight="Bold"
                         Style="{StaticResource CyberHudButtonStyle}" Click="Snooze10Button_Click"
                         AutomationProperties.Name="Отложить на 10 минут" />
                 <Button x:Name="Snooze60Btn" Grid.Column="4" Content="[ОТЛОЖИТЬ +1 ЧАС]" Height="40"
                         Background="{DynamicResource HudWindowBackgroundBrush}"
-                        Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold"
+                        Foreground="#285fe0" BorderBrush="#285fe0" BorderThickness="1" FontWeight="Bold"
                         Style="{StaticResource CyberHudButtonStyle}" Click="Snooze60Button_Click"
                         AutomationProperties.Name="Отложить на 1 час" />
             </Grid>
 
             <DockPanel Grid.Row="7" LastChildFill="False">
-                <TextBlock Text="Esc или [X] — отложить на 10 минут. Я вернусь." Foreground="#A6f0f1f5"
+                <TextBlock Text="Esc или [X] — отложить на 10 минут. Я вернусь." Foreground="#A6f7f7f7"
                            FontSize="10" VerticalAlignment="Center" />
                 <Button x:Name="OpenPlannerBtn" Content="[ОТКРЫТЬ ПЛАН]" Height="28" Padding="10,4"
                         Style="{StaticResource CyberHudButtonPlainStyle}"
-                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
-                        BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold" FontSize="10.5"
+                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#285fe0"
+                        BorderBrush="#285fe0" BorderThickness="1" FontWeight="Bold" FontSize="10.5"
                         Click="OpenPlannerButton_Click" AutomationProperties.Name="Открыть вкладку плана"
                         DockPanel.Dock="Right" />
             </DockPanel>

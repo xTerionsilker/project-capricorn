@@ -45,19 +45,19 @@ public partial class PowerTransitionOverlayWindow : Window
                 "0xDEAD0001",
                 "INITIATING SYSTEM SHUTDOWN…",
                 "FLUSHING BUFFERS // CUTTING POWER RAIL",
-                "#fe092b"),
+                "#e8364c"),
             SystemPowerAction.Restart => (
                 "[SYS::REBOOT_SEQ]",
                 "0xC0000409",
                 "INITIATING SYSTEM REBOOT…",
                 "CYCLING KERNEL // PREPARING WARM RESET",
-                "#4280f1"),
+                "#7438e5"),
             _ => (
                 "[SYS::SESSION_LOCK]",
                 "0x00000501",
                 "SEALING WORKSTATION SESSION…",
                 "ENCRYPTING CONSOLE // LOCKING INPUT",
-                "#0fff55")
+                "#75fc7c")
         };
 
         var accent = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hexColor));
