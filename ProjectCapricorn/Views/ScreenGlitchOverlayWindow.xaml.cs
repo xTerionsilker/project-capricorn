@@ -28,20 +28,35 @@ public partial class ScreenGlitchOverlayWindow : Window, IScreenGlitchOverlay
 
     public void SyncBounds(Rect? targetMonitorBounds)
     {
+        double left, top, width, height;
         if (targetMonitorBounds.HasValue)
         {
             var b = targetMonitorBounds.Value;
-            Left = b.Left;
-            Top = b.Top;
-            Width = b.Width;
-            Height = b.Height;
+            left = b.Left;
+            top = b.Top;
+            width = b.Width;
+            height = b.Height;
+        }
+        else
+        {
+            left = SystemParameters.VirtualScreenLeft;
+            top = SystemParameters.VirtualScreenTop;
+            width = SystemParameters.VirtualScreenWidth;
+            height = SystemParameters.VirtualScreenHeight;
+        }
+
+        // Повторная синхронизация тех же границ не нужна: присваивание Left/Top/Width/Height
+        // каждый раз инвалидирует layout полноэкранного окна.
+        if (Math.Abs(Left - left) < 0.01 && Math.Abs(Top - top) < 0.01
+            && Math.Abs(Width - width) < 0.01 && Math.Abs(Height - height) < 0.01)
+        {
             return;
         }
 
-        Left = SystemParameters.VirtualScreenLeft;
-        Top = SystemParameters.VirtualScreenTop;
-        Width = SystemParameters.VirtualScreenWidth;
-        Height = SystemParameters.VirtualScreenHeight;
+        Left = left;
+        Top = top;
+        Width = width;
+        Height = height;
     }
 
     protected override void OnSourceInitialized(EventArgs e)

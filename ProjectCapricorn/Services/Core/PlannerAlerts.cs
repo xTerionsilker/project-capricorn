@@ -64,6 +64,69 @@ public static class PlannerAlertCalculator
             .ThenBy(alert => alert.ScheduledAt)
             .ToList();
     }
+
+    // Ближайшее будущее время срабатывания (строго после now) или null, если его нет.
+    // Нужно планировщику, чтобы не опрашивать списки каждую секунду, а просыпаться
+    // ровно к сроку; уже просроченные срабатывания здесь не интересуют — их ловит GetDueAlerts.
+    public static DateTime? GetNextAlertTime(
+        IReadOnlyList<ReminderItem> reminders,
+        IReadOnlyList<CalendarEvent> events,
+        DateTime now)
+    {
+        DateTime localNow = ReminderService.AsLocalWall(now);
+        DateTime? next = null;
+
+        void Consider(DateTime candidate)
+        {
+            DateTime localCandidate = ReminderService.AsLocalWall(candidate);
+            if (localCandidate > localNow && (next is null || localCandidate < next.Value))
+            {
+                next = localCandidate;
+            }
+        }
+
+        foreach (ReminderItem reminder in reminders)
+        {
+            if (reminder.IsCompleted) continue;
+            Consider(reminder.EffectiveDueAt);
+        }
+
+        foreach (CalendarEvent item in events)
+        {
+            bool snoozedOccurrencePending = item.SnoozedOccurrenceStart is { } snoozedStart
+                && item.LastAlertedOccurrenceStart != snoozedStart
+                && item.SnoozedUntil is not null;
+            if (snoozedOccurrencePending)
+            {
+                Consider(item.SnoozedUntil!.Value);
+            }
+
+            if (item.Recurrence == CalendarRecurrence.None)
+            {
+                if (item.LastAlertedOccurrenceStart != item.StartAt && !snoozedOccurrencePending)
+                {
+                    Consider(item.StartAt.AddMinutes(-item.RemindBeforeMinutes));
+                }
+
+                continue;
+            }
+
+            // У повторяющихся событий следующее вхождение после now наступает не позже
+            // чем через один период, а подтверждённое — ещё через один; 70 дней с запасом
+            // покрывают и месячный повтор с пропущенным вхождением.
+            foreach (CalendarOccurrence occurrence in CalendarService.Expand(item, localNow, localNow.AddDays(70)))
+            {
+                if (item.LastAlertedOccurrenceStart == occurrence.OccurrenceStart) continue;
+
+                bool isSnoozedOccurrence = item.SnoozedOccurrenceStart == occurrence.OccurrenceStart;
+                Consider(isSnoozedOccurrence && item.SnoozedUntil is { } until
+                    ? until
+                    : occurrence.OccurrenceStart.AddMinutes(-item.RemindBeforeMinutes));
+            }
+        }
+
+        return next;
+    }
 }
 
 public static class PlannerTextFormatter

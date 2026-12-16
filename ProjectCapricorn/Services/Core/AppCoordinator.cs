@@ -57,6 +57,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private readonly bool _launchedViaUsb;
     private readonly string? _usbTriggerSerial;
     private bool _isUsbCheckInFlight;
+    private bool _isMusicPlaying;
     private bool _isMediaPollInFlight;
     private bool _isBatteryPollInFlight;
     private bool _isPerformancePollInFlight;
@@ -123,6 +124,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
             ? usbTriggerSerial.Trim().ToUpperInvariant()
             : _settings.UsbTriggerVolumeSerial?.Trim().ToUpperInvariant();
         _musicService.Provider = _settings.MusicProvider;
+        _musicService.TrackChanged += OnMusicTrackChanged;
         _soundService.IsEnabled = _settings.SoundEnabled;
         _soundService.Volume = _settings.SoundVolume;
         _wakeWordDetector.FuzzyEnabled = _settings.VoiceFuzzyMatchingEnabled;
@@ -183,19 +185,17 @@ public sealed partial class AppCoordinator : IHudCoordinator
 
         _windowHost.ApplyIslandAnchors(IslandAnchors.FromSettings(_settings));
         _windowHost.EnsureMusicIslandCreated(_musicService, _soundService);
-        _mediaPollTimer.Interval = TimeSpan.FromSeconds(1);
         _mediaPollTimer.Tick += (_, _) => _ = RefreshMediaStateAsync();
         _discordRpcService.SetEnabled(_settings.DiscordRpcEnabled);
         UpdateMediaPollingState();
 
         _windowHost.EnsureBatteryIslandCreated();
-        _batteryPollTimer.Interval = TimeSpan.FromSeconds(30);
         _batteryPollTimer.Tick += (_, _) => _ = RefreshBatteryStateAsync();
         UpdateBatteryPollingState();
 
         _windowHost.EnsurePerformanceIslandCreated();
-        _performancePollTimer.Interval = TimeSpan.FromSeconds(2);
         _performancePollTimer.Tick += (_, _) => _ = RefreshPerformanceStateAsync();
+        UpdatePollIntervals();
         UpdatePerformancePollingState();
 
         _selfReminderTimer.Tick += SelfReminderTimer_Tick;
@@ -203,7 +203,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
 
         InitializePlanner();
 
-        _fullscreenCheckTimer.Interval = TimeSpan.FromSeconds(2);
         _fullscreenCheckTimer.Tick += (_, _) => CheckFullscreenAppState();
         _fullscreenCheckTimer.Start();
         CheckFullscreenAppState();
@@ -225,7 +224,6 @@ public sealed partial class AppCoordinator : IHudCoordinator
 
         if (_launchedViaUsb && !string.IsNullOrWhiteSpace(_usbTriggerSerial))
         {
-            _usbWatchTimer.Interval = TimeSpan.FromSeconds(3);
             _usbWatchTimer.Tick += (_, _) => _ = CheckUsbDrivePresenceAsync();
             _usbWatchTimer.Start();
         }
@@ -543,6 +541,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         if (_disposed) return;
         _disposed = true;
         _isShuttingDown = true;
+        _musicService.TrackChanged -= OnMusicTrackChanged;
         _reminders.Changed -= OnPlannerDataChanged;
         _calendar.Changed -= OnPlannerDataChanged;
         _windowHost.CloseAllSecondaryWindows(includeSettingsAndTerminal: false);

@@ -10,21 +10,45 @@ public sealed partial class PerformanceService : IPerformanceService
     private PerformanceCounter? _thermalCounter;
     private (long Received, long Sent, DateTimeOffset At)? _lastNetwork;
     private bool _countersInitialized;
+    private readonly Lock _sync = new();
+    private DateTimeOffset _lastSlowCountersAt = DateTimeOffset.MinValue;
+    private double? _cachedGpuPercent;
+    private double? _cachedTemperatureCelsius;
+
+    // GPU Engine и Thermal Zone — самые дорогие счётчики PDH: их показания почти не меняются
+    // за секунды, поэтому перечитываем не чаще одного раза в SlowCounterMinInterval,
+    // а CPU/RAM/диск/сеть снимаем на каждый вызов (их значения — производные от дельт).
+    internal static readonly TimeSpan SlowCounterMinInterval = TimeSpan.FromSeconds(10);
+
+    internal static bool IsSlowCounterDue(DateTimeOffset lastRefreshUtc, DateTimeOffset nowUtc) =>
+        nowUtc - lastRefreshUtc >= SlowCounterMinInterval;
 
     public PerformanceSnapshot GetSnapshot()
     {
-        EnsureCountersInitialized();
+        // Снимок могут одновременно запросить островок и голосовая сводка:
+        // счётчики и кэш сетевых дельт не потокобезопасны.
+        lock (_sync)
+        {
+            EnsureCountersInitialized();
 
-        double cpu = ReadPercent(_cpuCounter);
-        double? gpu = ReadNullablePercent(_gpuCounter);
-        (double ramPercent, double ramUsed, double ramTotal) = ReadMemory();
-        (double diskPercent, double diskUsed, double diskTotal) = ReadDisk();
-        (double download, double upload) = ReadNetworkRates();
-        double? temperature = ToCelsius(ReadRawValue(_thermalCounter));
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            double cpu = ReadPercent(_cpuCounter);
 
-        return new PerformanceSnapshot(
-            cpu, gpu, ramPercent, ramUsed, ramTotal, diskPercent, diskUsed, diskTotal,
-            download, upload, temperature, DateTimeOffset.UtcNow);
+            if (IsSlowCounterDue(_lastSlowCountersAt, now))
+            {
+                _cachedGpuPercent = ReadNullablePercent(_gpuCounter);
+                _cachedTemperatureCelsius = ToCelsius(ReadRawValue(_thermalCounter));
+                _lastSlowCountersAt = now;
+            }
+
+            (double ramPercent, double ramUsed, double ramTotal) = ReadMemory();
+            (double diskPercent, double diskUsed, double diskTotal) = ReadDisk();
+            (double download, double upload) = ReadNetworkRates();
+
+            return new PerformanceSnapshot(
+                cpu, _cachedGpuPercent, ramPercent, ramUsed, ramTotal, diskPercent, diskUsed, diskTotal,
+                download, upload, _cachedTemperatureCelsius, now);
+        }
     }
 
     private void EnsureCountersInitialized()

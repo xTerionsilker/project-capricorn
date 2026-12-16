@@ -52,6 +52,7 @@ internal sealed class FakeDefenderExclusion : IDefenderExclusionService
 
 internal sealed class FakeMusic : IMusicMediaService
 {
+    public event Action? TrackChanged { add { } remove { } }
     public MusicProvider Provider { get; set; } = MusicProvider.Spotify;
     public void Play() { }
     public void Pause() { }

@@ -37,6 +37,27 @@ public class PerformanceServiceTests
     public void FormatRate_UsesFriendlyUnits(double kbps, string expected) =>
         Assert.Equal(expected, PerformanceService.FormatRate(kbps));
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(9, false)]
+    [InlineData(10, true)]
+    [InlineData(60, true)]
+    public void IsSlowCounterDue_RespectsTenSecondThrottle(int secondsSinceRefresh, bool expected)
+    {
+        var lastRefresh = new DateTimeOffset(2026, 5, 4, 10, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(expected, PerformanceService.IsSlowCounterDue(lastRefresh, lastRefresh.AddSeconds(secondsSinceRefresh)));
+        Assert.Equal(TimeSpan.FromSeconds(10), PerformanceService.SlowCounterMinInterval);
+    }
+
+    [Fact]
+    public void IsSlowCounterDue_NeverRefreshed_IsDue()
+    {
+        Assert.True(PerformanceService.IsSlowCounterDue(
+            DateTimeOffset.MinValue,
+            new DateTimeOffset(2026, 5, 4, 10, 0, 0, TimeSpan.Zero)));
+    }
+
     [Fact]
     public void Snapshot_OverheatThreshold_IsEightyDegrees()
     {

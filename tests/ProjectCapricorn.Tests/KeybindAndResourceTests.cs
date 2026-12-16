@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -68,6 +69,7 @@ public class KeybindAndResourceTests
         var limiter = new ResourceLimiterService();
         using var process = Process.GetCurrentProcess();
         var originalPriority = process.PriorityClass;
+        var originalLatency = GCSettings.LatencyMode;
 
         try
         {
@@ -75,15 +77,18 @@ public class KeybindAndResourceTests
             Assert.True(limiter.IsEnabled);
             process.Refresh();
             Assert.Equal(ProcessPriorityClass.BelowNormal, process.PriorityClass);
+            Assert.Equal(GCLatencyMode.SustainedLowLatency, GCSettings.LatencyMode);
 
             limiter.Apply(false);
             Assert.False(limiter.IsEnabled);
             process.Refresh();
             Assert.Equal(ProcessPriorityClass.Normal, process.PriorityClass);
+            Assert.Equal(originalLatency, GCSettings.LatencyMode);
         }
         finally
         {
             try { process.PriorityClass = originalPriority; } catch { }
+            try { GCSettings.LatencyMode = originalLatency; } catch { }
         }
     }
 

@@ -156,6 +156,15 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
     private async Task ProcessAudioLoopAsync(CancellationToken ct)
     {
         if (_audioChannel == null || _recognizer == null || _stream == null) return;
+
+        // RMS-гейт как у GigaAM: пока реплики нет, тишину в стриминговый распознаватель
+        // не кормим — иначе zipformer непрерывно декодирует пустой звук. Последний тихий
+        // чанк держим как pre-roll, чтобы не срезать начало первого слова; как только
+        // реплика началась, кормим всё подряд (включая тишину) до endpoint по правилам модели.
+        bool utteranceActive = false;
+        float[]? preRollBuffer = null;
+        bool hasPreRoll = false;
+
         try
         {
             await foreach (var (buffer, length) in _audioChannel.Reader.ReadAllAsync(ct))
@@ -169,9 +178,39 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
 
                     float gain = Volatile.Read(ref _microphoneGain);
                     ReadOnlySpan<short> pcm = MemoryMarshal.Cast<byte, short>(buffer.AsSpan(0, sampleCount * 2));
+                    double sumSq = 0;
                     for (int i = 0; i < sampleCount; i++)
                     {
-                        _sampleBuffer[i] = Math.Clamp((pcm[i] / 32768f) * gain, -1.0f, 1.0f);
+                        float normalized = Math.Clamp((pcm[i] / 32768f) * gain, -1.0f, 1.0f);
+                        _sampleBuffer[i] = normalized;
+                        sumSq += normalized * normalized;
+                    }
+
+                    float rms = sampleCount > 0 ? (float)Math.Sqrt(sumSq / sampleCount) : 0f;
+
+                    if (!utteranceActive && !SpeechAudioPipeline.IsSpeechLevel(rms))
+                    {
+                        if (preRollBuffer == null || preRollBuffer.Length != sampleCount)
+                        {
+                            preRollBuffer = new float[sampleCount];
+                        }
+                        Array.Copy(_sampleBuffer, preRollBuffer, sampleCount);
+                        hasPreRoll = true;
+                        continue;
+                    }
+
+                    if (!utteranceActive)
+                    {
+                        utteranceActive = true;
+                        if (hasPreRoll && preRollBuffer != null)
+                        {
+                            _stream.AcceptWaveform(16000, preRollBuffer);
+                            while (_recognizer.IsReady(_stream))
+                            {
+                                _recognizer.Decode(_stream);
+                            }
+                        }
+                        hasPreRoll = false;
                     }
 
                     _stream.AcceptWaveform(16000, _sampleBuffer);
@@ -184,6 +223,8 @@ public sealed class SherpaSpeechRecognitionService : ISpeechRecognitionService
                     {
                         string text = _recognizer.GetResult(_stream).Text?.Trim() ?? string.Empty;
                         _recognizer.Reset(_stream);
+                        utteranceActive = false;
+                        hasPreRoll = false;
                         if (!string.IsNullOrWhiteSpace(text))
                         {
                             SpeechRecognized?.Invoke(text);

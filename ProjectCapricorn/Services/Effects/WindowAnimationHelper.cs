@@ -46,7 +46,7 @@ public static class WindowAnimationHelper
         ISoundPlayer? sound = null)
     {
         sound?.Play(SoundEffect.UiOpen);
-        if (IsReducedMotion)
+        if (IsReducedMotion || IsLowResourceMode)
         {
             window.BeginAnimation(UIElement.OpacityProperty, null);
             translate.BeginAnimation(TranslateTransform.XProperty, null);
@@ -91,7 +91,7 @@ public static class WindowAnimationHelper
         Action onComplete)
     {
         sound?.Play(SoundEffect.UiClose);
-        if (IsReducedMotion)
+        if (IsReducedMotion || IsLowResourceMode)
         {
             window.Opacity = 0.0;
             onComplete();

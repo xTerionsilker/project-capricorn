@@ -8,6 +8,9 @@ namespace ProjectCapricorn.Services;
 
 public sealed class ScreenGlitchService : IScreenGlitchService
 {
+    // Постоянный (ambient) глитч рисуется короткими бёрстами с паузами: непрерывная
+    // перерисовка полноэкранного оверлея на 20–30 fps съедала заметно больше ресурсов,
+    // чем сам эффект. Бёрсты по событиям (TriggerBurst) по-прежнему идут непрерывно.
     private sealed record GlitchProfile(
         int MinCount,
         int MaxCount,
@@ -17,15 +20,19 @@ public sealed class ScreenGlitchService : IScreenGlitchService
         double MaxOpacity,
         bool IncludeTearLines,
         int MinFrameMs,
-        int MaxFrameMs);
+        int MaxFrameMs,
+        int BurstMinFrames,
+        int BurstMaxFrames,
+        int PauseMinMs,
+        int PauseMaxMs);
 
     private static readonly FrozenDictionary<ScreenGlitchLevel, GlitchProfile> Profiles =
         new Dictionary<ScreenGlitchLevel, GlitchProfile>
     {
-        [ScreenGlitchLevel.Weak] = new(1, 3, 0.18, 8, 0.12, 0.28, false, 30, 48),
-        [ScreenGlitchLevel.Medium] = new(3, 6, 0.34, 14, 0.16, 0.38, true, 24, 38),
-        [ScreenGlitchLevel.Strong] = new(6, 11, 0.56, 24, 0.20, 0.48, true, 20, 32),
-        [ScreenGlitchLevel.Horrible] = new(10, 18, 0.88, 38, 0.24, 0.58, true, 16, 26)
+        [ScreenGlitchLevel.Weak] = new(1, 3, 0.18, 8, 0.12, 0.28, false, 30, 48, 2, 5, 4000, 9000),
+        [ScreenGlitchLevel.Medium] = new(3, 6, 0.34, 14, 0.16, 0.38, true, 24, 38, 4, 8, 2500, 6000),
+        [ScreenGlitchLevel.Strong] = new(6, 11, 0.56, 24, 0.20, 0.48, true, 20, 32, 6, 12, 1500, 4000),
+        [ScreenGlitchLevel.Horrible] = new(10, 18, 0.88, 38, 0.24, 0.58, true, 16, 26, 8, 16, 800, 2000)
     }.ToFrozenDictionary();
 
     private readonly IUiTimer _timer;
@@ -39,6 +46,7 @@ public sealed class ScreenGlitchService : IScreenGlitchService
     private Point? _burstOriginDip;
     private double _burstRadiusDip;
     private ScreenBounds? _targetMonitorBounds;
+    private int _ambientFramesLeft;
     private bool _isSuppressed;
     private bool _isFocusModeActive;
     private bool _disposed;
@@ -126,12 +134,21 @@ public sealed class ScreenGlitchService : IScreenGlitchService
 
         if (_isSuppressed || _isFocusModeActive || IsReducedMotion || effective == ScreenGlitchLevel.Off || !Profiles.TryGetValue(effective, out var profile))
         {
+            _ambientFramesLeft = 0;
             CloseOverlay();
             return;
         }
 
         EnsureOverlay();
-        RenderFrame(profile);
+        if (_burstLevel.HasValue)
+        {
+            RenderFrame(profile);
+        }
+        else
+        {
+            _ambientFramesLeft = _rand.Next(profile.BurstMinFrames, profile.BurstMaxFrames + 1);
+            RenderAmbientFrame(profile);
+        }
         _timer.Start();
     }
 
@@ -180,19 +197,44 @@ public sealed class ScreenGlitchService : IScreenGlitchService
             return;
         }
 
-        if (_disposed || _currentLevel == ScreenGlitchLevel.Off || !Profiles.TryGetValue(_currentLevel, out var profile))
+        if (_disposed || _isSuppressed || _isFocusModeActive || _currentLevel == ScreenGlitchLevel.Off || !Profiles.TryGetValue(_currentLevel, out var profile))
         {
             _timer.Stop();
             return;
         }
 
+        if (_burstLevel.HasValue)
+        {
+            RenderFrame(profile);
+            return;
+        }
+
+        if (_ambientFramesLeft <= 0)
+        {
+            // Пауза между бёрстами истекла — начинаем новый короткий бёрст.
+            _ambientFramesLeft = _rand.Next(profile.BurstMinFrames, profile.BurstMaxFrames + 1);
+        }
+
+        RenderAmbientFrame(profile);
+    }
+
+    private void RenderAmbientFrame(GlitchProfile profile)
+    {
         RenderFrame(profile);
+        _ambientFramesLeft--;
+        if (_ambientFramesLeft > 0) return;
+
+        // Бёрст закончился: прячем артефакты и уходим в паузу вместо непрерывной отрисовки.
+        // Оверлей не закрываем — пересоздавать окно ради каждого бёрста дороже, чем держать пустое.
+        _overlay?.ClearArtifacts();
+        _timer.Interval = TimeSpan.FromMilliseconds(_rand.Next(profile.PauseMinMs, profile.PauseMaxMs + 1));
     }
 
     private void RenderFrame(GlitchProfile profile)
     {
         if (_overlay == null) return;
-        _overlay.SyncBounds(_targetMonitorBounds);
+        // Границы синхронизируются при создании оверлея и в SetTargetMonitorBounds;
+        // на каждый кадр это лишь дёргало layout полноэкранного окна.
         _overlay.RenderArtifacts(
             profile.MinCount,
             profile.MaxCount,

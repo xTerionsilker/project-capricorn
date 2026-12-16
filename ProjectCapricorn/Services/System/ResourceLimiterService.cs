@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime;
 using System.Runtime.InteropServices;
 
 namespace ProjectCapricorn.Services;
@@ -15,28 +16,45 @@ public sealed class ResourceLimiterService : IResourceLimiterService
     private const uint ProcessPowerThrottlingCurrentVersion = 1;
     private const uint ProcessPowerThrottlingExecutionSpeed = 0x1;
 
+    private readonly Lock _sync = new();
+    private readonly GCLatencyMode _originalLatencyMode = GCSettings.LatencyMode;
+
     public bool IsEnabled { get; private set; }
 
     public void Apply(bool enabled)
     {
-        IsEnabled = enabled;
-
-        try
+        lock (_sync)
         {
-            using var process = Process.GetCurrentProcess();
-            process.PriorityClass = enabled ? ProcessPriorityClass.BelowNormal : ProcessPriorityClass.Normal;
-            SetEcoQoS(process.Handle, enabled);
+            IsEnabled = enabled;
 
-            if (enabled)
+            try
             {
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false);
+                using var process = Process.GetCurrentProcess();
+                process.PriorityClass = enabled ? ProcessPriorityClass.BelowNormal : ProcessPriorityClass.Normal;
+                SetEcoQoS(process.Handle, enabled);
+
+                // В жёстком режиме фоновые gen2-сборки не должны останавливать UI-поток:
+                // SustainedLowLatency откладывает блокирующие сборки (цена — умеренный рост кучи,
+                // при остановленной речи в этом режиме некритично). Отключая режим, возвращаем исходный.
+                GCSettings.LatencyMode = enabled ? GCLatencyMode.SustainedLowLatency : _originalLatencyMode;
+
+                if (enabled)
+                {
+                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false);
+                    TrimWorkingSet(process.Handle);
+                }
+            }
+            catch
+            {
+                // Ограничения ОС или прав не должны прерывать работу приложения
             }
         }
-        catch
-        {
-            // Ограничения ОС или прав не должны прерывать работу приложения
-        }
     }
+
+    // EmptyWorkingSet выгружает страницы процесса из рабочего набора:
+    // в Task Manager память сразу падает, ОС держит страницы в standby и возвращает по требованию.
+    private static void TrimWorkingSet(IntPtr processHandle) =>
+        EmptyWorkingSet(processHandle);
 
     private static void SetEcoQoS(IntPtr processHandle, bool enabled)
     {
@@ -69,5 +87,5 @@ public sealed class ResourceLimiterService : IResourceLimiterService
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetProcessWorkingSetSize(IntPtr hProcess, IntPtr dwMinimumWorkingSetSize, IntPtr dwMaximumWorkingSetSize);
+    private static extern bool EmptyWorkingSet(IntPtr hProcess);
 }

@@ -9,10 +9,42 @@ public sealed partial class AppCoordinator
     {
         _reminders.Changed += OnPlannerDataChanged;
         _calendar.Changed += OnPlannerDataChanged;
-        _plannerTimer.Interval = TimeSpan.FromSeconds(1);
         _plannerTimer.Tick += PlannerTimer_Tick;
         _plannerTimer.Start();
         SyncPlannerAlerts();
+    }
+
+    // Таймер планировщика не опрашивает списки каждую секунду: после каждой проверки
+    // он ставится ровно на ближайшее срабатывание (потолок — контрольная проверка
+    // PlannerRecheckMax на случай смены часов). Точность срабатываний не меняется.
+    private void ScheduleNextPlannerCheck()
+    {
+        if (_disposed || _isShuttingDown)
+        {
+            _plannerTimer.Stop();
+            return;
+        }
+
+        PollIntervals intervals = PollIntervals.Calculate(
+            _settings.ResourceLimitEnabled,
+            _isFullscreenAppActive,
+            _isMusicPlaying ? MusicPollState.Playing : MusicPollState.Idle);
+
+        DateTime? next = PlannerAlertCalculator.GetNextAlertTime(
+            _reminders.GetAll(),
+            _calendar.GetAll(),
+            DateTime.Now);
+
+        TimeSpan delay = intervals.PlannerRecheckMax;
+        if (next is { } nextAt)
+        {
+            delay = nextAt - DateTime.Now;
+            if (delay < TimeSpan.FromMilliseconds(250)) delay = TimeSpan.FromMilliseconds(250);
+            if (delay > intervals.PlannerRecheckMax) delay = intervals.PlannerRecheckMax;
+        }
+
+        _plannerTimer.Interval = delay;
+        if (!_plannerTimer.IsEnabled) _plannerTimer.Start();
     }
 
     private void OnPlannerDataChanged()
@@ -29,6 +61,18 @@ public sealed partial class AppCoordinator
     }
 
     private void SyncPlannerAlerts()
+    {
+        try
+        {
+            SyncPlannerAlertsCore();
+        }
+        finally
+        {
+            ScheduleNextPlannerCheck();
+        }
+    }
+
+    private void SyncPlannerAlertsCore()
     {
         if (_isShuttingDown || _disposed) return;
 

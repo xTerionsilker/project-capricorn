@@ -126,6 +126,64 @@ public class PlannerAlertsTests
         Assert.Equal(PlannerAlertKind.CalendarEvent, alerts[1].Kind);
     }
 
+    [Fact]
+    public void GetNextAlertTime_NearestFutureReminderWinsOverdueAndCompletedIgnored()
+    {
+        var reminders = new[]
+        {
+            Reminder(Now.AddMinutes(30)),
+            Reminder(Now.AddMinutes(10)),
+            Reminder(Now.AddMinutes(-5)),
+            Reminder(Now.AddMinutes(5), completed: true),
+            Reminder(Now.AddMinutes(-60), snoozedUntil: Now.AddMinutes(20))
+        };
+
+        Assert.Equal(Now.AddMinutes(10), PlannerAlertCalculator.GetNextAlertTime(reminders, [], Now));
+    }
+
+    [Fact]
+    public void GetNextAlertTime_CalendarUsesRemindBeforeWindow()
+    {
+        var upcoming = Event(Now.AddMinutes(30), remindBeforeMinutes: 15);
+        var farAway = Event(Now.AddYears(2), remindBeforeMinutes: 15);
+
+        Assert.Equal(Now.AddMinutes(15), PlannerAlertCalculator.GetNextAlertTime([], [upcoming, farAway], Now));
+    }
+
+    [Fact]
+    public void GetNextAlertTime_AlreadyDueWindowIsSkipped()
+    {
+        // Событие уже внутри окна напоминания — оно due сейчас и в «следующее» не попадает.
+        var inWindow = Event(Now.AddMinutes(10), remindBeforeMinutes: 15);
+
+        Assert.Null(PlannerAlertCalculator.GetNextAlertTime([], [inWindow], Now));
+    }
+
+    [Fact]
+    public void GetNextAlertTime_SnoozedCalendarOccurrenceUsesSnoozeUntil()
+    {
+        DateTime start = Now.AddMinutes(-30);
+        var item = Event(start, remindBeforeMinutes: 15, snoozedOccurrence: start, snoozedUntil: Now.AddMinutes(10));
+
+        Assert.Equal(Now.AddMinutes(10), PlannerAlertCalculator.GetNextAlertTime([], [item], Now));
+    }
+
+    [Fact]
+    public void GetNextAlertTime_AcknowledgedDailyOccurrenceSkipsToTommorow()
+    {
+        var item = Event(new DateTime(2026, 5, 4, 8, 0, 0), remindBeforeMinutes: 15,
+            recurrence: CalendarRecurrence.Daily, lastAlerted: new DateTime(2026, 5, 3, 8, 0, 0));
+
+        Assert.Equal(new DateTime(2026, 5, 5, 7, 45, 0), PlannerAlertCalculator.GetNextAlertTime([], [item], Now));
+    }
+
+    [Fact]
+    public void GetNextAlertTime_NoFutureAlerts_ReturnsNull()
+    {
+        Assert.Null(PlannerAlertCalculator.GetNextAlertTime([], [], Now));
+        Assert.Null(PlannerAlertCalculator.GetNextAlertTime([Reminder(Now.AddMinutes(-1))], [], Now));
+    }
+
     [Theory]
     [InlineData("2026-05-04 18:30", "сегодня в 18:30")]
     [InlineData("2026-05-05 09:00", "завтра в 09:00")]

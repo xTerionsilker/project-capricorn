@@ -351,6 +351,15 @@ public sealed partial class AppCoordinator
         if (_settings.DiscordRpcEnabled) _ = RefreshMediaStateAsync();
     }
 
+    private void OnMusicTrackChanged()
+    {
+        if (_disposed || _isShuttingDown) return;
+        _dispatcher.BeginInvoke(() =>
+        {
+            _ = RefreshMediaStateAsync();
+        });
+    }
+
     private async Task RefreshMediaStateAsync()
     {
         if (_isMediaPollInFlight || _focusMode.IsEnabled || (!_settings.DiscordRpcEnabled && !_settings.MusicIslandEnabled)) return;
@@ -358,6 +367,7 @@ public sealed partial class AppCoordinator
         try
         {
             MusicTrackInfo? track = await _musicService.GetCurrentTrackAsync();
+            _isMusicPlaying = track is { IsPlaying: true };
             if (_settings.DiscordRpcEnabled)
             {
                 _discordRpcService.UpdatePresence(
@@ -371,6 +381,10 @@ public sealed partial class AppCoordinator
                 _windowHost.UpdateMusicIsland(track, _settings.SelectedMonitorDeviceName);
             else
                 _windowHost.HideMusicIsland();
+
+            // Интервал следующего опроса зависит от того, играет ли трек сейчас:
+            // на паузе/без трека опрос — редкий fallback, изменения прилетают по событиям SMTC.
+            UpdatePollIntervals();
         }
         finally
         {
@@ -393,6 +407,7 @@ public sealed partial class AppCoordinator
         WindowAnimationHelper.IsLowResourceMode = enabled;
         _screenGlitchService.SetLevel(enabled ? ScreenGlitchLevel.Off : _settings.ScreenGlitchLevel);
         UpdatePollIntervals();
+        ScheduleNextPlannerCheck();
 
         if (enabled) StopSpeechRecognition();
         else if (!isInitialStartup) StartSpeechRecognition(_settings.SpeechEngine);
@@ -413,10 +428,15 @@ public sealed partial class AppCoordinator
 
     private void UpdatePollIntervals()
     {
-        bool limit = _settings.ResourceLimitEnabled;
-        _mediaPollTimer.Interval = TimeSpan.FromSeconds(limit ? 5 : (_isFullscreenAppActive ? 3 : 1));
-        _batteryPollTimer.Interval = TimeSpan.FromSeconds(limit ? 120 : (_isFullscreenAppActive ? 60 : 30));
-        _performancePollTimer.Interval = TimeSpan.FromSeconds(limit ? 10 : 2);
+        PollIntervals intervals = PollIntervals.Calculate(
+            _settings.ResourceLimitEnabled,
+            _isFullscreenAppActive,
+            _isMusicPlaying ? MusicPollState.Playing : MusicPollState.Idle);
+        _mediaPollTimer.Interval = intervals.Media;
+        _batteryPollTimer.Interval = intervals.Battery;
+        _performancePollTimer.Interval = intervals.Performance;
+        _fullscreenCheckTimer.Interval = intervals.FullscreenCheck;
+        _usbWatchTimer.Interval = intervals.UsbWatch;
     }
 
     private void OnLaunchPresetsChanged(List<LaunchPreset> presets)

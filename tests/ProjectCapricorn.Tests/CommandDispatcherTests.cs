@@ -918,6 +918,7 @@ public class CommandDispatcherTests
 
     private sealed class FakeMusicMediaService : IMusicMediaService
     {
+        public event Action? TrackChanged { add { } remove { } }
         public MusicProvider Provider { get; set; } = MusicProvider.Spotify;
         public int PlayCount { get; private set; }
         public int PauseCount { get; private set; }

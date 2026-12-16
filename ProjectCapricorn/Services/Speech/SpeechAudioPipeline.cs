@@ -10,6 +10,9 @@ internal static class SpeechAudioPipeline
     public const int DefaultSampleRate = 16000;
     public const float MinMicrophoneGain = 0.1f;
     public const float MaxMicrophoneGain = 3.0f;
+    public const float DefaultRmsThreshold = 0.015f;
+
+    public static bool IsSpeechLevel(float rms) => rms >= DefaultRmsThreshold;
 
     public static float ClampMicrophoneGain(double gain) =>
         double.IsNaN(gain) || double.IsInfinity(gain)
@@ -78,7 +81,7 @@ internal static class SpeechAudioPipeline
 
 internal sealed class VoiceActivitySegmentBuffer(
     int sampleRate = SpeechAudioPipeline.DefaultSampleRate,
-    float rmsThreshold = 0.015f,
+    float rmsThreshold = SpeechAudioPipeline.DefaultRmsThreshold,
     int silenceFlushMs = 550,
     int minSpeechSamples = SpeechAudioPipeline.DefaultSampleRate / 3,
     int maxSpeechSamples = SpeechAudioPipeline.DefaultSampleRate * 6)

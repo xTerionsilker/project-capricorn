@@ -124,6 +124,15 @@ public class AudioAndDisplayTests
         Assert.Equal(SpeechAudioPipeline.MaxMicrophoneGain, SpeechAudioPipeline.ClampMicrophoneGain(10.0));
     }
 
+    [Theory]
+    [InlineData(0f, false)]
+    [InlineData(0.014f, false)]
+    [InlineData(0.015f, true)]
+    [InlineData(0.2f, true)]
+    public void SpeechAudioPipeline_IsSpeechLevel_UsesDefaultRmsThreshold(float rms, bool expected) =>
+        // Порог общий для VAD у GigaAM и RMS-гейта стримингового Sherpa.
+        Assert.Equal(expected, SpeechAudioPipeline.IsSpeechLevel(rms));
+
     [Fact]
     public void VoiceActivitySegmentBuffer_WithMicrophoneGain_BoostsQuietSignalAboveThreshold()
     {

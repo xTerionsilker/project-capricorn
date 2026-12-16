@@ -16,6 +16,9 @@ public sealed record MusicTrackInfo(
 
 public interface IMusicMediaService
 {
+    // Срабатывает, когда SMTC сообщает об изменении сессии/трека/воспроизведения:
+    // координатор перечитывает состояние сразу, а не на следующем опросе.
+    event Action? TrackChanged;
     MusicProvider Provider { get; set; }
     void Play();
     void Pause();
@@ -32,7 +35,11 @@ public class MusicMediaService : IMusicMediaService
     private readonly Action<string>? _openUri;
     private readonly Action<int, byte> _sendCommand;
     private GlobalSystemMediaTransportControlsSessionManager? _sessionManager;
+    private GlobalSystemMediaTransportControlsSession? _watchedSession;
+    private bool _managerEventsWired;
     private volatile CachedThumbnail? _cachedThumbnail;
+
+    public event Action? TrackChanged;
 
     public MusicProvider Provider { get; set; } = MusicProvider.Spotify;
 
@@ -141,6 +148,7 @@ public class MusicMediaService : IMusicMediaService
             try
             {
                 _sessionManager ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+                WireManagerEvents();
                 var provider = Provider;
                 GlobalSystemMediaTransportControlsSession? firstMatch = null;
 
@@ -153,21 +161,102 @@ public class MusicMediaService : IMusicMediaService
 
                     if (session.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
                     {
+                        WatchSession(session);
                         return session;
                     }
 
                     firstMatch ??= session;
                 }
 
+                WatchSession(firstMatch);
                 return firstMatch;
             }
             catch (COMException) when (attempt == 0)
             {
+                UnwireAllSessionEvents();
                 _sessionManager = null;
             }
         }
 
         return null;
+    }
+
+    // Событийная модель SMTC: опрос координатора остаётся только fallback'ом для прогресса
+    // воспроизведения, а смену трека/паузы/сессии WinRT сообщает сам — без опроса вхолостую.
+    private void WireManagerEvents()
+    {
+        if (_managerEventsWired || _sessionManager == null) return;
+        _sessionManager.SessionsChanged += OnSessionsChanged;
+        _managerEventsWired = true;
+    }
+
+    private void WatchSession(GlobalSystemMediaTransportControlsSession? session)
+    {
+        if (session == null)
+        {
+            UnwatchSession();
+            return;
+        }
+
+        // GetSessions() на каждый опрос создаёт новые RCW-обёртки той же сессии;
+        // сравниваем по SourceAppUserModelId, чтобы не переподписываться вхолостую.
+        if (_watchedSession != null
+            && string.Equals(_watchedSession.SourceAppUserModelId, session.SourceAppUserModelId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        UnwatchSession();
+        _watchedSession = session;
+        _watchedSession.PlaybackInfoChanged += OnSessionPlaybackInfoChanged;
+        _watchedSession.MediaPropertiesChanged += OnSessionMediaPropertiesChanged;
+    }
+
+    private void UnwatchSession()
+    {
+        if (_watchedSession == null) return;
+        _watchedSession.PlaybackInfoChanged -= OnSessionPlaybackInfoChanged;
+        _watchedSession.MediaPropertiesChanged -= OnSessionMediaPropertiesChanged;
+        _watchedSession = null;
+    }
+
+    private void UnwireAllSessionEvents()
+    {
+        UnwatchSession();
+        if (_managerEventsWired && _sessionManager != null)
+        {
+            _sessionManager.SessionsChanged -= OnSessionsChanged;
+        }
+        _managerEventsWired = false;
+    }
+
+    private void OnSessionsChanged(GlobalSystemMediaTransportControlsSessionManager sender, SessionsChangedEventArgs args)
+    {
+        // Состав сессий изменился: watched-сессия могла умереть, следующий опрос переподпишется.
+        UnwatchSession();
+        RaiseTrackChanged();
+    }
+
+    private void OnSessionPlaybackInfoChanged(
+        GlobalSystemMediaTransportControlsSession sender,
+        object args) =>
+        RaiseTrackChanged();
+
+    private void OnSessionMediaPropertiesChanged(
+        GlobalSystemMediaTransportControlsSession sender,
+        object args) =>
+        RaiseTrackChanged();
+
+    private void RaiseTrackChanged()
+    {
+        try
+        {
+            TrackChanged?.Invoke();
+        }
+        catch
+        {
+            // Подписчик не должен ломать WinRT-колбэк.
+        }
     }
 
     public void Play()
