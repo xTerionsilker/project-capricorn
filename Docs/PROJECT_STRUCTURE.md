@@ -58,6 +58,10 @@ project-capricorn/
 │   ├── MarkdownFlowDocumentRendererTests.cs
 │   ├── MusicMediaServiceTests.cs      # Play/Pause/Next/Prev через инжектированный sendCommand (без живого Spotify)
 │   ├── PerformanceServiceTests.cs
+│   ├── PlannerAlertsTests.cs          # Расчёт due-алертов плана, форматирование «когда», пулы фраз (строго по 10)
+│   ├── PlannerTimeParserTests.cs      # Голосовой разбор дат/времени/повторов/длительностей планировщика
+│   ├── CalendarServiceTests.cs        # Раскладка вхождений календаря (daily/weekly/monthly), хранение, alert-состояние
+│   ├── ReminderServiceTests.cs        # Хранение напоминаний, snooze/complete/fire-состояние, повреждённый файл
 │   ├── ProgramAndProcessServiceTests.cs
 │   ├── RegistryAuditServiceTests.cs
 │   ├── ScreenGlitchServiceTests.cs
@@ -86,7 +90,7 @@ project-capricorn/
     ├── App.xaml(.cs)                  # Точка входа, ресурсы UI, Composition Root
     ├── AssemblyInfo.cs                # Атрибуты темы WPF и InternalsVisibleTo для тестов
     ├── MainWindow.xaml(.cs)           # Оверлей персонажа (+ Animations.cs, Input.cs)
-    ├── SettingsWindow.xaml(.cs)       # Окно настроек (+ .Capri/.Hud/.Audio/.Media/.System.cs по вкладкам, Navigation.cs, Keybinds.cs, Presets.cs)
+    ├── SettingsWindow.xaml(.cs)       # Окно настроек (+ .Capri/.Hud/.Audio/.Media/.System.cs по вкладкам, Navigation.cs, Keybinds.cs, Presets.cs, Planner.cs)
     ├── Constants/
     │   ├── CapriPalette.cs            # Замороженные кисти фирменной палитры HUD
     │   └── CapriPhrases.cs            # Шаблоны реплик и заголовков Капри (строго по 10 вариантов, переписаны с нуля без неактуальных функций)
@@ -96,6 +100,7 @@ project-capricorn/
     │   ├── KeybindModels.cs           # Модели глобальных горячих клавиш
     │   ├── LaunchPreset.cs            # Пресет быстрого запуска: имя и список приложений (поисковые запросы)
     │   ├── PerformanceSnapshot.cs     # Мгновенный снимок нагрузки системы для телеметрического HUD-островка и голосовой сводки (CPU/GPU/RAM/диск/сеть/t°, перегрев > 80 °C)
+    │   ├── PlannerModels.cs           # ReminderItem, CalendarEvent (+CalendarRecurrence/CalendarOccurrence), PlannerAlert
     │   ├── ReleaseHistoryItem.cs      # Элемент истории релизов GitHub
     │   ├── ScreenBounds.cs            # Границы и DPI монитора
     │   └── UpdateInfo.cs              # Данные доступного OTA-обновления
@@ -112,6 +117,7 @@ project-capricorn/
     │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify), модуль рейки
     │   ├── PerformanceIslandWindow.xaml(.cs)     # Островок телеметрии (CPU/GPU/RAM/диск/сеть/t°), модуль рейки
     │   ├── PowerTransitionOverlayWindow.xaml(.cs)# CRT-оверлей перед операциями питания
+    │   ├── ReminderAlertWindow.xaml(.cs)         # Агрессивное окно срабатывания напоминания/события: ГОТОВО / отложить / открыть план, повторный звук 15 с
     │   ├── ScreenGlitchOverlayWindow.xaml(.cs)   # Полноэкранный click-through оверлей глитчей
     │   ├── SpeechBubbleWindow.xaml(.cs)          # HUD-облачко реплик и ответов
     │   ├── SpeechTranscriptWindow.xaml(.cs)      # Оверлей живой расшифровки речи
@@ -126,15 +132,19 @@ project-capricorn/
     │   ├── Sprites/Character/         # Спрайты персонажа (1.png – 6.png)
     │   └── Sounds/                    # 43 звуковых эффекта (.wav, 16-bit PCM)
     └── Services/                      # Сервисы, порты и Win32/WinRT-адаптеры; у всех namespace ProjectCapricorn.Services
-        ├── Core/                      # Оркестрация и порты к UI (17 файлов)
+        ├── Core/                      # Оркестрация и порты к UI (22 файла)
         │   ├── AppCoordinator.cs      # Главный оркестратор (+ .SettingsAndPolling.cs, .SpeechAndUpdates.cs)
         │   ├── AppCoordinatorServices.cs # Контейнер зависимостей для AppCoordinator
         │   ├── ICharacterView.cs      # Порт главного окна персонажа
         │   ├── IHudCoordinator.cs     # Порт координатора для MainWindow
         │   ├── IHudWindowHost.cs      # Порт управления дочерними окнами и островками
         │   ├── IUiDispatcher.cs       # Абстракция UI-потока и таймеров (+ WpfUiDispatcher.cs)
+        │   ├── ReminderService.cs     # Пользовательские напоминания: reminders.json, snooze/complete/fire-состояние, событие Changed
+        │   ├── CalendarService.cs     # Календарь: calendar.json, раскладка вхождений (None/Daily/Weekly/Monthly), alert-состояние вхождений
+        │   ├── PlannerTimeParser.cs   # Чистый голосовой парсер дат: «через N», сегодня/завтра, день-мес, день недели, повторы, длительность
+        │   ├── PlannerAlerts.cs       # PlannerAlertCalculator (due-алерты) и PlannerTextFormatter (русские «когда»/длительности)
         │   └── ...                    # SettingsService, SingleInstanceGuard, FocusModeService (+ IFocusModeService.cs), IslandLayoutCalculator, TrayIconService, GlobalHotkeyService, ExternalUrlOpenerService
-        ├── Speech/                    # STT и команды (15 файлов): Sherpa/GigaAM, SpeechAudioPipeline, WakeWordDetector, CommandDispatcher (+ .Cleanup/.Conversation/.VolumePower/.Programs/.YouTube.cs)
+        ├── Speech/                    # STT и команды (16 файлов): Sherpa/GigaAM, SpeechAudioPipeline, WakeWordDetector, CommandDispatcher (+ .Cleanup/.Conversation/.VolumePower/.Programs/.YouTube/.Planner.cs)
         ├── Media/                     # Музыка и интеграции (3 файла): MusicMediaService, YouTubeService, DiscordRichPresenceService
         ├── Effects/                   # Звук, реплики, глитчи, физика (10 файлов): SoundService, SpeechBubbleService, ScreenGlitchService (+ IScreenGlitchService.cs), DragThrowPhysics, MarkdownFlowDocumentRenderer
         └── System/                    # Система и обслуживание (23 файла): PerformanceService (+ .Native.cs, .Format.cs, IPerformanceService.cs), AutoStart/UsbTrigger + ElevationHelper/ElevationDaemonTransport, Update/Uninstall, очистка, громкость/питание, DefenderExclusionService
@@ -146,25 +156,34 @@ project-capricorn/
 ### Точка входа, архитектура и оркестрация
 Приложение построено вокруг явного Composition Root и разделения логики от WPF через порты (интерфейсы):
 - **`App.xaml(.cs)`** — проверяет единственный экземпляр (`SingleInstanceGuard`), собирает все зависимости в `AppCoordinatorServices`, инициализирует `MainWindow` и общие XAML-ресурсы (цвета, CRT-полосы, стили скроллбара).
-- **`Services/Core/AppCoordinator.cs`** (+ `AppCoordinator.SettingsAndPolling.cs`, `AppCoordinator.SpeechAndUpdates.cs`) — управляет запуском/завершением сервисов, таймерами опроса (медиа, батарея, напоминания), переключением STT-движков, OTA-проверками и открытием окон без прямой зависимости от WPF-типов.
+- **`Services/Core/AppCoordinator.cs`** (+ `AppCoordinator.SettingsAndPolling.cs`, `AppCoordinator.SpeechAndUpdates.cs`) — управляет запуском/завершением сервисов, таймерами опроса (медиа, батарея, напоминания, планировщик 1 с), переключением STT-движков, OTA-проверками и открытием окон без прямой зависимости от WPF-типов.
 - **Порты (`ICharacterView`, `IHudCoordinator`, `IHudWindowHost`, `IScreenGlitchService`, `IUiDispatcher`)** — изолируют `AppCoordinator` и сервисы от `System.Windows` для модульного тестирования; WPF-реализации сосредоточены в `Views/WpfHudWindowHost.cs` и `Services/Core/WpfUiDispatcher.cs`.
 
 ### Главное окно и настройки
 - **`MainWindow.xaml(.cs)`** (+ `MainWindow.Animations.cs`, `MainWindow.Input.cs`) — прозрачный `Topmost`-оверлей Капри: анимации прилёта/улёта, аура, Drag&Drop с инерцией (`DragThrowPhysics`), реакция на команды и дискретный индикатор `[FOCUS//DND]` фокус-режима.
-- **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Capri.cs`, `SettingsWindow.Hud.cs`, `SettingsWindow.Audio.cs`, `SettingsWindow.Media.cs`, `SettingsWindow.System.cs` — обработчики по вкладкам, `SettingsWindow.Navigation.cs`, `SettingsWindow.Keybinds.cs`, `SettingsWindow.Presets.cs`) — окно настроек (`980×640`) с 7 вкладками:
+- **`SettingsWindow.xaml(.cs)`** (+ `SettingsWindow.Capri.cs`, `SettingsWindow.Hud.cs`, `SettingsWindow.Audio.cs`, `SettingsWindow.Media.cs`, `SettingsWindow.System.cs` — обработчики по вкладкам, `SettingsWindow.Navigation.cs`, `SettingsWindow.Keybinds.cs`, `SettingsWindow.Presets.cs`, `SettingsWindow.Planner.cs`) — окно настроек (`980×640`) с 8 вкладками:
   1. `[01] КАПРИ` — масштаб, таймер бездействия, частота напоминаний, режим «Фокус / Не беспокоить».
   2. `[02] ЭКРАН И HUD` — монитор, глитчи, островки музыки, батареи и телеметрии, их точки крепления (углы и середины сторон), эффекты только на выбранном мониторе.
   3. `[03] ГОЛОС И ЗВУК` — движок STT, выбор микрофона, усиление (`10%–300%`) и тест прослушивания микрофона, звуковые эффекты.
   4. `[04] МЕДИА` — музыкальный сервис `Spotify`, параметры Discord Rich Presence.
   5. `[05] СИСТЕМА` — автозапуск, USB-триггер, OTA-обновления (включая чекбокс тихой загрузки/установки без окна подтверждения), лимитер ресурсов, панель инструментов, полное удаление; операции, требующие прав администратора (автозапуск, USB-триггер, тихая установка обновления, добавление папки приложения в исключения Defender, полное удаление), помечены тегом `[ADMIN]` (он же — у кнопки «ОБНОВИТЬ» в OTA-диалоге); из невышененного процесса их исполняет `CapricornAdminHelper.exe` через `ElevationHelper` (schtasks — прямая попытка с повтором повышенным при неудаче изменяющей команды, скрипты обновления/удаления — всегда повышенно; отказ в UAC — ошибка без повышения).
   6. `[06] БИНДЫ` — глобальные горячие клавиши.
-  7. `[07] ПРЕСЕТЫ` — пресеты быстрого запуска: создание, переименование, удаление; приложения задаются списком поисковых запросов (по одному на строку). Дефолты в `AppSettings.LaunchPresets`: «Хикка» (спотифай, дискорд, стим, телеграм) и «Тыж программист» (вс код, спотифай, браузер).
-- **Скролл вкладок (единый паттерн для всех 7 вкладок):** `ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0"` → `StackPanel` → карточки `CyberCardBorderStyle`. `ScrollViewer` меряет `StackPanel` с бесконечной высотой, клипает контент по высоте области вкладки (окно 980×640, `ResizeMode="NoResize"`) и показывает scrollbar только при превышении вьюпорта; extent заканчивается на `Margin` последней карточки — прокрутки в пустоту после последнего элемента нет. В `[06]`/`[07]` список (`KeybindsList`/`PresetList`) лежит прямо в карточке того же `StackPanel` без вложенного `ScrollViewer` и без фиксированного редактора сверху, поэтому редактор уезжает вместе со страницей.
+  7. `[07] ПРЕСЕТЫ` — пресеты быстрого запуска: создание, переименование и удаление наборов приложений; приложения задаются списком поисковых запросов (по одному на строку). Дефолты в `AppSettings.LaunchPresets`: «Хикка» (спотифай, дискорд, стим, телеграм) и «Тыж программист» (вс код, спотифай, браузер).
+  8. `[08] ПЛАН` — пользовательские напоминания и календарь (`SettingsWindow.Planner.cs`): списки с действиями «готово/изменить/удалить», редакторы с датой/временем текстом и быстрыми кнопками, сетка месяца календаря (сегодня/выбранный день подсвечены, точки событий), список событий дня, повтор и раннее напоминание. Сервисы приходят в окно через необязательные поля запроса `Reminders`/`Calendar`; `InitialTabIndex` открывает окно сразу на нужной вкладке (голос «открой календарь», бинд `OpenPlanner` — дефолт `Ctrl+Alt+P`).
+- **Скролл вкладок (единый паттерн для всех 8 вкладок):** `ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0"` → `StackPanel` → карточки `CyberCardBorderStyle`. `ScrollViewer` меряет `StackPanel` с бесконечной высотой, клипает контент по высоте области вкладки (окно 980×640, `ResizeMode="NoResize"`) и показывает scrollbar только при превышении вьюпорта; extent заканчивается на `Margin` последней карточки — прокрутки в пустоту после последнего элемента нет. В `[06]`/`[07]` список (`KeybindsList`/`PresetList`) лежит прямо в карточке того же `StackPanel` без вложенного `ScrollViewer` и без фиксированного редактора сверху, поэтому редактор уезжает вместе со страницей.
 
 ### Расположение HUD-островков
 - `BatteryIslandWindow`, `MusicIslandWindow`, `PerformanceIslandWindow` — три модуля с общим индексным заголовком, кромочным «позвоночником», сегментированными шкалами и CRT-полосами за текстом. При наведении модуль раскрывается только в высоту. В компактном режиме телеметрии подписи колонок (`CPU/GPU/RAM/DSK/NET/T°`) отделены от значений: значения центрируются по колонке и усекаются при переполнении, скорость сети выводится сокращённо (`Кбит/с` → `K`, `Мбит/с` → `M`); в раскрытом режиме шкалы и значения `RAM/DSK` используют формат `использовано/всего ГБ`. Общий hover-collapse вынесен в `IslandHoverController`, пара chamfer+скобки — в `HudGeometryHelper.ApplyIslandChrome`.
 - Каждый островок имеет независимую точку крепления (`IslandAnchor`): четыре угла и середины четырёх сторон рабочей области монитора. Значения хранятся в `AppSettings` (`MusicIslandAnchor`, `BatteryIslandAnchor`, `PerformanceIslandAnchor`), выбираются во вкладке `[02] ЭКРАН И HUD` и применяются через `IHudWindowHost.ApplyIslandAnchors`.
 - `IslandLayoutCoordinator` подписывается на изменение размера и видимости островков и через чистый `IslandLayoutCalculator` пересчитывает позиции: островки в одной точке укладываются в колонку с зазором и выравниванием по стороне, зазоры сжимаются при нехватке места, а колонки из разных точек при пересечении сдвигаются относительно друг друга. По умолчанию музыкальный островок закреплён в верхнем центре, островок батареи — в правом верхнем углу, телеметрии — в левом верхнем углу. Тесты раскладки — `IslandLayoutCalculatorTests`.
+
+### Планировщик: напоминания и календарь (`Services/Core/`, вкладка `[08] ПЛАН`)
+- **Модели (`Models/PlannerModels.cs`):** `ReminderItem` (DueAt, snooze/complete/fire-состояние) и `CalendarEvent` (StartAt/EndAt, `CalendarRecurrence` None/Daily/Weekly/Monthly, `RemindBeforeMinutes`, alert-состояние последнего подтверждённого/отложенного вхождения). Время — локальное «wall clock» без смещения.
+- **Хранение:** `ReminderService` → `%AppData%/ProjectCapricorn/reminders.json`, `CalendarService` → туда же `calendar.json`; оба — потокобезопасные списки в памяти с записью на каждую мутацию и событием `Changed` (подписки координатора и открытого окна настроек), строгая валидация при загрузке в духе `SettingsService`: повреждённый/невалидный файл сбрасывается к пустому списку с перезаписью. Сброс настроек (`ResetAllSettings`) данные плана не трогает; полное удаление приложения сносит всю папку.
+- **Раскладка календаря:** `CalendarService.Expand/GetOccurrences/FirstOccurrenceAtOrAfter` — чистые вхождения в диапазоне; Monthly считается от якоря (`AddMonths(k)` от StartAt: 31 января → 28 февраля → 31 марта). Часы берутся из `Func<DateTime>`-клокa сервиса для тестируемости.
+- **Срабатывание (`PlannerAlertCalculator` + `AppCoordinator.Planner.cs`):** таймер планировщика 1 с; due-напоминания (включая просроченные и пропущенные, пока приложение было закрыто) и события в окне «напомнить заранее» (пропуск не старше 24 ч) поднимают `ReminderAlertWindow` (`[ГОТОВО]`/`+10 мин`/`+1 час`/`[ОТКРЫТЬ ПЛАН]`; Esc/[X] = отложить на 10 мин), Капри прилетает с молнией и репликой, экранный глитч-бёрст, звук повторяется раз в 15 с, окно — `Topmost`. В фокус-режиме алерты плана **не подавляются** (в отличие от само-напоминаний Капри). Очередь — по одному: подтверждение/откладывание сразу показывает следующий due-алерт; голосом активный алерт закрывают «готово» / «отложи на …» через колбэк диспетчера. Окно живёт в `WpfHudWindowHost.ShowReminderAlert/CloseReminderAlert` (silent-close при завершении, без snooze).
+- **Голос и терминал (`CommandDispatcher.Planner.cs`, парсер `PlannerTimeParser`):** создание напоминаний («напомни через 10 минут …», «завтра в 9», «в 18:30», «5 мая в 12», «в пятницу в 10», числа словами), событий с повтором и длительностью («каждую неделю в среду в 14 … на час»), списки и запросы («что у меня завтра?»), удаление по номеру/названию или pending-selection по номеру (виды `ReminderDelete`/`CalendarDelete`), перенос напоминания голосом, завершение напоминания, «открой календарь». Подсказки при выборе живут 30 с, как у программ/процессов. Пулы реплик плана в `CapriPhrases` — строго по 10 вариантов, справочник — раздел `[08]` в `help_commands.json`.
+- **Тесты:** `PlannerTimeParserTests`, `ReminderServiceTests`, `CalendarServiceTests`, `PlannerAlertsTests` и голосовые кейсы в `CommandDispatcherTests` (реальные сервисы на временных файлах с фиксированными часами).
 
 ### Речь (STT) и обработка команд (`Services/Speech/`, фокус-режим — в `Services/Core/`)
 - `ISpeechRecognitionService.cs`, `SpeechRecognitionFactory.cs` — единый контракт и фабрика движков.
@@ -212,7 +231,7 @@ project-capricorn/
 # Сборка решения
 dotnet build ProjectCapricorn.slnx -c Release
 
-# Запуск всех модульных тестов (26 тестовых наборов xUnit)
+# Запуск всех модульных тестов (34 тестовых набора xUnit)
 dotnet test tests\ProjectCapricorn.Tests\ProjectCapricorn.Tests.csproj -c Release
 
 # Интеграционные тесты (Trait Category=Integration) изолированы по умолчанию и не выполняются:

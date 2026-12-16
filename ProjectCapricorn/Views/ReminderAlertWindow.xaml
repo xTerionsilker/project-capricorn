@@ -1,0 +1,106 @@
+<Window x:Class="ProjectCapricorn.Views.ReminderAlertWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Напоминание Капри" Width="560" Height="380"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" ResizeMode="NoResize"
+        AllowsTransparency="True" Background="Transparent"
+        Topmost="True" FontFamily="Cascadia Code, Cascadia Mono, Consolas, monospace"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        RenderTransformOrigin="0.5, 0.5">
+    <Window.RenderTransform>
+        <TransformGroup>
+            <ScaleTransform x:Name="WindowScale" />
+            <TranslateTransform x:Name="WindowTranslate" />
+        </TransformGroup>
+    </Window.RenderTransform>
+    <Grid>
+        <Path Data="M 24,0 L 560,0 L 560,356 L 536,380 L 0,380 L 0,24 Z"
+              Fill="{DynamicResource HudWindowBackgroundBrush}" Stroke="#fe092b" StrokeThickness="2" />
+        <Path Data="M 24,0 L 560,0 L 560,356 L 536,380 L 0,380 L 0,24 Z"
+              Fill="{StaticResource CrtScanlinesBrush}" IsHitTestVisible="False" />
+        <Path Data="M 0,34 L 0,24 L 24,0 L 38,0" Stroke="#fe092b" StrokeThickness="3" IsHitTestVisible="False" />
+        <Path Data="M 504,380 L 536,380 L 560,356 L 560,342" Stroke="#fe092b" StrokeThickness="3" IsHitTestVisible="False" />
+        <Path Data="M 546,0 L 560,0 L 560,14" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Path Data="M 0,366 L 0,380 L 14,380" Stroke="#4280f1" StrokeThickness="1.5" IsHitTestVisible="False" />
+        <Rectangle Width="6" HorizontalAlignment="Left" Margin="0,24,0,24" Fill="#fe092b" IsHitTestVisible="False" />
+
+        <Grid x:Name="RootContentGrid" Margin="24,18,24,18">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" LastChildFill="False">
+                <TextBlock FontSize="20" VerticalAlignment="Center">
+                    <Run x:Name="AlertKindRun" Text="[ALERT//REMINDER] " Foreground="#fe092b" FontWeight="Bold" />
+                    <Run Text="CAPRI//PLAN_FIRE" Foreground="#f0f1f5" FontWeight="Bold" />
+                </TextBlock>
+                <Button x:Name="CloseBtn" Content="[X]" Width="40" Height="30" Style="{StaticResource CyberHudButtonPlainStyle}"
+                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#fe092b"
+                        BorderBrush="#fe092b" BorderThickness="1" Click="CloseButton_Click"
+                        AutomationProperties.Name="Отложить напоминание на 10 минут"
+                        ToolTip="Отложить на 10 минут (Esc)"
+                        DockPanel.Dock="Right" FontWeight="Bold" FontSize="13" />
+                <Border DockPanel.Dock="Right" BorderBrush="#444280f1" BorderThickness="1" Background="#124280f1"
+                        Padding="8,2" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="FireCountText" Text="FIRE" Foreground="#4280f1" FontSize="10" FontWeight="Bold" />
+                </Border>
+            </DockPanel>
+
+            <Rectangle Grid.Row="1" Height="2" Fill="#fe092b" Margin="0,12,0,12" />
+
+            <TextBlock x:Name="TitleText" Grid.Row="2" Foreground="#f0f1f5" FontSize="20" FontWeight="Bold"
+                       TextWrapping="Wrap" Margin="0,0,0,6" />
+            <TextBlock x:Name="WhenText" Grid.Row="3" Foreground="#0fff55" FontSize="14" FontWeight="Bold"
+                       TextWrapping="Wrap" Margin="0,0,0,8" />
+            <TextBlock x:Name="PhraseText" Grid.Row="4" Foreground="#4280f1" FontSize="12"
+                       TextWrapping="Wrap" Margin="0,0,0,8" />
+
+            <TextBlock x:Name="NotesText" Grid.Row="5" Foreground="#A6f0f1f5" FontSize="11.5"
+                       TextWrapping="Wrap" VerticalAlignment="Top" />
+
+            <Grid Grid.Row="6" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="AckBtn" Grid.Column="0" Content="[ГОТОВО]" Height="40" Background="#0fff55"
+                        Foreground="#040014" BorderBrush="#0fff55" BorderThickness="1" FontWeight="Bold"
+                        Style="{StaticResource CyberHudButtonSolidStyle}" Click="AckButton_Click"
+                        AutomationProperties.Name="Подтвердить выполнение" />
+                <Button x:Name="Snooze10Btn" Grid.Column="2" Content="[ОТЛОЖИТЬ +10 МИН]" Height="40"
+                        Background="{DynamicResource HudWindowBackgroundBrush}"
+                        Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold"
+                        Style="{StaticResource CyberHudButtonStyle}" Click="Snooze10Button_Click"
+                        AutomationProperties.Name="Отложить на 10 минут" />
+                <Button x:Name="Snooze60Btn" Grid.Column="4" Content="[ОТЛОЖИТЬ +1 ЧАС]" Height="40"
+                        Background="{DynamicResource HudWindowBackgroundBrush}"
+                        Foreground="#4280f1" BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold"
+                        Style="{StaticResource CyberHudButtonStyle}" Click="Snooze60Button_Click"
+                        AutomationProperties.Name="Отложить на 1 час" />
+            </Grid>
+
+            <DockPanel Grid.Row="7" LastChildFill="False">
+                <TextBlock Text="Esc или [X] — отложить на 10 минут. Я вернусь." Foreground="#A6f0f1f5"
+                           FontSize="10" VerticalAlignment="Center" />
+                <Button x:Name="OpenPlannerBtn" Content="[ОТКРЫТЬ ПЛАН]" Height="28" Padding="10,4"
+                        Style="{StaticResource CyberHudButtonPlainStyle}"
+                        Background="{DynamicResource HudWindowBackgroundBrush}" Foreground="#4280f1"
+                        BorderBrush="#4280f1" BorderThickness="1" FontWeight="Bold" FontSize="10.5"
+                        Click="OpenPlannerButton_Click" AutomationProperties.Name="Открыть вкладку плана"
+                        DockPanel.Dock="Right" />
+            </DockPanel>
+        </Grid>
+    </Grid>
+</Window>

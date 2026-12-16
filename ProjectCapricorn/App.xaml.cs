@@ -90,7 +90,9 @@ public partial class App : Application
             new PerformanceService(),
             new ExternalUrlOpenerService(),
             AppVersion,
-            new DefenderExclusionService(elevationHelper));
+            new DefenderExclusionService(elevationHelper),
+            new ReminderService(),
+            new CalendarService());
         var mainWindow = new MainWindow(
             view => new AppCoordinator(view, dispatcher, services, launchedViaUsb, usbTriggerSerial),
             launchedViaUsb);

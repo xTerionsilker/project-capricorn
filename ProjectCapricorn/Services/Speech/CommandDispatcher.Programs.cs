@@ -23,6 +23,9 @@ public partial class CommandDispatcher
     private static readonly FrozenSet<string> KillSelectionVerbTokens =
         FreezeSet("убей", "убить", "закрой", "закрыть", "заверши", "завершить", "выруби", "прибей", "kill", "close", "terminate");
 
+    private static readonly FrozenSet<string> PlannerSelectionVerbTokens =
+        FreezeSet("удали", "удалить", "убери", "убрать", "отмени", "отменить", "delete", "remove", "cancel");
+
     private static readonly FrozenSet<string> OrdinalSuffixTokens =
         FreezeSet("й", "ый", "ой", "ий", "я", "ая", "е", "ое", "ее", "st", "nd", "rd", "th");
 
@@ -67,6 +70,7 @@ public partial class CommandDispatcher
         {
             PendingSelectionKind.Kill => pending.KillItems!.Count,
             PendingSelectionKind.YouTube => pending.YouTubeItems!.Count,
+            PendingSelectionKind.ReminderDelete or PendingSelectionKind.CalendarDelete => pending.PlannerItems!.Count,
             _ => pending.LaunchItems!.Count
         };
         if (choice < 1 || choice > count)
@@ -88,6 +92,12 @@ public partial class CommandDispatcher
                 break;
             case PendingSelectionKind.YouTube:
                 ExecuteYouTubeSelection(pending.YouTubeItems![choice - 1]);
+                break;
+            case PendingSelectionKind.ReminderDelete:
+                ExecuteReminderDeleteSelection(pending.PlannerItems![choice - 1]);
+                break;
+            case PendingSelectionKind.CalendarDelete:
+                ExecuteCalendarDeleteSelection(pending.PlannerItems![choice - 1]);
                 break;
             default:
                 ExecuteLaunchSelection(pending.LaunchItems![choice - 1]);
@@ -129,6 +139,7 @@ public partial class CommandDispatcher
         {
             PendingSelectionKind.Kill => KillSelectionVerbTokens,
             PendingSelectionKind.YouTube => YouTubeSelectionVerbTokens,
+            PendingSelectionKind.ReminderDelete or PendingSelectionKind.CalendarDelete => PlannerSelectionVerbTokens,
             _ => LaunchSelectionVerbTokens
         };
 

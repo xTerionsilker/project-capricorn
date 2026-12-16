@@ -1175,6 +1175,260 @@
                     </ScrollViewer>
                 </TabItem>
 
+                <TabItem Header="[08] ПЛАН" Style="{StaticResource CyberTabItemStyle}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                        <StackPanel>
+                        <Border Style="{StaticResource CyberCardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="[REMINDER_PROTOCOL] Напоминания Капри" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
+                                <TextBlock Text="Голосом: «Капри, напомни через 10 минут позвонить» или «напомни завтра в 9 купить молоко». Срабатывание — громкое и до подтверждения, даже в фокус-режиме."
+                                           Foreground="#4280f1" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                <TextBlock x:Name="EmptyRemindersText" Text="Напоминаний нет. Заполните редактор ниже или скажите Капри голосом."
+                                           Foreground="#A6f0f1f5" FontSize="11" TextWrapping="Wrap" />
+                                <ItemsControl x:Name="ReminderList">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <VirtualizingStackPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="#444280f1" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="8" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="6" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="6" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Title}" Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding WhenLabel}" Foreground="#A6f0f1f5" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="2" Content="[ГОТОВО]" Tag="{Binding Id}"
+                                                            VerticalAlignment="Center" Padding="10,5"
+                                                            Background="Transparent" Foreground="#0fff55"
+                                                            BorderBrush="#0fff55" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                            Cursor="Hand" Click="CompleteReminderButton_Click" />
+                                                    <Button Grid.Column="4" Content="[ИЗМЕНИТЬ]" Tag="{Binding Id}"
+                                                            VerticalAlignment="Center" Padding="10,5"
+                                                            Background="Transparent" Foreground="#4280f1"
+                                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                            Cursor="Hand" Click="EditReminderButton_Click" />
+                                                    <Button Grid.Column="6" Content="[УДАЛИТЬ]" Tag="{Binding Id}"
+                                                            VerticalAlignment="Center" Padding="10,5"
+                                                            Background="Transparent" Foreground="#fe092b"
+                                                            BorderBrush="#fe092b" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                            Cursor="Hand" Click="DeleteReminderButton_Click" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="Новое напоминание / правка выбранного" Foreground="#A6f0f1f5" FontSize="11" Margin="0,12,0,4" />
+                                <TextBox x:Name="ReminderTitleTextBox" Height="30"
+                                         AutomationProperties.Name="Текст напоминания"
+                                         Style="{StaticResource Capricorn.TextBox}" />
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Дата (ДД.ММ.ГГГГ)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <TextBox x:Name="ReminderDateTextBox" Height="30"
+                                                 AutomationProperties.Name="Дата напоминания"
+                                                 Style="{StaticResource Capricorn.TextBox}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Время (ЧЧ:ММ)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <TextBox x:Name="ReminderTimeTextBox" Height="30"
+                                                 AutomationProperties.Name="Время напоминания"
+                                                 Style="{StaticResource Capricorn.TextBox}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                        <Button Content="[+10 МИН]" Height="30" Padding="10,5" Margin="0,0,6,0"
+                                                Style="{StaticResource CyberActionButtonStyle}" Click="ReminderPlus10Button_Click" />
+                                        <Button Content="[+1 ЧАС]" Height="30" Padding="10,5" Margin="0,0,6,0"
+                                                Style="{StaticResource CyberActionButtonStyle}" Click="ReminderPlus60Button_Click" />
+                                        <Button Content="[ЗАВТРА 9:00]" Height="30" Padding="10,5"
+                                                Style="{StaticResource CyberActionButtonStyle}" Click="ReminderTomorrowButton_Click" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Height="30" Content="[НОВОЕ]"
+                                            Padding="12,5" Foreground="#f0f1f5" Style="{StaticResource CyberActionButtonStyle}"
+                                            Click="NewReminderButton_Click" />
+                                    <Button Grid.Column="2" Height="30" Content="[СОХРАНИТЬ]"
+                                            Padding="12,5" Style="{StaticResource CyberSuccessButtonStyle}"
+                                            Click="SaveReminderButton_Click" />
+                                </Grid>
+                                <TextBlock x:Name="ReminderStatusText" Foreground="#fe092b" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CyberCardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="[CALENDAR_PROTOCOL] Календарь" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
+                                <TextBlock Text="Голосом: «Капри, создай событие завтра в 14 совещание» или «каждый день в 8 пробежка». Спрашивай: «что у меня завтра?»."
+                                           Foreground="#4280f1" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="CalendarPrevMonthBtn" Grid.Column="0" Content="[&lt;]" Width="56" Height="30"
+                                            Style="{StaticResource CyberActionButtonStyle}" Click="PrevCalendarMonthButton_Click"
+                                            AutomationProperties.Name="Предыдущий месяц" />
+                                    <TextBlock x:Name="CalendarMonthTitle" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="#f0f1f5" FontSize="14" FontWeight="Bold" />
+                                    <Button x:Name="CalendarNextMonthBtn" Grid.Column="2" Content="[&gt;]" Width="56" Height="30"
+                                            Style="{StaticResource CyberActionButtonStyle}" Click="NextCalendarMonthButton_Click"
+                                            AutomationProperties.Name="Следующий месяц" />
+                                    <Button x:Name="CalendarTodayBtn" Grid.Column="4" Content="[СЕГОДНЯ]" Height="30" Padding="12,5"
+                                            Style="{StaticResource CyberActionButtonStyle}" Click="TodayCalendarButton_Click" />
+                                </Grid>
+                                <UniformGrid Columns="7" Margin="0,0,0,2">
+                                    <TextBlock Text="ПН" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="ВТ" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="СР" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="ЧТ" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="ПТ" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="СБ" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                    <TextBlock Text="ВС" Foreground="#A6f0f1f5" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" />
+                                </UniformGrid>
+                                <UniformGrid x:Name="CalendarGrid" Columns="7" Rows="6" />
+
+                                <TextBlock x:Name="CalendarDayTitle" Text="[СОБЫТИЯ ДНЯ]" Foreground="#0fff55" FontSize="12" FontWeight="Bold" Margin="0,12,0,8" />
+                                <TextBlock x:Name="EmptyCalendarDayText" Text="В этот день событий нет. Создайте событие в редакторе ниже."
+                                           Foreground="#A6f0f1f5" FontSize="11" TextWrapping="Wrap" />
+                                <ItemsControl x:Name="CalendarDayList">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <VirtualizingStackPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="#444280f1" BorderThickness="1" Background="{DynamicResource HudWindowBackgroundBrush}" Padding="10,7" Margin="0,0,0,6">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="8" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="6" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Title}" Foreground="#f0f1f5" FontSize="11.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Detail}" Foreground="#A6f0f1f5" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="2" Content="[ИЗМЕНИТЬ]" Tag="{Binding Id}"
+                                                            VerticalAlignment="Center" Padding="10,5"
+                                                            Background="Transparent" Foreground="#4280f1"
+                                                            BorderBrush="#4280f1" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                            Cursor="Hand" Click="EditCalendarButton_Click" />
+                                                    <Button Grid.Column="4" Content="[УДАЛИТЬ]" Tag="{Binding Id}"
+                                                            VerticalAlignment="Center" Padding="10,5"
+                                                            Background="Transparent" Foreground="#fe092b"
+                                                            BorderBrush="#fe092b" BorderThickness="1" FontSize="10" FontWeight="Bold"
+                                                            Cursor="Hand" Click="DeleteCalendarButton_Click" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="Новое событие / правка выбранного" Foreground="#A6f0f1f5" FontSize="11" Margin="0,12,0,4" />
+                                <TextBox x:Name="CalendarTitleTextBox" Height="30"
+                                         AutomationProperties.Name="Название события"
+                                         Style="{StaticResource Capricorn.TextBox}" />
+                                <TextBlock Text="Заметка (необязательно)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,10,0,4" />
+                                <TextBox x:Name="CalendarNotesTextBox" Height="48" AcceptsReturn="True" TextWrapping="Wrap"
+                                         VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                                         AutomationProperties.Name="Заметка события"
+                                         Style="{StaticResource Capricorn.TextBox}" />
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="110" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Дата начала (ДД.ММ.ГГГГ)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <TextBox x:Name="CalendarDateTextBox" Height="30"
+                                                 AutomationProperties.Name="Дата события"
+                                                 Style="{StaticResource Capricorn.TextBox}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Время (ЧЧ:ММ)" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <TextBox x:Name="CalendarTimeTextBox" Height="30"
+                                                 AutomationProperties.Name="Время события"
+                                                 Style="{StaticResource Capricorn.TextBox}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Длительность" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <ComboBox x:Name="CalendarDurationComboBox" Height="30"
+                                                  AutomationProperties.Name="Длительность события"
+                                                  Style="{StaticResource CyberComboBoxStyle}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Повтор" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <ComboBox x:Name="CalendarRecurrenceComboBox" Height="30"
+                                                  AutomationProperties.Name="Повтор события"
+                                                  Style="{StaticResource CyberComboBoxStyle}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Напомнить заранее" Foreground="#A6f0f1f5" FontSize="11" Margin="0,0,0,4" />
+                                        <ComboBox x:Name="CalendarRemindComboBox" Height="30"
+                                                  AutomationProperties.Name="Напомнить заранее"
+                                                  Style="{StaticResource CyberComboBoxStyle}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Height="30" Content="[НОВОЕ СОБЫТИЕ]"
+                                            Padding="12,5" Foreground="#f0f1f5" Style="{StaticResource CyberActionButtonStyle}"
+                                            Click="NewCalendarButton_Click" />
+                                    <Button Grid.Column="2" Height="30" Content="[СОХРАНИТЬ СОБЫТИЕ]"
+                                            Padding="12,5" Style="{StaticResource CyberSuccessButtonStyle}"
+                                            Click="SaveCalendarButton_Click" />
+                                </Grid>
+                                <TextBlock x:Name="CalendarStatusText" Foreground="#fe092b" FontSize="10" Margin="0,6,0,0" Visibility="Collapsed" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                        </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
             </TabControl>
 
             <Grid Grid.Row="3">

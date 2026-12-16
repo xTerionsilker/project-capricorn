@@ -11,6 +11,7 @@ public sealed class WpfHudWindowHost : IHudWindowHost
     private SettingsWindow? _activeSettingsWindow;
     private CommandTerminalWindow? _activeTerminalWindow;
     private UpdateDialogWindow? _activeUpdateDialog;
+    private ReminderAlertWindow? _activeReminderAlert;
     private MusicIslandWindow? _musicIslandWindow;
     private BatteryIslandWindow? _batteryIslandWindow;
     private PerformanceIslandWindow? _performanceIslandWindow;
@@ -87,7 +88,11 @@ public sealed class WpfHudWindowHost : IHudWindowHost
 
     public void ShowOrActivateSettingsWindow(SettingsWindowRequest r)
     {
-        if (TryActivateExistingWindow(_activeSettingsWindow, restoreMinimized: true)) return;
+        if (TryActivateExistingWindow(_activeSettingsWindow, restoreMinimized: true))
+        {
+            if (r.InitialTabIndex > 0) _activeSettingsWindow?.SelectTabIndex(r.InitialTabIndex);
+            return;
+        }
 
         _activeSettingsWindow = new SettingsWindow(r);
         _activeSettingsWindow.Closed += (_, _) => _activeSettingsWindow = null;
@@ -137,6 +142,28 @@ public sealed class WpfHudWindowHost : IHudWindowHost
         _activeUpdateDialog.Activate();
     }
 
+    public void ShowReminderAlert(
+        PlannerAlert alert,
+        ISoundPlayer? soundService,
+        Action onAcknowledge,
+        Action<TimeSpan> onSnooze,
+        Action? onOpenPlanner)
+    {
+        CloseReminderAlert();
+
+        _activeReminderAlert = new ReminderAlertWindow(alert, soundService, onAcknowledge, onSnooze, onOpenPlanner);
+        _activeReminderAlert.Closed += (_, _) => _activeReminderAlert = null;
+        _activeReminderAlert.Show();
+        _activeReminderAlert.Activate();
+    }
+
+    public void CloseReminderAlert()
+    {
+        ReminderAlertWindow? alert = _activeReminderAlert;
+        _activeReminderAlert = null;
+        alert?.CloseSilently();
+    }
+
     private static bool TryActivateExistingWindow(Window? window, bool restoreMinimized)
     {
         if (window is null || !window.IsLoaded) return false;
@@ -182,6 +209,7 @@ public sealed class WpfHudWindowHost : IHudWindowHost
             _activeTerminalWindow?.Close();
         }
         _activeUpdateDialog?.Close();
+        CloseReminderAlert();
         _activePowerOverlayWindow?.Close();
         _musicIslandWindow?.Close();
         _batteryIslandWindow?.Close();

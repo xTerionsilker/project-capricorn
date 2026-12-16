@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -31,6 +32,7 @@ internal static partial class Program
         presets ??= s.LaunchPresets;
         usbDrives ??= [];
         failedIds ??= [];
+        var (plannerReminders, plannerCalendar) = CreateSamplePlannerServices();
 
         return new SettingsWindowRequest(
             ScalePercent: s.ScalePercent,
@@ -99,7 +101,32 @@ internal static partial class Program
             UrlOpener: UrlOpener,
             LaunchPresets: presets,
             OnLaunchPresetsChanged: _ => { },
-            DefenderExclusion: new FakeDefenderExclusion());
+            DefenderExclusion: new FakeDefenderExclusion(),
+            Reminders: plannerReminders,
+            Calendar: plannerCalendar);
+    }
+
+    private static (ReminderService Reminders, CalendarService Calendar) CreateSamplePlannerServices()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "capricorn-render-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var reminders = new ReminderService(Path.Combine(directory, "reminders.json"));
+        var calendar = new CalendarService(Path.Combine(directory, "calendar.json"));
+        DateTime now = DateTime.Now;
+
+        reminders.Add("Позвонить маме", now.AddMinutes(25));
+        reminders.Add("Купить молоко, хлеб и очень длинное название задачи, которое не влезает в одну строку", now.Date.AddDays(1).AddHours(9));
+        reminders.Add("Просроченное дело: забрать посылку", now.AddMinutes(-40));
+
+        calendar.Add("Совещание с командой", "Подключиться за 5 минут, захватить отчёт за месяц.",
+            now.Date.AddHours(16), now.Date.AddHours(17), CalendarRecurrence.Weekly, 15);
+        calendar.Add("Пробежка в парке", null, now.Date.AddDays(-2).AddHours(8), null, CalendarRecurrence.Daily, 5);
+        calendar.Add("День рождения мамы", "Заказать цветы заранее и позвонить до обеда.",
+            now.Date.AddDays(1).AddHours(12), null, CalendarRecurrence.None, 60);
+        calendar.Add("Очень длинное название регулярного события календаря для проверки переноса строк", null,
+            now.Date.AddDays(2).AddHours(10), null, CalendarRecurrence.Monthly, 1440);
+
+        return (reminders, calendar);
     }
 
     private static void SelectTab(Window w, int index)

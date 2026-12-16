@@ -72,7 +72,10 @@ public sealed record SettingsWindowRequest(
     IExternalUrlOpenerService UrlOpener,
     IReadOnlyList<LaunchPreset> LaunchPresets,
     Action<List<LaunchPreset>> OnLaunchPresetsChanged,
-    IDefenderExclusionService DefenderExclusion);
+    IDefenderExclusionService DefenderExclusion,
+    IReminderService? Reminders = null,
+    ICalendarService? Calendar = null,
+    int InitialTabIndex = 0);
 
 public interface IHudWindowHost
 {
@@ -119,6 +122,15 @@ public interface IHudWindowHost
         SystemPowerAction action,
         ISoundPlayer soundService,
         Action performPowerOperation);
+
+    void ShowReminderAlert(
+        PlannerAlert alert,
+        ISoundPlayer? soundService,
+        Action onAcknowledge,
+        Action<TimeSpan> onSnooze,
+        Action? onOpenPlanner);
+
+    void CloseReminderAlert();
 
     void CloseAllSecondaryWindows(bool includeSettingsAndTerminal = true);
 }

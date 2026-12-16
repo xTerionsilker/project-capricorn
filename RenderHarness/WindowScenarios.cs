@@ -154,6 +154,39 @@ internal static partial class Program
         w.Hide();
     }
 
+    private static void ReminderAlertReminderScenario()
+    {
+        var alert = new PlannerAlert(
+            PlannerAlertKind.Reminder,
+            Guid.NewGuid(),
+            "Позвонить маме",
+            null,
+            DateTime.Now.AddMinutes(-5),
+            null,
+            true);
+        var w = new ReminderAlertWindow(alert, Sound, () => { }, _ => { }, () => { });
+        w.Show(); Pump(450);
+        Render(w, "reminder-alert");
+        w.Hide();
+    }
+
+    private static void ReminderAlertCalendarLongScenario()
+    {
+        DateTime start = DateTime.Now.AddMinutes(10);
+        var alert = new PlannerAlert(
+            PlannerAlertKind.CalendarEvent,
+            Guid.NewGuid(),
+            "Очень длинное название совещания с командой, которое должно переноситься по ширине окна без обрезки",
+            "Подключиться заранее, подготовить отчёт за месяц и длинный список вопросов для обсуждения на встрече с командой проекта.",
+            start.AddMinutes(-15),
+            start,
+            false);
+        var w = new ReminderAlertWindow(alert, Sound, () => { }, _ => { }, () => { });
+        w.Show(); Pump(450);
+        Render(w, "reminder-alert-calendar-long");
+        w.Hide();
+    }
+
     private static void BubbleShort()
     {
         var w = new SpeechBubbleWindow();

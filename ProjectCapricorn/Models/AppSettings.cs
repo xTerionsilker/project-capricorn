@@ -69,7 +69,8 @@ public class AppSettings
     [
         new SettingKeybind { Setting = BindableSetting.ResourceLimit, Modifiers = ModifierKeys.Control | ModifierKeys.Alt, Key = Key.Space },
         new SettingKeybind { Setting = BindableSetting.DiscordRpc, Modifiers = ModifierKeys.Control | ModifierKeys.Alt, Key = Key.A },
-        new SettingKeybind { Setting = BindableSetting.FocusMode, Modifiers = ModifierKeys.Control | ModifierKeys.Alt, Key = Key.Z }
+        new SettingKeybind { Setting = BindableSetting.FocusMode, Modifiers = ModifierKeys.Control | ModifierKeys.Alt, Key = Key.Z },
+        new SettingKeybind { Setting = BindableSetting.OpenPlanner, Modifiers = ModifierKeys.Control | ModifierKeys.Alt, Key = Key.P }
     ];
 }
 

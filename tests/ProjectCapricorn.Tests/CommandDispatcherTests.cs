@@ -1,3 +1,4 @@
+using System.IO;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 using Xunit;
@@ -26,7 +27,12 @@ public class CommandDispatcherTests
         IYouTubeService? youTube = null,
         IFocusModeService? focusMode = null,
         IPerformanceService? performance = null,
-        IReadOnlyList<LaunchPreset>? launchPresets = null) =>
+        IReadOnlyList<LaunchPreset>? launchPresets = null,
+        IReminderService? reminders = null,
+        ICalendarService? calendar = null,
+        Func<PlannerAlertResponse, TimeSpan, bool>? plannerAlertHandler = null,
+        Action? openPlanner = null,
+        Func<DateTime>? plannerClock = null) =>
         new(
             media ?? new FakeMusicMediaService(),
             bubble ?? new RecordingBubblePresenter(),
@@ -45,7 +51,12 @@ public class CommandDispatcherTests
             youTube: youTube ?? new FakeYouTubeService(),
             focusMode: focusMode,
             performance: performance,
-            launchPresetsProvider: launchPresets is null ? null : () => launchPresets);
+            launchPresetsProvider: launchPresets is null ? null : () => launchPresets,
+            reminders: reminders,
+            calendar: calendar,
+            plannerAlertHandler: plannerAlertHandler,
+            openPlanner: openPlanner,
+            plannerClock: plannerClock);
     [Theory]
     [InlineData("гугл погода в москве", "https://www.google.com/search?q=%D0%BF%D0%BE%D0%B3%D0%BE%D0%B4%D0%B0%20%D0%B2%20%D0%BC%D0%BE%D1%81%D0%BA%D0%B2%D0%B5")]
     [InlineData("загугли C# 13", "https://www.google.com/search?q=C%23%2013")]
@@ -225,8 +236,9 @@ public class CommandDispatcherTests
     {
         var categories = ProjectCapricorn.Views.HelpWindow.GetCategories();
 
-        Assert.Equal(7, categories.Count);
+        Assert.Equal(8, categories.Count);
         Assert.Contains(categories, c => c.Title.Contains("ПРЕСЕТЫ", StringComparison.Ordinal));
+        Assert.Contains(categories, c => c.Title.Contains("ПЛАН", StringComparison.Ordinal));
         foreach (var category in categories)
         {
             Assert.False(string.IsNullOrWhiteSpace(category.Title));
@@ -240,6 +252,212 @@ public class CommandDispatcherTests
                 Assert.False(string.IsNullOrWhiteSpace(cmd.Description));
             }
         }
+    }
+
+    private static readonly DateTime PlannerNow = new(2026, 5, 4, 10, 0, 0);
+
+    private static string CreatePlannerTempFile(string name) =>
+        Path.Combine(Path.GetTempPath(), "capricorn-planner-tests-" + Guid.NewGuid().ToString("N"), name);
+
+    private static void DeletePlannerTempDirectory(string filePath)
+    {
+        string? directory = Path.GetDirectoryName(filePath);
+        if (!string.IsNullOrEmpty(directory) && Directory.Exists(directory))
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Execute_ReminderCreateRelative_CreatesReminderAndShowsBubble()
+    {
+        string file = CreatePlannerTempFile("reminders.json");
+        try
+        {
+            var reminders = new ReminderService(file, () => PlannerNow);
+            var bubble = new RecordingBubblePresenter();
+            var dispatcher = CreateDispatcher(bubble: bubble, reminders: reminders, plannerClock: () => PlannerNow);
+
+            bool result = dispatcher.Execute("напомни через 10 минут позвонить маме");
+
+            Assert.True(result);
+            ReminderItem item = Assert.Single(reminders.GetAll());
+            Assert.Equal("позвонить маме", item.Title);
+            Assert.Equal(PlannerNow.AddMinutes(10), item.DueAt);
+            Assert.Equal("[PLAN//REMIND]", bubble.LastHeader);
+            Assert.Contains("позвонить маме", bubble.LastMessage);
+        }
+        finally { DeletePlannerTempDirectory(file); }
+    }
+
+    [Fact]
+    public void Execute_ReminderCreateTomorrowMorning_ParsesAbsoluteTime()
+    {
+        string file = CreatePlannerTempFile("reminders.json");
+        try
+        {
+            var reminders = new ReminderService(file, () => PlannerNow);
+            var dispatcher = CreateDispatcher(reminders: reminders, plannerClock: () => PlannerNow);
+
+            Assert.True(dispatcher.Execute("напомни завтра в 9 утра купить молоко"));
+
+            ReminderItem item = Assert.Single(reminders.GetAll());
+            Assert.Equal("купить молоко", item.Title);
+            Assert.Equal(new DateTime(2026, 5, 5, 9, 0, 0), item.DueAt);
+        }
+        finally { DeletePlannerTempDirectory(file); }
+    }
+
+    [Fact]
+    public void Execute_ReminderCreateWithoutTimeOrTitle_ShowsErrorAndCreatesNothing()
+    {
+        string file = CreatePlannerTempFile("reminders.json");
+        try
+        {
+            var reminders = new ReminderService(file, () => PlannerNow);
+            var bubble = new RecordingBubblePresenter();
+            var dispatcher = CreateDispatcher(bubble: bubble, reminders: reminders, plannerClock: () => PlannerNow);
+
+            Assert.True(dispatcher.Execute("напомни позвонить маме"));
+            Assert.Equal("[PLAN//ERROR]", bubble.LastHeader);
+            Assert.True(dispatcher.Execute("напомни через 10 минут"));
+            Assert.Empty(reminders.GetAll());
+        }
+        finally { DeletePlannerTempDirectory(file); }
+    }
+
+    [Fact]
+    public void Execute_ReminderDelete_PendingSelectionBySpokenNumber()
+    {
+        string file = CreatePlannerTempFile("reminders.json");
+        try
+        {
+            var reminders = new ReminderService(file, () => PlannerNow);
+            reminders.Add("первое дело", PlannerNow.AddHours(1));
+            reminders.Add("второе дело", PlannerNow.AddHours(2));
+            var bubble = new RecordingBubblePresenter();
+            var dispatcher = CreateDispatcher(bubble: bubble, reminders: reminders, plannerClock: () => PlannerNow);
+
+            Assert.True(dispatcher.Execute("удали напоминание"));
+            Assert.True(dispatcher.HasPendingSelection);
+            Assert.Contains("Что удалить", bubble.LastMessage);
+
+            Assert.True(dispatcher.Execute("второй"));
+
+            ReminderItem remaining = Assert.Single(reminders.GetAll());
+            Assert.Equal("первое дело", remaining.Title);
+            Assert.Contains("второе дело", bubble.LastMessage);
+        }
+        finally { DeletePlannerTempDirectory(file); }
+    }
+
+    [Fact]
+    public void Execute_ReminderDeleteByNumberAndRescheduleAndComplete()
+    {
+        string file = CreatePlannerTempFile("reminders.json");
+        try
+        {
+            var reminders = new ReminderService(file, () => PlannerNow);
+            reminders.Add("первое дело", PlannerNow.AddHours(1));
+            reminders.Add("второе дело", PlannerNow.AddHours(2));
+            var dispatcher = CreateDispatcher(reminders: reminders, plannerClock: () => PlannerNow);
+
+            Assert.True(dispatcher.Execute("перенеси напоминание 2 на завтра в 9"));
+            Assert.Equal(new DateTime(2026, 5, 5, 9, 0, 0), reminders.GetAll()[1].DueAt);
+
+            Assert.True(dispatcher.Execute("выполни напоминание 1"));
+            Assert.Single(reminders.GetAll());
+
+            Assert.True(dispatcher.Execute("удали напоминание 1"));
+            Assert.Empty(reminders.GetAll());
+        }
+        finally { DeletePlannerTempDirectory(file); }
+    }
+
+    [Fact]
+    public void Execute_CalendarCreateWeekly_ParsesRecurrenceWeekdayAndTime()
+    {
+        string file = CreatePlannerTempFile("calendar.json");
+        try
+        {
+            var calendar = new CalendarService(file, () => PlannerNow);
+            var dispatcher = CreateDispatcher(calendar: calendar, plannerClock: () => PlannerNow);
+
+            Assert.True(dispatcher.Execute("создай событие каждую неделю в среду в 14 совещание"));
+
+            CalendarEvent item = Assert.Single(calendar.GetAll());
+            Assert.Equal("совещание", item.Title);
+            Assert.Equal(CalendarRecurrence.Weekly, item.Recurrence);
+            Assert.Equal(new DateTime(2026, 5, 6, 14, 0, 0), item.StartAt);
+        }
+        finally { DeletePlannerTempDirectory(file); }
+    }
+
+    [Fact]
+    public void Execute_CalendarQueryTomorrow_ShowsEventTitle()
+    {
+        string file = CreatePlannerTempFile("calendar.json");
+        try
+        {
+            var calendar = new CalendarService(file, () => PlannerNow);
+            calendar.Add("созвон с командой", null, new DateTime(2026, 5, 5, 14, 0, 0), null,
+                CalendarRecurrence.None, 15);
+            var bubble = new RecordingBubblePresenter();
+            var dispatcher = CreateDispatcher(bubble: bubble, calendar: calendar, plannerClock: () => PlannerNow);
+
+            Assert.True(dispatcher.Execute("что у меня завтра"));
+
+            Assert.Contains("созвон с командой", bubble.LastMessage);
+        }
+        finally { DeletePlannerTempDirectory(file); }
+    }
+
+    [Fact]
+    public void Execute_CalendarDelete_PendingSelection()
+    {
+        string file = CreatePlannerTempFile("calendar.json");
+        try
+        {
+            var calendar = new CalendarService(file, () => PlannerNow);
+            calendar.Add("стендап", null, PlannerNow.AddHours(3), null, CalendarRecurrence.Daily, 15);
+            var dispatcher = CreateDispatcher(calendar: calendar, plannerClock: () => PlannerNow);
+
+            Assert.True(dispatcher.Execute("удали событие"));
+            Assert.True(dispatcher.HasPendingSelection);
+            Assert.True(dispatcher.Execute("первый"));
+            Assert.Empty(calendar.GetAll());
+        }
+        finally { DeletePlannerTempDirectory(file); }
+    }
+
+    [Fact]
+    public void Execute_PlannerAlertResponse_DelegatesAckAndSnooze()
+    {
+        PlannerAlertResponse? recordedResponse = null;
+        TimeSpan recordedDelay = default;
+        var dispatcher = CreateDispatcher(plannerAlertHandler: (response, delay) =>
+        {
+            recordedResponse = response;
+            recordedDelay = delay;
+            return true;
+        });
+
+        Assert.True(dispatcher.Execute("готово"));
+        Assert.Equal(PlannerAlertResponse.Acknowledge, recordedResponse);
+
+        Assert.True(dispatcher.Execute("отложи на полчаса"));
+        Assert.Equal(PlannerAlertResponse.Snooze, recordedResponse);
+        Assert.Equal(TimeSpan.FromMinutes(30), recordedDelay);
+    }
+
+    [Fact]
+    public void Execute_OpenPlanner_InvokesCallback()
+    {
+        bool invoked = false;
+        var dispatcher = CreateDispatcher(openPlanner: () => invoked = true);
+
+        Assert.True(dispatcher.Execute("открой календарь"));
+        Assert.True(invoked);
     }
 
     private sealed class FakeFocusModeService : IFocusModeService

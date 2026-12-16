@@ -29,4 +29,6 @@ public sealed record AppCoordinatorServices(
     IPerformanceService Performance,
     IExternalUrlOpenerService UrlOpener,
     string AppVersion,
-    IDefenderExclusionService DefenderExclusion);
+    IDefenderExclusionService DefenderExclusion,
+    IReminderService Reminders,
+    ICalendarService Calendar);

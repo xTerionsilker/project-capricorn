@@ -428,6 +428,12 @@ public sealed partial class AppCoordinator
     private void OnHotkeyPressed(SettingKeybind bind)
     {
         if (_isShuttingDown) return;
+        if (bind.Setting == BindableSetting.OpenPlanner)
+        {
+            OpenSettingsToPlannerTab();
+            _soundService.Play(SoundEffect.UiClick);
+            return;
+        }
         bool newValue = ToggleSettingByBind(bind.Setting);
         _windowHost.SyncSettingsWindowToggles(_settings);
         _soundService.Play(SoundEffect.UiClick);

@@ -74,7 +74,7 @@ hide → `CancelPendingCollapse`); пара «chamfer + угловые скоб�
 
 - **4a — ✅ сделано:** `CommandDispatcher.SystemHandlers.cs` (~690 строк) разнесён
   по доменным partials того же класса: `.Cleanup.cs` (реестр/TEMP/браузеры),
-  `.VolumePower.cs` (громкость и питание), `.Programs.cs` (launch/kill,
+  `.VolumePower.cs` (громкость и питание), `.Planner.cs` (напоминания/календарь), `.Programs.cs` (launch/kill,
   pending-selection и общие хелперы `ExtractPrefixArgument`/`FormatNumberedList`,
   используемые несколькими доменами), `.YouTube.cs`. Роутинг на `FrozenSet`
   и поведение не менялись; проверка — build 0/0, тесты 313/313.

@@ -126,6 +126,8 @@ public partial class SettingsWindow : Window
         _updateService = r.UpdateService;
         _urlOpener = r.UrlOpener;
         _defenderExclusion = r.DefenderExclusion;
+        _reminders = r.Reminders;
+        _calendar = r.Calendar;
         DefenderFolderText.Text = $"Папка приложения: {_defenderExclusion.AppFolderPath}";
         _onResourceLimitChanged = r.OnResourceLimitChanged;
         _onKeybindsChanged = r.OnKeybindsChanged;
@@ -208,6 +210,7 @@ public partial class SettingsWindow : Window
         BindSettingComboBox.SelectedIndex = 0;
         RefreshKeybindsList();
         RefreshLaunchPresetsList();
+        InitializePlannerTab();
         EffectsSelectedMonitorCheckBox.IsChecked = r.EffectsOnSelectedMonitorOnly;
         MusicIslandEnabledCheckBox.IsChecked = r.MusicIslandEnabled;
         MusicProviderComboBox.ItemsSource = MusicProviderLabels;
@@ -248,6 +251,11 @@ public partial class SettingsWindow : Window
         _lastGlitchIndex = glitchIndex;
         _lastSoundPercent = volumePercent;
         _lastMicGainPercent = micGainPercent;
+        if (r.InitialTabIndex >= 0 && r.InitialTabIndex < SettingsTabControl.Items.Count)
+        {
+            SettingsTabControl.SelectedIndex = r.InitialTabIndex;
+        }
+
         _isInitialized = true;
 
         _micMonitor.LevelChanged += OnMicrophoneMonitorLevelChanged;
@@ -264,6 +272,8 @@ public partial class SettingsWindow : Window
         Closed += (_, _) =>
         {
             _reminderCountdownTimer.Stop();
+            if (_reminders is not null) _reminders.Changed -= OnPlannerServiceChanged;
+            if (_calendar is not null) _calendar.Changed -= OnPlannerServiceChanged;
             _micMonitor.LevelChanged -= OnMicrophoneMonitorLevelChanged;
             _micMonitor.Dispose();
         };
@@ -433,5 +443,6 @@ public partial class SettingsWindow : Window
         ResourceLimitCheckBox.IsChecked = settings.ResourceLimitEnabled;
         _isInitialized = true;
         SyncReminderCountdownTimer();
+        RefreshPlannerLists();
     }
 }

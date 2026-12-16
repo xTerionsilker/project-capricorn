@@ -25,6 +25,11 @@ public partial class CommandDispatcher
     private readonly Action? _shutdownApp;
     private readonly Action<SystemPowerAction, Action>? _executePowerWithAnimation;
     private readonly Func<IReadOnlyList<LaunchPreset>>? _launchPresetsProvider;
+    private readonly IReminderService? _reminders;
+    private readonly ICalendarService? _calendar;
+    private readonly Func<PlannerAlertResponse, TimeSpan, bool>? _plannerAlertHandler;
+    private readonly Action? _openPlanner;
+    private readonly Func<DateTime> _plannerClock;
     private readonly Lock _selectionLock = new();
     private PendingSelection? _pendingSelection;
 
@@ -32,15 +37,20 @@ public partial class CommandDispatcher
     {
         Launch,
         Kill,
-        YouTube
+        YouTube,
+        ReminderDelete,
+        CalendarDelete
     }
+
+    private sealed record PlannerSelectionItem(Guid Id, string Title, string Label);
 
     private sealed record PendingSelection(
         PendingSelectionKind Kind,
         IReadOnlyList<ProgramCandidate>? LaunchItems,
         IReadOnlyList<ProcessCandidate>? KillItems,
         IReadOnlyList<YouTubeVideoCandidate>? YouTubeItems,
-        DateTime ExpiresAtUtc);
+        DateTime ExpiresAtUtc,
+        IReadOnlyList<PlannerSelectionItem>? PlannerItems = null);
 
     private static readonly TimeSpan SelectionTimeout = TimeSpan.FromSeconds(30);
     private const int DefaultVolumeStep = 10;
@@ -203,7 +213,12 @@ public partial class CommandDispatcher
         IYouTubeService? youTube = null,
         IFocusModeService? focusMode = null,
         IPerformanceService? performance = null,
-        Func<IReadOnlyList<LaunchPreset>>? launchPresetsProvider = null)
+        Func<IReadOnlyList<LaunchPreset>>? launchPresetsProvider = null,
+        IReminderService? reminders = null,
+        ICalendarService? calendar = null,
+        Func<PlannerAlertResponse, TimeSpan, bool>? plannerAlertHandler = null,
+        Action? openPlanner = null,
+        Func<DateTime>? plannerClock = null)
     {
         _musicMedia = musicMedia ?? throw new ArgumentNullException(nameof(musicMedia));
         _bubble = bubble ?? throw new ArgumentNullException(nameof(bubble));
@@ -218,6 +233,11 @@ public partial class CommandDispatcher
         _focusMode = focusMode;
         _performance = performance;
         _launchPresetsProvider = launchPresetsProvider;
+        _reminders = reminders;
+        _calendar = calendar;
+        _plannerAlertHandler = plannerAlertHandler;
+        _openPlanner = openPlanner;
+        _plannerClock = plannerClock ?? (() => DateTime.Now);
         _sound = sound;
         _urlOpener = urlOpener ?? throw new ArgumentNullException(nameof(urlOpener));
         _checkUpdates = checkUpdates;
@@ -275,6 +295,7 @@ public partial class CommandDispatcher
         if (TryHandleVolumeCommand(cmd, out bool volumeHandled)) return volumeHandled;
         if (TryHandlePowerCommand(cmd, out bool powerHandled)) return powerHandled;
         if (TryHandleYouTubeCommand(trimmed, cmd, out bool youTubeHandled)) return youTubeHandled;
+        if (TryHandlePlannerCommand(trimmed, cmd, out bool plannerHandled)) return plannerHandled;
         if (TryHandleLaunchPresetCommand(trimmed, out bool presetHandled)) return presetHandled;
         if (TryHandleLaunchCommand(trimmed, out bool launchHandled)) return launchHandled;
         if (TryHandleKillCommand(trimmed, out bool killHandled)) return killHandled;

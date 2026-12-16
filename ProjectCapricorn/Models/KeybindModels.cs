@@ -13,7 +13,8 @@ public enum BindableSetting
     EffectsOnSelectedMonitorOnly = 6,
     AutoCheckUpdates = 7,
     FocusMode = 8,
-    PerformanceIsland = 9
+    PerformanceIsland = 9,
+    OpenPlanner = 10
 }
 
 public sealed class SettingKeybind
@@ -38,6 +39,7 @@ public static class KeybindFormatter
         BindableSetting.AutoCheckUpdates => "Автопроверка обновлений",
         BindableSetting.FocusMode => "Фокус / не беспокоить",
         BindableSetting.PerformanceIsland => "Островок телеметрии",
+        BindableSetting.OpenPlanner => "Открыть план [08]",
         _ => throw new ArgumentOutOfRangeException(nameof(setting), setting, "Неизвестная настройка для бинда.")
     };
 

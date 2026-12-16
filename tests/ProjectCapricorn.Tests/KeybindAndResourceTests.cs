@@ -21,13 +21,13 @@ public class KeybindAndResourceTests
     private static void AssertDefaultKeybinds(List<SettingKeybind> keybinds)
     {
         var modifiers = ModifierKeys.Control | ModifierKeys.Alt;
-        Assert.Equal(3, keybinds.Count);
+        Assert.Equal(4, keybinds.Count);
         Assert.Equal(
-            [BindableSetting.ResourceLimit, BindableSetting.DiscordRpc, BindableSetting.FocusMode],
+            [BindableSetting.ResourceLimit, BindableSetting.DiscordRpc, BindableSetting.FocusMode, BindableSetting.OpenPlanner],
             keybinds.Select(b => b.Setting).ToArray());
         Assert.All(keybinds, bind => Assert.Equal(modifiers, bind.Modifiers));
-        Assert.Equal([Key.Space, Key.A, Key.Z], keybinds.Select(b => b.Key).ToArray());
-        Assert.Equal(3, keybinds.Select(b => b.Id).Distinct().Count());
+        Assert.Equal([Key.Space, Key.A, Key.Z, Key.P], keybinds.Select(b => b.Key).ToArray());
+        Assert.Equal(4, keybinds.Select(b => b.Id).Distinct().Count());
         Assert.All(keybinds, bind => Assert.NotEqual(Guid.Empty, bind.Id));
     }
 

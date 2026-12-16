@@ -33,8 +33,11 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private readonly IPerformanceService _performance;
     private readonly IExternalUrlOpenerService _urlOpener;
     private readonly IDefenderExclusionService _defenderExclusion;
+    private readonly IReminderService _reminders;
+    private readonly ICalendarService _calendar;
     private readonly IHudWindowHost _windowHost;
     private readonly string _appVersion;
+    private PlannerAlert? _activePlannerAlert;
 
     private UpdateInfo? _pendingUpdateInfo;
     private bool _isAutoUpdating;
@@ -46,6 +49,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
     private readonly IUiTimer _usbWatchTimer;
     private readonly IUiTimer _transcriptHideTimer;
     private readonly IUiTimer _performancePollTimer;
+    private readonly IUiTimer _plannerTimer;
     private readonly Random _rand = new();
     private DateTimeOffset? _nextSelfReminderUtc;
 
@@ -100,6 +104,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _performance = services.Performance;
         _urlOpener = services.UrlOpener;
         _defenderExclusion = services.DefenderExclusion;
+        _reminders = services.Reminders;
+        _calendar = services.Calendar;
         _appVersion = services.AppVersion;
 
         _mediaPollTimer = _dispatcher.CreateTimer();
@@ -109,6 +115,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _usbWatchTimer = _dispatcher.CreateTimer();
         _transcriptHideTimer = _dispatcher.CreateTimer();
         _performancePollTimer = _dispatcher.CreateTimer();
+        _plannerTimer = _dispatcher.CreateTimer();
         _settings = _settingsService.Load();
         _launchedViaUsb = launchedViaUsb;
         _usbTriggerSerial = !string.IsNullOrWhiteSpace(usbTriggerSerial)
@@ -136,7 +143,11 @@ public sealed partial class AppCoordinator : IHudCoordinator
             youTube: services.YouTubeService,
             focusMode: _focusMode,
             performance: _performance,
-            launchPresetsProvider: () => _settings.LaunchPresets);
+            launchPresetsProvider: () => _settings.LaunchPresets,
+            reminders: _reminders,
+            calendar: _calendar,
+            plannerAlertHandler: HandlePlannerAlertVoiceResponse,
+            openPlanner: OpenSettingsToPlannerTab);
     }
 
     public void Initialize()
@@ -185,6 +196,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
 
         _selfReminderTimer.Tick += SelfReminderTimer_Tick;
         ScheduleNextSelfReminder();
+
+        InitializePlanner();
 
         _fullscreenCheckTimer.Interval = TimeSpan.FromSeconds(2);
         _fullscreenCheckTimer.Tick += (_, _) => CheckFullscreenAppState();
@@ -242,7 +255,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
 
     public void OpenSettingsWindow() => _windowHost.ShowOrActivateSettingsWindow(BuildSettingsWindowRequest());
 
-    private SettingsWindowRequest BuildSettingsWindowRequest() => new(
+    private SettingsWindowRequest BuildSettingsWindowRequest(int initialTabIndex = 0) => new(
         _settings.ScalePercent,
         _settings.IdleTimeoutSeconds,
         _settings.ScreenGlitchLevel,
@@ -309,7 +322,10 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _urlOpener,
         _settings.LaunchPresets,
         OnLaunchPresetsChanged,
-        _defenderExclusion);
+        _defenderExclusion,
+        _reminders,
+        _calendar,
+        initialTabIndex);
 
     private bool OnAutoStartChanged(bool enabled)
     {
@@ -475,6 +491,8 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _isShuttingDown = true;
         _nextSelfReminderUtc = null;
         _selfReminderTimer.Stop();
+        _plannerTimer.Stop();
+        _activePlannerAlert = null;
         _usbWatchTimer.Stop();
         _transcriptHideTimer.Stop();
         _windowHost.CloseAllSecondaryWindows(includeSettingsAndTerminal: true);
@@ -486,13 +504,15 @@ public sealed partial class AppCoordinator : IHudCoordinator
         if (_disposed) return;
         _disposed = true;
         _isShuttingDown = true;
+        _reminders.Changed -= OnPlannerDataChanged;
+        _calendar.Changed -= OnPlannerDataChanged;
         _windowHost.CloseAllSecondaryWindows(includeSettingsAndTerminal: false);
         _focusMode.StateChanged -= OnFocusModeStateChanged;
 
         IUiTimer[] timers =
         [
             _selfReminderTimer, _fullscreenCheckTimer, _usbWatchTimer,
-            _mediaPollTimer, _batteryPollTimer, _transcriptHideTimer, _performancePollTimer
+            _mediaPollTimer, _batteryPollTimer, _transcriptHideTimer, _performancePollTimer, _plannerTimer
         ];
         foreach (var timer in timers)
         {
