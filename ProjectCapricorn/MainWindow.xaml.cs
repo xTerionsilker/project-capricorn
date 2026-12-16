@@ -141,7 +141,18 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         _trailOverlay.SyncBounds(_coordinator.GetGlitchTargetBounds()?.ToWpfRect());
 
         _coordinator.Initialize();
-        PlayMaterializeAnimation(forShutdown: false);
+        if (_coordinator.Settings.FirstRunCompleted)
+        {
+            PlayMaterializeAnimation(forShutdown: false);
+        }
+        else
+        {
+            // Первый запуск: сцена «взлома» вместо обычной материализации;
+            // по завершении оверлей вызовет PlayStartupMaterialize(isFirstRun: true).
+            // Idle-таймер на время сцены обнуляем, чтобы Капри не «ушла» молнией посреди взлома.
+            ResetIdleTimer();
+            _coordinator.ShowFirstRunIntrusion();
+        }
     }
 
     private void IdleTimer_Tick(object? sender, EventArgs e)

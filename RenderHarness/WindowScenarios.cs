@@ -255,6 +255,17 @@ internal static partial class Program
         w.Hide();
     }
 
+    private static void FirstRunIntrusionScenario()
+    {
+        var w = new FirstRunIntrusionOverlayWindow(new Rect(0, 0, 900, 600), Sound, () => { }, () => { });
+        w.Show(); Pump(900);
+        Render(w, "first-run-intrusion-early");
+        Pump(2900);
+        Render(w, "first-run-intrusion-reveal");
+        w.Close();
+        Pump(200);
+    }
+
     private static void ScreenGlitchScenario()
     {
         var w = new ScreenGlitchOverlayWindow();

@@ -229,6 +229,37 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _ = CheckForUpdatesOnStartupAsync();
     }
 
+    public void ShowFirstRunIntrusion()
+    {
+        if (_settings.FirstRunCompleted || _isShuttingDown || _disposed) return;
+
+        try
+        {
+            _windowHost.ShowFirstRunIntrusionOverlay(
+                GetGlitchTargetBounds(),
+                _soundService,
+                () => _screenGlitchService.TriggerBurst(ScreenGlitchLevel.Strong, 260),
+                CompleteFirstRunIntrusion);
+        }
+        catch
+        {
+            // Оверлей не поднялся — не оставляем Капри невидимой и помечаем первый запуск пройденным.
+            CompleteFirstRunIntrusion();
+        }
+    }
+
+    private void CompleteFirstRunIntrusion()
+    {
+        if (!_settings.FirstRunCompleted)
+        {
+            _settings.FirstRunCompleted = true;
+            SaveSettings();
+        }
+
+        if (_isShuttingDown || _disposed) return;
+        _dispatcher.BeginInvoke(() => _window.PlayStartupMaterialize(isFirstRun: true));
+    }
+
     public async Task CheckUsbDrivePresenceAsync()
     {
         if (!_launchedViaUsb || _isShuttingDown || _isUsbCheckInFlight) return;
@@ -360,6 +391,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         AppSettings defaults = _settingsService.Reset();
         _settings.SkippedUpdateVersion = null;
         _settings.LastUpdateCheckUtc = null;
+        _settings.FirstRunCompleted = false;
         _settings.UsbTriggerVolumeSerial = null;
         _settings.UsbTriggerDriveLabel = null;
         _usbTriggerService.TryConfigure(null, out _);

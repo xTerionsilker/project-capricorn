@@ -302,6 +302,34 @@ public class SettingsTests
     }
 
     [Fact]
+    public void AppSettings_DefaultFirstRunCompleted_IsFalse()
+    {
+        var settings = new AppSettings();
+
+        Assert.False(settings.FirstRunCompleted);
+    }
+
+    [Fact]
+    public void SettingsService_SaveLoad_RoundTripsFirstRunCompleted()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"CapriSettingsTest_{Guid.NewGuid():N}");
+        string settingsPath = Path.Combine(tempDir, "settings.json");
+        try
+        {
+            var service = new SettingsService(settingsPath);
+            service.Save(new AppSettings { FirstRunCompleted = true });
+
+            AppSettings reloaded = service.Load();
+
+            Assert.True(reloaded.FirstRunCompleted);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
     public void SettingsService_Reset_RestoresAllDefaultsAndPersists()
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"CapriSettingsTest_{Guid.NewGuid():N}");

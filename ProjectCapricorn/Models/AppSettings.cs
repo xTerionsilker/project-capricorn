@@ -58,6 +58,7 @@ public class AppSettings
     public int SelfReminderMaxMinutes { get; set; } = 30;
     public bool FocusModeEnabled { get; set; }
     public bool ResourceLimitEnabled { get; set; }
+    public bool FirstRunCompleted { get; set; }
     public string? UsbTriggerVolumeSerial { get; set; }
     public string? UsbTriggerDriveLabel { get; set; }
     public List<LaunchPreset> LaunchPresets { get; set; } =

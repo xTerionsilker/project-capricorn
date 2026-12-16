@@ -88,6 +88,7 @@ internal sealed class FakeCoordinator : IHudCoordinator
     public IScreenGlitchService ScreenGlitch { get; } = new FakeGlitch();
     public bool HasPendingSelection => false;
     public void Initialize() { }
+    public void ShowFirstRunIntrusion() { }
     public Task CheckUsbDrivePresenceAsync() => Task.CompletedTask;
     public DisplayMonitorInfo GetSelectedMonitor() =>
         new(@"\\.\DISPLAY1", "DISPLAY1 1920x1080", new Rect(0, 0, 1920, 1080), new Rect(0, 0, 1920, 1040), true);
@@ -160,6 +161,7 @@ internal static partial class Program
         ("battery-many-long", BatteryManyLong),
         ("power-shutdown", PowerShutdown),
         ("power-lock", PowerLock),
+        ("first-run-intrusion", FirstRunIntrusionScenario),
         ("screen-glitch", ScreenGlitchScenario),
         ("glitch-trail", GlitchTrailScenario),
         ("lightning", LightningScenario),

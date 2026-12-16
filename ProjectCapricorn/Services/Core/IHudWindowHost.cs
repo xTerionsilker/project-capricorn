@@ -123,6 +123,12 @@ public interface IHudWindowHost
         ISoundPlayer soundService,
         Action performPowerOperation);
 
+    void ShowFirstRunIntrusionOverlay(
+        ScreenBounds? targetBounds,
+        ISoundPlayer soundService,
+        Action onGlitchBurst,
+        Action onCompleted);
+
     void ShowReminderAlert(
         PlannerAlert alert,
         ISoundPlayer? soundService,

@@ -17,6 +17,7 @@ public sealed class WpfHudWindowHost : IHudWindowHost
     private PerformanceIslandWindow? _performanceIslandWindow;
     private SpeechTranscriptWindow? _transcriptWindow;
     private PowerTransitionOverlayWindow? _activePowerOverlayWindow;
+    private FirstRunIntrusionOverlayWindow? _activeFirstRunOverlayWindow;
     private readonly IslandLayoutCoordinator _islandLayout = new();
 
     public void ApplyIslandAnchors(IslandAnchors anchors) => _islandLayout.SetAnchors(anchors);
@@ -201,6 +202,33 @@ public sealed class WpfHudWindowHost : IHudWindowHost
         overlay.Show();
     }
 
+    public void ShowFirstRunIntrusionOverlay(
+        ScreenBounds? targetBounds,
+        ISoundPlayer soundService,
+        Action onGlitchBurst,
+        Action onCompleted)
+    {
+        if (_activeFirstRunOverlayWindow != null) return;
+
+        Rect bounds = targetBounds?.ToWpfRect() ?? new Rect(
+            SystemParameters.VirtualScreenLeft,
+            SystemParameters.VirtualScreenTop,
+            SystemParameters.VirtualScreenWidth,
+            SystemParameters.VirtualScreenHeight);
+
+        var overlay = new FirstRunIntrusionOverlayWindow(bounds, soundService, onGlitchBurst, onCompleted);
+        overlay.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_activeFirstRunOverlayWindow, overlay))
+            {
+                _activeFirstRunOverlayWindow = null;
+            }
+        };
+        _activeFirstRunOverlayWindow = overlay;
+        overlay.Show();
+        overlay.Activate();
+    }
+
     public void CloseAllSecondaryWindows(bool includeSettingsAndTerminal = true)
     {
         if (includeSettingsAndTerminal)
@@ -211,6 +239,8 @@ public sealed class WpfHudWindowHost : IHudWindowHost
         _activeUpdateDialog?.Close();
         CloseReminderAlert();
         _activePowerOverlayWindow?.Close();
+        _activeFirstRunOverlayWindow?.Close();
+        _activeFirstRunOverlayWindow = null;
         _musicIslandWindow?.Close();
         _batteryIslandWindow?.Close();
         _performanceIslandWindow?.Close();

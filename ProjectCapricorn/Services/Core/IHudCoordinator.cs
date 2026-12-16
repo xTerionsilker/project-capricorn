@@ -13,6 +13,7 @@ public interface IHudCoordinator : IDisposable
     bool HasPendingSelection { get; }
 
     void Initialize();
+    void ShowFirstRunIntrusion();
     Task CheckUsbDrivePresenceAsync();
     DisplayMonitorInfo GetSelectedMonitor();
     ScreenBounds? GetGlitchTargetBounds();

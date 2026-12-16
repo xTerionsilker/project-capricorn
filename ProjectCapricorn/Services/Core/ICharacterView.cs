@@ -17,6 +17,7 @@ public interface ICharacterView
         string? status = null,
         int displaySeconds = 3,
         bool suppressDefaultArrivalMessage = false);
+    void PlayStartupMaterialize(bool isFirstRun);
     void ApplyScale(double scalePercent);
     void SyncTrailOverlayBounds(ScreenBounds? bounds);
     void MoveToMonitorCenter(DisplayMonitorInfo monitor);

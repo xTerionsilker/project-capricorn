@@ -224,7 +224,10 @@ public partial class MainWindow
         }
     }
 
-    private void PlayMaterializeAnimation(bool forShutdown)
+    public void PlayStartupMaterialize(bool isFirstRun) =>
+        PlayMaterializeAnimation(forShutdown: false, isFirstRun: isFirstRun);
+
+    private void PlayMaterializeAnimation(bool forShutdown, bool isFirstRun = false)
     {
         _isAnimating = true;
         SplitAura(spreadMultiplier: 2.4, opacity: 0.75);
@@ -249,7 +252,14 @@ public partial class MainWindow
             JitterAura();
             _isAnimating = false;
             ResetIdleTimer();
-            _coordinator.Bubble.Show(CapriPhrases.BootOnline, "[CAPRI//BOOT]", "ONLINE", 3);
+            if (isFirstRun)
+            {
+                _coordinator.Bubble.Show(CapriPhrases.FirstRunClaim, "[CAPRI//INTRUSION]", "CLAIMED", 5);
+            }
+            else
+            {
+                _coordinator.Bubble.Show(CapriPhrases.BootOnline, "[CAPRI//BOOT]", "ONLINE", 3);
+            }
         };
 
         CharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleX);
