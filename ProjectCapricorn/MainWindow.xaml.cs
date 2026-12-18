@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -46,6 +47,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
     private bool _isShuttingDown;
     private bool _allowImmediateClose;
     private bool _isDragging;
+    private bool _breathingActive;
     private Point _dragAnchor;
     private readonly DragThrowPhysics _dragPhysics = new();
     private bool _isGliding;
@@ -346,8 +348,28 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         } while (nextIndex == _currentSpriteIndex);
 
         _currentSpriteIndex = nextIndex;
-        CharacterImage.Source = _characterBitmaps[_currentSpriteIndex];
-        UpdateAuraBrushesSource();
+
+        // В покое смена спрайта — короткий глитч-провал прозрачности с заменой на дне:
+        // поза «пересобирается», а не щёлкает. В сценах прилёта/ухода и подавлении — мгновенно.
+        bool animateFlicker = !_isAnimating && IsVisible
+            && !_isLowResourceMode && !_isEffectsSuppressed
+            && !WindowAnimationHelper.AreEffectsSuppressed;
+        if (!animateFlicker)
+        {
+            CharacterImage.Source = _characterBitmaps[_currentSpriteIndex];
+            UpdateAuraBrushesSource();
+            return;
+        }
+
+        var dip = new DoubleAnimation(0.3, TimeSpan.FromMilliseconds(70));
+        dip.Completed += (_, _) =>
+        {
+            CharacterImage.Source = _characterBitmaps[_currentSpriteIndex];
+            UpdateAuraBrushesSource();
+            CharacterImage.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(120)));
+        };
+        CharacterImage.BeginAnimation(OpacityProperty, dip);
     }
 
     private void UpdateAuraBrushesSource()

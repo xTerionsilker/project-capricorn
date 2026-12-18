@@ -535,6 +535,66 @@ public partial class MainWindow
             _glitchTimer.Stop();
             HideAllGlitchRects();
         }
+
+        SyncBreathingState(shouldRun);
+    }
+
+    // Дыхание живёт на внутреннем BreathScale и повторяет гейт глитч-таймера:
+    // в покое Капри тихо дышит, при подавлении/уходе — замерла.
+    private void SyncBreathingState(bool shouldRun)
+    {
+        if (shouldRun && !_breathingActive)
+        {
+            _breathingActive = true;
+            var sine = new SineEase { EasingMode = EasingMode.EaseInOut };
+            BreathScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+                new DoubleAnimation(1.0, 1.015, TimeSpan.FromMilliseconds(1800))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = RepeatBehavior.Forever,
+                    EasingFunction = sine,
+                });
+            BreathScale.BeginAnimation(ScaleTransform.ScaleXProperty,
+                new DoubleAnimation(1.0, 0.995, TimeSpan.FromMilliseconds(1800))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = RepeatBehavior.Forever,
+                    EasingFunction = sine,
+                });
+        }
+        else if (!shouldRun && _breathingActive)
+        {
+            _breathingActive = false;
+            BreathScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            BreathScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            BreathScale.ScaleY = 1.0;
+            BreathScale.ScaleX = 1.0;
+        }
+    }
+
+    // Ховер-«пок» Капри: быстрый сквош с возвратом на отдельном HoverScale.
+    private void PlayHoverSquash()
+    {
+        if (_isAnimating || _isDeparted || _isDragging || _isShuttingDown
+            || _isLowResourceMode || _isEffectsSuppressed
+            || WindowAnimationHelper.AreEffectsSuppressed)
+        {
+            return;
+        }
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        HoverScale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(1.05, TimeSpan.FromMilliseconds(130))
+            {
+                AutoReverse = true,
+                EasingFunction = ease,
+            });
+        HoverScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.94, TimeSpan.FromMilliseconds(130))
+            {
+                AutoReverse = true,
+                EasingFunction = ease,
+            });
     }
 
     private void HideAllGlitchRects()

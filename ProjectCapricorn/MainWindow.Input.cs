@@ -47,7 +47,11 @@ public partial class MainWindow
         _coordinator.OpenSettingsWindow();
     }
 
-    private void Window_MouseEnter(object sender, MouseEventArgs e) => ResetIdleTimer();
+    private void Window_MouseEnter(object sender, MouseEventArgs e)
+    {
+        ResetIdleTimer();
+        PlayHoverSquash();
+    }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {

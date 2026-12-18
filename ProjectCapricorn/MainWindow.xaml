@@ -32,6 +32,16 @@
                 </TransformGroup>
             </Grid.RenderTransform>
 
+            <!-- Внутренний слой дыхания/ховера: отдельные трансформы, чтобы не конфликтовать
+                 с CharacterScale/CharacterTranslate сцен ухода-прихода и перетаскивания -->
+            <Grid x:Name="BreathContainer" RenderTransformOrigin="0.5, 0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform x:Name="BreathScale" ScaleX="1" ScaleY="1" />
+                        <ScaleTransform x:Name="HoverScale" ScaleX="1" ScaleY="1" />
+                    </TransformGroup>
+                </Grid.RenderTransform>
+
             <!-- Глитчнутая Аура: цветные силуэты-копии за персонажем -->
             <Rectangle x:Name="AuraLayer1" Width="256" Height="256" IsHitTestVisible="False" Opacity="0.35">
                 <Rectangle.RenderTransform>
@@ -68,6 +78,7 @@
 
             <!-- Поверхностные глитч-прямоугольники из палитры -->
             <Canvas x:Name="GlitchCanvas" Width="256" Height="256" IsHitTestVisible="False" ClipToBounds="True" />
+            </Grid>
 
             <!-- Дискретный индикатор режима «Фокус / Не беспокоить» -->
             <Border x:Name="FocusIndicator"
