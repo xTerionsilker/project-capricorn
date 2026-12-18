@@ -24,7 +24,7 @@ public static class WindowAnimationHelper
     public static bool IsFocusModeSuppressed { get; set; }
 
     private static bool IsReducedMotion => !SystemParameters.ClientAreaAnimation;
-    private static bool AreEffectsSuppressed =>
+    public static bool AreEffectsSuppressed =>
         IsLowResourceMode || IsFullscreenSuppressed || IsFocusModeSuppressed || IsReducedMotion;
 
     private static SolidColorBrush[] GlitchBrushes => CapriPalette.GlitchColors;

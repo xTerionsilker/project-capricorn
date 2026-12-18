@@ -149,6 +149,7 @@ internal static partial class Program
         ("update-downloading", UpdateDownloading),
         ("bubble-short", BubbleShort),
         ("bubble-long", BubbleLong),
+        ("bubble-decoding", BubbleDecoding),
         ("transcript-idle", TranscriptIdle),
         ("transcript-short", TranscriptShort),
         ("transcript-long", TranscriptLong),

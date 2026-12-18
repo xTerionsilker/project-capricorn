@@ -203,9 +203,21 @@ internal static partial class Program
         w.ShowText(
             "Это очень длинная реплика Капри, которая должна переноситься по заданной ширине облачка и не выходить за его границы ни при коротких, ни при очень длинных словах вроде Abcdefghijklmnopqrstuvwxyz0123456789.",
             "[SYS//VERY_LONG_HEADER_WITHOUT_SPACES_0123456789ABCDEF]", "STATUS_WITH_LONG_TEXT_0123456789", 60);
-        Pump(600);
+        Pump(1400); // декод длинной реплики (~850 мс + паузы на пунктуации) должен завершиться
         w.UpdateLayout();
         Render(w, "bubble-long");
+        w.Hide();
+    }
+
+    private static void BubbleDecoding()
+    {
+        var w = new SpeechBubbleWindow();
+        w.ShowText(
+            "Капри на связи, оператор. Слышу тебя прекрасно — не вздумай выключать меня без спроса.",
+            "[CAPRI//VOICE]", "ACTIVE", 60);
+        Pump(280); // середина декода: слева текст, справа глитч-статика
+        w.UpdateLayout();
+        Render(w, "bubble-decoding");
         w.Hide();
     }
 
