@@ -28,6 +28,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
     private TimeSpan _lastPosition;
     private TimeSpan _lastDuration;
     private bool _isPlaying;
+    private bool _trackChangedPending;
     private bool _isExpanded;
     private bool _isHiding;
 
@@ -93,6 +94,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
             !string.Equals(_lastArtistText, artist, StringComparison.Ordinal))
         {
             if (!string.IsNullOrEmpty(_lastTitleText)) WindowAnimationHelper.TriggerGlitch(this);
+            _trackChangedPending = true;
             _lastTitleText = track.Title;
             _lastArtistText = artist;
             TitleText.Text = track.Title;
@@ -192,6 +194,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
     {
         string coverKey = $"{track.Artist}|{track.Title}";
         if (string.Equals(_lastCoverKey, coverKey, StringComparison.Ordinal)) return;
+        bool hadPreviousCover = _lastCoverKey != null;
         _lastCoverKey = coverKey;
 
         if (track.ThumbnailBytes is { Length: > 0 })
@@ -212,6 +215,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
                 CompactCoverImage.Visibility = Visibility.Visible;
                 CoverPlaceholder.Visibility = Visibility.Collapsed;
                 CompactCoverPlaceholder.Visibility = Visibility.Collapsed;
+                if (hadPreviousCover) PlayCoverTick();
                 return;
             }
             catch
@@ -228,13 +232,63 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
         CompactCoverPlaceholder.Visibility = Visibility.Visible;
     }
 
+    // Короткий провал прозрачности новой обложки: она «просачивается» сквозь глитч,
+    // а не щёлкает в полный рост. Первая обложка тика не получает.
+    private void PlayCoverTick()
+    {
+        if (WindowAnimationHelper.AreEffectsSuppressed) return;
+
+        var dip = new DoubleAnimationUsingKeyFrames();
+        dip.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        dip.KeyFrames.Add(new LinearDoubleKeyFrame(0.25, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(60))));
+        dip.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(180))));
+
+        bool finished = false;
+        dip.Completed += (_, _) =>
+        {
+            if (finished) return;
+            finished = true;
+            foreach (var image in new[] { CoverImage, CompactCoverImage })
+            {
+                image.BeginAnimation(OpacityProperty, null);
+                image.Opacity = 1.0;
+            }
+        };
+        foreach (var image in new[] { CoverImage, CompactCoverImage })
+        {
+            image.BeginAnimation(OpacityProperty, dip);
+        }
+    }
+
     private void UpdateProgress(TimeSpan position, TimeSpan duration)
     {
         double ratio = CalculateProgressRatio(position, duration);
         double expandedTrackWidth = ProgressTrack.ActualWidth > 0 ? ProgressTrack.ActualWidth : 204.0;
         double compactTrackWidth = CompactProgressTrack.ActualWidth > 0 ? CompactProgressTrack.ActualWidth : RackWidth;
-        ProgressFill.Width = expandedTrackWidth * ratio;
-        CompactProgressFill.Width = compactTrackWidth * ratio;
+        double targetExpanded = expandedTrackWidth * ratio;
+        double targetCompact = compactTrackWidth * ratio;
+
+        // Играющий трек: ползунок свипится к новой позиции опроса (~1,6 с),
+        // а не прыгает ступенями. Смена трека/пауза/подавление — мгновенно.
+        bool animateSweep = _isPlaying && !_trackChangedPending && IsVisible
+            && !WindowAnimationHelper.AreEffectsSuppressed;
+        if (animateSweep)
+        {
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var durationAnim = TimeSpan.FromMilliseconds(1600);
+            ProgressFill.BeginAnimation(WidthProperty,
+                new DoubleAnimation(targetExpanded, durationAnim) { EasingFunction = ease });
+            CompactProgressFill.BeginAnimation(WidthProperty,
+                new DoubleAnimation(targetCompact, durationAnim) { EasingFunction = ease });
+        }
+        else
+        {
+            ProgressFill.BeginAnimation(WidthProperty, null);
+            CompactProgressFill.BeginAnimation(WidthProperty, null);
+            ProgressFill.Width = targetExpanded;
+            CompactProgressFill.Width = targetCompact;
+        }
+        _trackChangedPending = false;
 
         if (duration > TimeSpan.Zero)
         {

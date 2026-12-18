@@ -121,7 +121,7 @@ project-capricorn/
     │   ├── IslandLayoutCoordinator.cs            # Подписка на размер/видимость и пересчёт позиций по точкам крепления
     │   ├── IslandHoverController.cs              # Общий hover-collapse таймер островков (180 мс) и AttachHoverTracking
     │   ├── LightningOverlayWindow.xaml(.cs)      # Оверлей разряда молнии при уходе/прилёте
-    │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify), модуль рейки
+    │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify), модуль рейки; обложка — глитч-тик, прогресс свипится между опросами
     │   ├── PerformanceIslandWindow.xaml(.cs)     # Островок телеметрии (CPU/GPU/RAM/диск/сеть/t°), модуль рейки; бары плавно догоняют опрос
     │   ├── PowerTransitionOverlayWindow.xaml(.cs)# CRT-оверлей перед операциями питания
     │   ├── FirstRunIntrusionOverlayWindow.xaml(.cs)# Полноэкранная сцена «взлома» первого запуска (лог, ACCESS DENIED→patched, сборка спрайта; скип кликом/клавишей)
