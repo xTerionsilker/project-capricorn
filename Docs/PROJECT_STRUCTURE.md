@@ -157,6 +157,8 @@ project-capricorn/
         └── System/                    # Система и обслуживание (23 файла): PerformanceService (+ .Native.cs, .Format.cs, IPerformanceService.cs), AutoStart/UsbTrigger + ElevationHelper/ElevationDaemonTransport, Update/Uninstall, очистка, громкость/питание, DefenderExclusionService
 ```
 
+Сайт проекта живёт в отдельном репозитории `ProjectCapricorn.github.io` (в это решение не входит): одностраничный лендинг в палитре `AGENTS.md`, его структура и принципы отбора достоверных сведений описаны в `README.md` сайта.
+
 ---
 ## 3. Где что искать: путеводитель по подсистемам
 
