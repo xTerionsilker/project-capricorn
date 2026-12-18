@@ -154,6 +154,19 @@ internal static partial class Program
         w.Hide();
     }
 
+    private static void UpdateStatusDecoding()
+    {
+        var info = new UpdateInfo("2.3.0", "v2.3.0", "Краткие заметки релиза.",
+            "https://example.invalid/pkg.zip", "ProjectCapricorn.zip", 48L * 1024 * 1024);
+        var w = new UpdateDialogWindow(info, new FakeUpdateService(), _ => { }, null, Sound, UrlOpener);
+        w.Show(); Pump(450);
+        Find<FrameworkElement>(w, "ProgressPanel").Visibility = Visibility.Visible;
+        InvokePrivate(w, "SetStatus", "Распаковка и перезапуск…", true);
+        Pump(150); // середина декода статус-строки
+        Render(w, "update-status-decoding");
+        w.Hide();
+    }
+
     private static void ReminderAlertReminderScenario()
     {
         var alert = new PlannerAlert(

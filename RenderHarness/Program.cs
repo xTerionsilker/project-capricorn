@@ -147,6 +147,7 @@ internal static partial class Program
         ("update-normal", UpdateNormal),
         ("update-long", UpdateLong),
         ("update-downloading", UpdateDownloading),
+        ("update-status-decoding", UpdateStatusDecoding),
         ("bubble-short", BubbleShort),
         ("bubble-long", BubbleLong),
         ("bubble-decoding", BubbleDecoding),
