@@ -15,7 +15,7 @@ public partial class SpeechTranscriptWindow : Window
     public SpeechTranscriptWindow()
     {
         InitializeComponent();
-        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, TranscriptContentClip, maxShiftX: 2.0);
+        WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, TranscriptContentClip, maxShiftX: 2.0);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -38,7 +38,7 @@ public partial class SpeechTranscriptWindow : Window
             {
                 _isHiding = false;
                 if (!IsVisible) Show();
-                WindowAnimationHelper.PlayGlitchOpen(this, WindowTranslate, WindowScale, sound: null);
+                WindowAnimationHelper.PlaySeamOpen(this, WindowTranslate, WindowScale, sound: null, compact: true);
             }
             return;
         }
@@ -46,7 +46,7 @@ public partial class SpeechTranscriptWindow : Window
         if (!IsVisible || _isHiding) return;
 
         _isHiding = true;
-        WindowAnimationHelper.PlayGlitchClose(this, WindowTranslate, WindowScale, sound: null, () =>
+        WindowAnimationHelper.PlaySeamClose(this, WindowTranslate, WindowScale, sound: null, compact: true, onComplete: () =>
         {
             if (_isHiding)
             {

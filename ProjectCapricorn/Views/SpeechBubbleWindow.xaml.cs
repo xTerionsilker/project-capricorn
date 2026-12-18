@@ -17,13 +17,13 @@ public partial class SpeechBubbleWindow : Window, ISpeechBubbleView
     public SpeechBubbleWindow()
     {
         InitializeComponent();
-        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, BubbleContentClip, maxShiftX: 2.0);
+        WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, BubbleContentClip, maxShiftX: 2.0);
         _autoHideTimer = new DispatcherTimer();
         _autoHideTimer.Tick += (_, _) =>
         {
             _autoHideTimer.Stop();
             _isHiding = true;
-            WindowAnimationHelper.PlayGlitchClose(this, WindowTranslate, WindowScale, sound: null, () =>
+            WindowAnimationHelper.PlaySeamClose(this, WindowTranslate, WindowScale, sound: null, compact: true, onComplete: () =>
             {
                 if (_isHiding)
                 {
@@ -55,7 +55,7 @@ public partial class SpeechBubbleWindow : Window, ISpeechBubbleView
         {
             _isHiding = false;
             if (!IsVisible) Show();
-            WindowAnimationHelper.PlayGlitchOpen(this, WindowTranslate, WindowScale, sound: null);
+            WindowAnimationHelper.PlaySeamOpen(this, WindowTranslate, WindowScale, sound: null, compact: true);
         }
     }
 

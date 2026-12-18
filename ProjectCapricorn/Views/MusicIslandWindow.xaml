@@ -12,6 +12,7 @@
         <TransformGroup>
             <ScaleTransform x:Name="WindowScale" />
             <TranslateTransform x:Name="WindowTranslate" />
+            <TranslateTransform x:Name="GlitchShift" />
         </TransformGroup>
     </Window.RenderTransform>
     <Window.Resources>
@@ -169,7 +170,12 @@
             </Grid.RowDefinitions>
             <Rectangle Grid.Row="0" Width="6" Height="1" Fill="#285fe0" HorizontalAlignment="Right" />
             <Rectangle x:Name="SpineBar" Grid.Row="1" Width="5" Margin="0,2,3,2"
-                       Fill="#75fc7c" HorizontalAlignment="Right" />
+                       Fill="#75fc7c" HorizontalAlignment="Right"
+                       RenderTransformOrigin="0.5,1">
+                <Rectangle.RenderTransform>
+                    <ScaleTransform x:Name="SpineScale" ScaleY="1" />
+                </Rectangle.RenderTransform>
+            </Rectangle>
             <Rectangle Grid.Row="2" Width="6" Height="1" Fill="#285fe0" HorizontalAlignment="Right" />
         </Grid>
         <Canvas IsHitTestVisible="False">

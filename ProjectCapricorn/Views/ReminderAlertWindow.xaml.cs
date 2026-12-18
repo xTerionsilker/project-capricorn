@@ -66,12 +66,13 @@ public partial class ReminderAlertWindow : Window
         };
 
         WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
-        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
+        WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, RootContentGrid);
         Closing += ReminderAlertWindow_Closing;
         Closed += (_, _) => _repeatTimer.Stop();
         Loaded += (_, _) =>
         {
             _sound?.Play(SoundEffect.WakePing);
+            WindowAnimationHelper.TriggerGlitch(this);
             _repeatTimer.Start();
             AckBtn.Focus();
         };

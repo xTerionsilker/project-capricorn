@@ -269,7 +269,7 @@ public partial class SettingsWindow : Window
             WindowScale,
             _sound,
             canCloseImmediately: () => _isExiting);
-        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
+        WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, RootContentGrid);
         AttachPresetCloseGuard();
         Loaded += (_, _) => (SettingsTabControl.SelectedItem as UIElement)?.Focus();
         Closed += (_, _) =>

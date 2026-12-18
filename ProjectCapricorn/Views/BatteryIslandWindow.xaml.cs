@@ -28,6 +28,7 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
     private bool _isExpanded;
     private bool _isModeAnimating;
     private bool _isLowAlertActive;
+    private bool _lastLowState;
     private bool _isHiding;
 
     public string LayoutKey => "battery";
@@ -58,9 +59,9 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
     {
         InitializeComponent();
         IsVisibleChanged += (_, _) => LayoutChanged?.Invoke(this, EventArgs.Empty);
-        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
+        WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, IslandContentClip, maxShiftX: 2.0);
         _hoverController = new IslandHoverController(() => SetExpandedMode(true), () => SetExpandedMode(false));
-        _hoverController.AttachHoverTracking(this);
+        _hoverController.AttachHoverTracking(this, IslandContentClip);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -106,6 +107,11 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
         ExpandedDevicesItems.Visibility = hasDevices ? Visibility.Visible : Visibility.Collapsed;
 
         bool anyLow = devices.Any(d => d.IsLow);
+        if (anyLow != _lastLowState)
+        {
+            _lastLowState = anyLow;
+            WindowAnimationHelper.TriggerGlitch(this);
+        }
         UpdateAlertVisuals(anyLow);
 
         if (_isExpanded && !_isModeAnimating)
@@ -121,7 +127,7 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
             _isHiding = false;
             if (!IsVisible) Show();
             LayoutChanged?.Invoke(this, EventArgs.Empty);
-            WindowAnimationHelper.PlayGlitchOpen(this, WindowTranslate, WindowScale, sound: null);
+            WindowAnimationHelper.PlayIslandBoot(this, WindowTranslate, WindowScale, IslandContentClip, IslandFrame, SpineScale);
         }
     }
 
@@ -191,7 +197,7 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
             ExpandedStatusBadge.BeginAnimation(OpacityProperty, null);
         }
         _isHiding = true;
-        WindowAnimationHelper.PlayGlitchClose(this, WindowTranslate, WindowScale, sound: null, () =>
+        WindowAnimationHelper.PlayIslandShutdown(this, WindowTranslate, WindowScale, IslandContentClip, IslandFrame, SpineScale, () =>
         {
             if (_isHiding)
             {

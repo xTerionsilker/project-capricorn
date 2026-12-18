@@ -17,6 +17,7 @@
         <TransformGroup>
             <ScaleTransform x:Name="WindowScale" />
             <TranslateTransform x:Name="WindowTranslate" />
+            <TranslateTransform x:Name="GlitchShift" />
         </TransformGroup>
     </Window.RenderTransform>
     <Grid Margin="10">

@@ -59,11 +59,11 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
     {
         InitializeComponent();
         IsVisibleChanged += (_, _) => LayoutChanged?.Invoke(this, EventArgs.Empty);
-        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
+        WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, IslandContentClip, maxShiftX: 2.0);
         _musicService = musicService;
         _sound = sound;
         _hoverController = new IslandHoverController(() => SetExpandedMode(true), () => SetExpandedMode(false));
-        _hoverController.AttachHoverTracking(this, ControlsPanel);
+        _hoverController.AttachHoverTracking(this, IslandContentClip, ControlsPanel);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -92,6 +92,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
         if (!string.Equals(_lastTitleText, track.Title, StringComparison.Ordinal) ||
             !string.Equals(_lastArtistText, artist, StringComparison.Ordinal))
         {
+            if (!string.IsNullOrEmpty(_lastTitleText)) WindowAnimationHelper.TriggerGlitch(this);
             _lastTitleText = track.Title;
             _lastArtistText = artist;
             TitleText.Text = track.Title;
@@ -103,6 +104,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
 
         if (_lastAppliedPlayingState != track.IsPlaying)
         {
+            if (_lastAppliedPlayingState.HasValue) WindowAnimationHelper.TriggerGlitch(this);
             _lastAppliedPlayingState = track.IsPlaying;
             var accentBrush = track.IsPlaying ? CapriPalette.NeonGreen : CapriPalette.HazardRed;
             StatusBadge.Text = track.IsPlaying ? "[▶ PLAYING]" : "[❚❚ PAUSED]";
@@ -130,7 +132,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
             _isHiding = false;
             if (!IsVisible) Show();
             LayoutChanged?.Invoke(this, EventArgs.Empty);
-            WindowAnimationHelper.PlayGlitchOpen(this, WindowTranslate, WindowScale, sound: null);
+            WindowAnimationHelper.PlayIslandBoot(this, WindowTranslate, WindowScale, IslandContentClip, IslandFrame, SpineScale);
         }
     }
 
@@ -139,7 +141,7 @@ public partial class MusicIslandWindow : Window, IIslandLayoutParticipant
         if (!IsVisible || _isHiding) return;
         _hoverController.CancelPendingCollapse();
         _isHiding = true;
-        WindowAnimationHelper.PlayGlitchClose(this, WindowTranslate, WindowScale, sound: null, () =>
+        WindowAnimationHelper.PlayIslandShutdown(this, WindowTranslate, WindowScale, IslandContentClip, IslandFrame, SpineScale, () =>
         {
             if (_isHiding)
             {

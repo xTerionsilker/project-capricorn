@@ -22,6 +22,7 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
     private string? _lastMonitorDeviceName;
     private bool _isExpanded;
     private bool _isHiding;
+    private bool _lastOverheated;
 
     public string LayoutKey => "performance";
 
@@ -51,9 +52,9 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
     {
         InitializeComponent();
         IsVisibleChanged += (_, _) => LayoutChanged?.Invoke(this, EventArgs.Empty);
-        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, IslandContentClip, maxShiftX: 2.0);
+        WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, IslandContentClip, maxShiftX: 2.0);
         _hoverController = new IslandHoverController(() => SetExpandedMode(true), () => SetExpandedMode(false));
-        _hoverController.AttachHoverTracking(this);
+        _hoverController.AttachHoverTracking(this, IslandContentClip);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -81,6 +82,12 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
         RamBar.Width = MeterBarMaxWidth * Math.Clamp(snapshot.RamPercent / 100.0, 0.0, 1.0);
         DiskBar.Width = MeterBarMaxWidth * Math.Clamp(snapshot.DiskPercent / 100.0, 0.0, 1.0);
 
+        if (snapshot.IsOverheated != _lastOverheated)
+        {
+            _lastOverheated = snapshot.IsOverheated;
+            WindowAnimationHelper.TriggerGlitch(this);
+        }
+
         Brush statusBrush = snapshot.IsOverheated ? CapriPalette.HazardRed : CapriPalette.NeonGreen;
         AlertBadge.Visibility = snapshot.IsOverheated ? Visibility.Visible : Visibility.Collapsed;
         ExpandedStatusBadge.Text = snapshot.IsOverheated ? "[HOT]" : "[OK]";
@@ -99,7 +106,7 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
             _isHiding = false;
             if (!IsVisible) Show();
             LayoutChanged?.Invoke(this, EventArgs.Empty);
-            WindowAnimationHelper.PlayGlitchOpen(this, WindowTranslate, WindowScale, sound: null);
+            WindowAnimationHelper.PlayIslandBoot(this, WindowTranslate, WindowScale, IslandContentClip, IslandFrame, SpineScale);
         }
     }
 
@@ -108,7 +115,7 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
         if (!IsVisible || _isHiding) return;
         _hoverController.CancelPendingCollapse();
         _isHiding = true;
-        WindowAnimationHelper.PlayGlitchClose(this, WindowTranslate, WindowScale, sound: null, () =>
+        WindowAnimationHelper.PlayIslandShutdown(this, WindowTranslate, WindowScale, IslandContentClip, IslandFrame, SpineScale, () =>
         {
             if (!_isHiding) return;
             _isHiding = false;

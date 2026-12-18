@@ -46,7 +46,7 @@ public partial class UpdateDialogWindow : Window, IDisposable
         ReleaseNotesViewer.Document = MarkdownFlowDocumentRenderer.Render(updateInfo.ReleaseNotes);
 
         WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
-        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
+        WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, RootContentGrid);
     }
 
     private void OnReleaseNotesNavigate(object sender, RequestNavigateEventArgs e)

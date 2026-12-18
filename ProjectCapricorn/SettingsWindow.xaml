@@ -340,6 +340,7 @@
         <TransformGroup>
             <ScaleTransform x:Name="WindowScale" ScaleX="1" ScaleY="1" />
             <TranslateTransform x:Name="WindowTranslate" X="0" Y="0" />
+            <TranslateTransform x:Name="GlitchShift" X="0" Y="0" />
         </TransformGroup>
     </Window.RenderTransform>
 

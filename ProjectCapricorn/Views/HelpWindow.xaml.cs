@@ -46,7 +46,7 @@ public partial class HelpWindow : Window, IDisposable
         _urlOpener = urlOpener;
         CategoriesItemsControl.ItemsSource = GetCategories();
         WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
-        WindowAnimationHelper.AttachAmbientGlitch(this, WindowTranslate, RootContentGrid);
+        WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, RootContentGrid);
     }
 
     private static readonly JsonSerializerOptions HelpJsonOptions = new() { PropertyNameCaseInsensitive = true };

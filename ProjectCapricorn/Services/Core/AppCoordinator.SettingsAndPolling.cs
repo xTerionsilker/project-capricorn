@@ -252,6 +252,7 @@ public sealed partial class AppCoordinator
     private void ApplyFocusMode(bool enabled)
     {
         _screenGlitchService.SetFocusModeActive(enabled);
+        WindowAnimationHelper.IsFocusModeSuppressed = enabled;
         _window.SetFocusModeIndicator(enabled);
         _window.SetEffectsSuppressed(enabled || _isFullscreenAppActive);
 

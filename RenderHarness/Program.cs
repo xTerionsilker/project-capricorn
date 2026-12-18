@@ -168,6 +168,13 @@ internal static partial class Program
         ("lightning", LightningScenario),
         ("capri-depart-arrive", DepartArriveScenario),
         ("main-window", MainWindowScenario),
+        ("seam-open", SeamOpenFrames),
+        ("seam-close", SeamCloseFrames),
+        ("island-boot", IslandBootFrames),
+        ("island-shutdown", IslandShutdownFrames),
+        ("window-glitch", WindowGlitchFrames),
+        ("island-hover-tick", IslandHoverTick),
+        ("suppressed-open", SuppressedOpen),
     ];
 
     private const string Usage = """
