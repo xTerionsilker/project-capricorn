@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using ProjectCapricorn.Constants;
 using ProjectCapricorn.Models;
@@ -62,6 +63,7 @@ public partial class ReminderAlertWindow : Window
         {
             _sound?.Play(_repeatPingHigh ? SoundEffect.GlitchBurst : SoundEffect.WakePing);
             _repeatPingHigh = !_repeatPingHigh;
+            PlayRepeatPulse();
             if (!IsActive) Activate();
         };
 
@@ -72,10 +74,34 @@ public partial class ReminderAlertWindow : Window
         Loaded += (_, _) =>
         {
             _sound?.Play(SoundEffect.WakePing);
-            WindowAnimationHelper.TriggerGlitch(this);
+            PlayRepeatPulse();
             _repeatTimer.Start();
             AckBtn.Focus();
         };
+    }
+
+    // Повторный пинг каждые 15 с: звук дублируется глитч-бёрстом окна и миганием FIRE.
+    private void PlayRepeatPulse()
+    {
+        WindowAnimationHelper.TriggerGlitch(this);
+        if (WindowAnimationHelper.AreEffectsSuppressed) return;
+
+        var pulse = new DoubleAnimationUsingKeyFrames();
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(0.15, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(120))));
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(240))));
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(0.35, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(340))));
+        pulse.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(500))));
+
+        bool finished = false;
+        pulse.Completed += (_, _) =>
+        {
+            if (finished) return;
+            finished = true;
+            FireCountText.BeginAnimation(OpacityProperty, null);
+            FireCountText.Opacity = 1.0;
+        };
+        FireCountText.BeginAnimation(OpacityProperty, pulse);
     }
 
     public void CloseSilently()
