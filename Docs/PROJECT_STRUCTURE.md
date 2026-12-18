@@ -113,7 +113,7 @@ project-capricorn/
     │   └── UpdateInfo.cs              # Данные доступного OTA-обновления
     ├── Views/
     │   ├── BatteryIslandWindow.xaml(.cs)         # Островок заряда Bluetooth-устройств (модуль правой HUD-рейки; сегменты бара «осаживаются» при обновлении)
-    │   ├── CommandTerminalWindow.xaml(.cs)       # Текстовый терминал команд
+    │   ├── CommandTerminalWindow.xaml(.cs)       # Текстовый терминал команд (плавный скролл вывода, `clear` — глитч-стирание)
     │   ├── GlitchTrailOverlayWindow.xaml(.cs)    # Оверлей следов при перетаскивании
     │   ├── HelpWindow.xaml(.cs)                  # Окно справки (Команды и Версии — сворачиваемые списки с общим HUD-шаблоном; раскрытие анимируется по высоте)
     │   ├── HudGeometryHelper.cs                  # Общая геометрия скошенных углов и HUD-скоб (+ ApplyIslandChrome — пара одним вызовом)

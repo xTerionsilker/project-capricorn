@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using ProjectCapricorn.Services;
 
 namespace ProjectCapricorn.Views;
@@ -8,6 +10,11 @@ public partial class CommandTerminalWindow : Window
 {
     private readonly Func<string, bool> _onExecuteCommand;
     private readonly ISoundPlayer? _sound;
+    private readonly DispatcherTimer _scrollTimer;
+    private long _scrollStartedAt;
+    private double _scrollFrom;
+    private double _scrollTo;
+    private int _outputGeneration;
 
     public CommandTerminalWindow(Func<string, bool> onExecuteCommand, ISoundPlayer? sound = null)
     {
@@ -15,11 +22,15 @@ public partial class CommandTerminalWindow : Window
         _onExecuteCommand = onExecuteCommand;
         _sound = sound;
 
+        _scrollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        _scrollTimer.Tick += ScrollTimer_Tick;
+
         AppendLine("[CAPRI//TERMINAL_READY]");
         AppendLine("Введите команду без микрофона. Введите «help» для справки или «clear» для очистки.");
         WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
         WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, RootContentGrid);
         Loaded += (_, _) => CommandInputBox.Focus();
+        Closed += (_, _) => _scrollTimer.Stop();
     }
 
     private void RunButton_Click(object sender, RoutedEventArgs e)
@@ -60,7 +71,7 @@ public partial class CommandTerminalWindow : Window
         if (normalized is "clear" or "cls")
         {
             _sound?.Play(SoundEffect.UiClick);
-            OutputTextBlock.Text = string.Empty;
+            ClearOutputWithGlitch();
             return;
         }
 
@@ -95,12 +106,83 @@ public partial class CommandTerminalWindow : Window
 
     private void AppendLine(string line)
     {
+        _outputGeneration++;
         if (!string.IsNullOrEmpty(OutputTextBlock.Text))
         {
             OutputTextBlock.Text += Environment.NewLine;
         }
         OutputTextBlock.Text += line;
-        OutputScrollViewer.ScrollToEnd();
+        ScrollOutputToEndSmooth();
+    }
+
+    // Скролл к концу за 220 мс вместо прыжка: вывод дописывается часто (help — пачкой строк),
+    // а глаз должен успевать следить за последней.
+    private void ScrollOutputToEndSmooth()
+    {
+        if (WindowAnimationHelper.AreEffectsSuppressed)
+        {
+            _scrollTimer.Stop();
+            OutputScrollViewer.ScrollToEnd();
+            return;
+        }
+
+        OutputScrollViewer.UpdateLayout();
+        double target = OutputScrollViewer.ScrollableHeight;
+        if (target <= 0)
+        {
+            _scrollTimer.Stop();
+            OutputScrollViewer.ScrollToEnd();
+            return;
+        }
+
+        double current = OutputScrollViewer.VerticalOffset;
+        if (Math.Abs(target - current) < 1.0)
+        {
+            _scrollTimer.Stop();
+            return;
+        }
+
+        _scrollFrom = current;
+        _scrollTo = target;
+        _scrollStartedAt = Environment.TickCount64;
+        _scrollTimer.Start();
+    }
+
+    private void ScrollTimer_Tick(object? sender, EventArgs e)
+    {
+        double progress = Math.Clamp((Environment.TickCount64 - _scrollStartedAt) / 220.0, 0.0, 1.0);
+        double eased = 1.0 - Math.Pow(1.0 - progress, 3.0);
+        OutputScrollViewer.ScrollToVerticalOffset(_scrollFrom + ((_scrollTo - _scrollFrom) * eased));
+        if (progress >= 1.0)
+        {
+            _scrollTimer.Stop();
+            OutputScrollViewer.ScrollToVerticalOffset(_scrollTo);
+        }
+    }
+
+    // Очистка сначала гасит вывод глитчем; если за 140 мс успела прийти новая строка —
+    // её не стираем (generation сверяется), просто возвращаем прозрачность.
+    private void ClearOutputWithGlitch()
+    {
+        if (WindowAnimationHelper.AreEffectsSuppressed)
+        {
+            OutputTextBlock.Text = string.Empty;
+            return;
+        }
+
+        WindowAnimationHelper.TriggerGlitch(this);
+        int generationAtClear = _outputGeneration;
+        var fade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(140));
+        fade.Completed += (_, _) =>
+        {
+            if (generationAtClear == _outputGeneration)
+            {
+                OutputTextBlock.Text = string.Empty;
+            }
+            OutputTextBlock.BeginAnimation(OpacityProperty, null);
+            OutputTextBlock.Opacity = 1.0;
+        };
+        OutputTextBlock.BeginAnimation(OpacityProperty, fade);
     }
 
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
