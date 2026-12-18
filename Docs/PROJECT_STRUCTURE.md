@@ -115,7 +115,7 @@ project-capricorn/
     │   ├── BatteryIslandWindow.xaml(.cs)         # Островок заряда Bluetooth-устройств (модуль правой HUD-рейки)
     │   ├── CommandTerminalWindow.xaml(.cs)       # Текстовый терминал команд
     │   ├── GlitchTrailOverlayWindow.xaml(.cs)    # Оверлей следов при перетаскивании
-    │   ├── HelpWindow.xaml(.cs)                  # Окно справки (Команды и Версии — сворачиваемые списки с общим HUD-шаблоном)
+    │   ├── HelpWindow.xaml(.cs)                  # Окно справки (Команды и Версии — сворачиваемые списки с общим HUD-шаблоном; раскрытие анимируется по высоте)
     │   ├── HudGeometryHelper.cs                  # Общая геометрия скошенных углов и HUD-скоб (+ ApplyIslandChrome — пара одним вызовом)
     │   ├── IIslandLayoutParticipant.cs           # Порт островка для общей раскладки рейки
     │   ├── IslandLayoutCoordinator.cs            # Подписка на размер/видимость и пересчёт позиций по точкам крепления

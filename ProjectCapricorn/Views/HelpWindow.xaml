@@ -47,11 +47,8 @@
                 </ToggleButton>
                 <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" Margin="16,4,16,12" />
             </StackPanel>
-            <ControlTemplate.Triggers>
-                <Trigger Property="IsExpanded" Value="True">
-                    <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
-                </Trigger>
-            </ControlTemplate.Triggers>
+            <!-- Видимостью/высотой ExpandSite управляет код (AnimateExpanderSite):
+                 триггер здесь только переключал Visibility и высота списка прыгала. -->
         </ControlTemplate>
 
         <Style x:Key="HelpTabItemStyle" TargetType="TabItem">
@@ -163,6 +160,7 @@
                                 <DataTemplate>
                                     <Border BorderBrush="#66285fe0" BorderThickness="1" Background="{DynamicResource HudPanelBackgroundBrush}" Margin="0,0,0,8">
                                         <Expander IsExpanded="False" Expanded="CategoryExpander_Toggled" Collapsed="CategoryExpander_Toggled"
+                                                  Loaded="Expander_Loaded"
                                                   Template="{StaticResource HudExpanderTemplate}">
                                             <Expander.Header>
                                                 <DockPanel LastChildFill="True">
@@ -254,6 +252,7 @@
                                                 Margin="0,0,0,8">
                                             <Expander IsExpanded="{Binding IsCurrent, Mode=OneTime}"
                                                       Expanded="ReleaseExpander_Toggled" Collapsed="ReleaseExpander_Toggled"
+                                                      Loaded="Expander_Loaded"
                                                       Template="{StaticResource HudExpanderTemplate}">
                                                 <Expander.Header>
                                                     <StackPanel>

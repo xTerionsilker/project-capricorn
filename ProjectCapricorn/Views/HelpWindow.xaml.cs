@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Navigation;
 using ProjectCapricorn.Constants;
 using ProjectCapricorn.Models;
@@ -140,6 +141,12 @@ public partial class HelpWindow : Window, IDisposable
     private void CategoryExpander_Toggled(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
+        if (sender is Expander expander) AnimateExpanderSite(expander);
+    }
+
+    private void Expander_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is Expander expander) SyncExpanderSite(expander);
     }
 
     private void HelpTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -214,6 +221,80 @@ public partial class HelpWindow : Window, IDisposable
     private void ReleaseExpander_Toggled(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
+        if (sender is Expander expander) AnimateExpanderSite(expander);
+    }
+
+    // Начальное состояние (например, текущий релиз сразу раскрыт): без анимации.
+    private void SyncExpanderSite(Expander expander)
+    {
+        if (expander.Template.FindName("ExpandSite", expander) is not ContentPresenter site) return;
+        site.BeginAnimation(FrameworkElement.HeightProperty, null);
+        site.BeginAnimation(UIElement.OpacityProperty, null);
+        site.ClearValue(FrameworkElement.HeightProperty);
+        site.Opacity = 1.0;
+        site.Visibility = expander.IsExpanded ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // Высота ExpandSite анимируется от измеренной: список раскрывается, а не прыгает.
+    private void AnimateExpanderSite(Expander expander)
+    {
+        if (expander.Template.FindName("ExpandSite", expander) is not ContentPresenter site) return;
+
+        if (WindowAnimationHelper.AreEffectsSuppressed)
+        {
+            SyncExpanderSite(expander);
+            return;
+        }
+
+        var easeOut = new CubicEase { EasingMode = EasingMode.EaseOut };
+        if (expander.IsExpanded)
+        {
+            site.Visibility = Visibility.Visible;
+            double width = expander.ActualWidth > 32 ? expander.ActualWidth - 32 : 600;
+            site.Measure(new Size(width, double.PositiveInfinity));
+            double target = site.DesiredSize.Height;
+            if (target <= 0) return;
+
+            var height = new DoubleAnimation(0.0, target, TimeSpan.FromMilliseconds(180)) { EasingFunction = easeOut };
+            height.Completed += (_, _) =>
+            {
+                if (!expander.IsExpanded) return;
+                site.BeginAnimation(FrameworkElement.HeightProperty, null);
+                site.ClearValue(FrameworkElement.HeightProperty);
+                site.BeginAnimation(UIElement.OpacityProperty, null);
+                site.Opacity = 1.0;
+            };
+            site.Height = 0;
+            site.BeginAnimation(FrameworkElement.HeightProperty, height);
+            site.BeginAnimation(UIElement.OpacityProperty,
+                new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(160)) { EasingFunction = easeOut });
+        }
+        else
+        {
+            double current = site.ActualHeight > 0 ? site.ActualHeight : site.DesiredSize.Height;
+            if (current <= 0)
+            {
+                SyncExpanderSite(expander);
+                return;
+            }
+
+            var height = new DoubleAnimation(current, 0.0, TimeSpan.FromMilliseconds(150))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn },
+            };
+            height.Completed += (_, _) =>
+            {
+                if (expander.IsExpanded) return;
+                site.Visibility = Visibility.Collapsed;
+                site.BeginAnimation(FrameworkElement.HeightProperty, null);
+                site.ClearValue(FrameworkElement.HeightProperty);
+                site.BeginAnimation(UIElement.OpacityProperty, null);
+                site.Opacity = 1.0;
+            };
+            site.BeginAnimation(FrameworkElement.HeightProperty, height);
+            site.BeginAnimation(UIElement.OpacityProperty,
+                new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(150)));
+        }
     }
 
     private void OnReleaseNotesNavigate(object sender, RequestNavigateEventArgs e)
