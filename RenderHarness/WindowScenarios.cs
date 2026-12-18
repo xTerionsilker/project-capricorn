@@ -253,6 +253,19 @@ internal static partial class Program
         w.Hide();
     }
 
+    private static void TranscriptNewTail()
+    {
+        var w = new SpeechTranscriptWindow();
+        w.SetActive(true, "GIGAAM-V4");
+        w.SetTranscript("Капри, открой");
+        Pump(600); // первый partial устоялся в белый
+        w.SetTranscript("Капри, открой спотифай и поставь плейлист");
+        Pump(150); // новый хвост ещё вспыхивает зелёным
+        w.UpdateLayout();
+        Render(w, "transcript-new-tail");
+        w.Hide();
+    }
+
     private static void TranscriptLong()
     {
         var w = new SpeechTranscriptWindow();

@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using ProjectCapricorn.Constants;
 using ProjectCapricorn.Services;
 
@@ -11,6 +13,7 @@ public partial class SpeechTranscriptWindow : Window
     private const string IdlePlaceholder = "Слушаю команду…";
 
     private bool _isHiding;
+    private string _lastTranscript = string.Empty;
 
     public SpeechTranscriptWindow()
     {
@@ -61,8 +64,46 @@ public partial class SpeechTranscriptWindow : Window
     {
         if (string.IsNullOrWhiteSpace(text)) return;
 
-        TranscriptText.Text = text.Trim();
+        string trimmed = text.Trim();
+        if (string.Equals(trimmed, _lastTranscript, StringComparison.Ordinal)) return;
+
+        // Стабильный префикс (до последнего пробела перед расхождением) остаётся белым,
+        // а хвост — новые/исправленные STT слова — вспыхивает зелёным и затухает:
+        // partial-ы больше не «мигают» всей строкой.
+        int boundary = FindStableBoundary(_lastTranscript, trimmed);
+        _lastTranscript = trimmed;
+
         TranscriptText.Foreground = CapriPalette.GhostWhite;
+        TranscriptText.Inlines.Clear();
+        if (boundary > 0)
+        {
+            TranscriptText.Inlines.Add(new Run(trimmed[..boundary]));
+        }
+
+        string tail = trimmed[boundary..];
+        if (tail.Length == 0) return;
+
+        var tailRun = new Run(tail);
+        if (!WindowAnimationHelper.AreEffectsSuppressed)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(0x75, 0xfc, 0x7c));
+            tailRun.Foreground = brush;
+            brush.BeginAnimation(SolidColorBrush.ColorProperty,
+                new ColorAnimation(CapriPalette.GhostWhite.Color, TimeSpan.FromMilliseconds(450)));
+        }
+        TranscriptText.Inlines.Add(tailRun);
+    }
+
+    private static int FindStableBoundary(string previous, string next)
+    {
+        if (previous.Length == 0) return 0;
+
+        int limit = Math.Min(previous.Length, next.Length);
+        int i = 0;
+        while (i < limit && previous[i] == next[i]) i++;
+        if (i == 0) return 0;
+
+        return next.LastIndexOf(' ', i - 1) + 1;
     }
 
     public void UpdatePosition(double petLeft, double petTop, double petWidth, double petHeight)
@@ -90,6 +131,7 @@ public partial class SpeechTranscriptWindow : Window
 
     private void ResetToIdle()
     {
+        _lastTranscript = string.Empty;
         TranscriptText.Text = IdlePlaceholder;
         TranscriptText.Foreground = CapriPalette.IdleText;
     }

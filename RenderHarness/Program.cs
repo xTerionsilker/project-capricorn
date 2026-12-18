@@ -153,6 +153,7 @@ internal static partial class Program
         ("bubble-decoding", BubbleDecoding),
         ("transcript-idle", TranscriptIdle),
         ("transcript-short", TranscriptShort),
+        ("transcript-new-tail", TranscriptNewTail),
         ("transcript-long", TranscriptLong),
         ("music-playing", MusicPlaying),
         ("music-paused-long", MusicPausedLong),

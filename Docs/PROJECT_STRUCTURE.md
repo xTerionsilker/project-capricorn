@@ -128,7 +128,7 @@ project-capricorn/
     │   ├── ReminderAlertWindow.xaml(.cs)         # Агрессивное окно срабатывания напоминания/события: ГОТОВО / отложить / открыть план, повторный звук 15 с
     │   ├── ScreenGlitchOverlayWindow.xaml(.cs)   # Полноэкранный click-through оверлей глитчей
     │   ├── SpeechBubbleWindow.xaml(.cs)          # HUD-облачко реплик и ответов (текст декодируется глитч-статикой слева направо)
-    │   ├── SpeechTranscriptWindow.xaml(.cs)      # Оверлей живой расшифровки речи
+    │   ├── SpeechTranscriptWindow.xaml(.cs)      # Оверлей живой расшифровки речи (новые слова вспыхивают зелёным и затухают)
     │   ├── UpdateDialogWindow.xaml(.cs)          # Диалог подтверждения и загрузки OTA (фазовые статус-сообщения декодируются глитч-статикой)
     │   └── WpfHudWindowHost.cs                   # WPF-реализация порта IHudWindowHost
     ├── Themes/
