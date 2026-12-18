@@ -33,7 +33,8 @@ project-capricorn/
 │   └── web-design-guidelines/         # Аудит UI/UX по гайдлайнам
 ├── Docs/
 │   ├── PROJECT_STRUCTURE.md           # Этот документ
-│   └── REFACTORING_PLAN.md            # План рефакторинга: фазы, статус, принятые решения
+│   ├── REFACTORING_PLAN.md            # План рефакторинга: фазы, статус, принятые решения
+│   └── ANIMATION_IDEAS.md             # Бэклог идей анимаций: места мгновенного UI и принципы
 ├── ProjectCapricorn.slnx              # Решение .NET
 ├── README.md                          # Пользовательская документация
 ├── AGENTS.md                          # Правила работы с кодом и палитра UI
