@@ -363,6 +363,44 @@ public static class WindowAnimationHelper
         if (AmbientStates.TryGetValue(window, out var state)) state.TriggerBurst();
     }
 
+    // Компактный «шов» для смены контента: фейд + микроподъём на 3 px за 140 мс.
+    // Контенты вкладок — ScrollViewer/Grid без собственного RenderTransform;
+    // если трансформ уже задан не тот, просто не трогаем сдвиг.
+    public static void PlayContentEnter(UIElement element)
+    {
+        if (AreEffectsSuppressed) return;
+
+        var duration = TimeSpan.FromMilliseconds(140);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var opacity = new DoubleAnimation(0.0, 1.0, duration) { EasingFunction = ease };
+
+        bool finished = false;
+        opacity.Completed += (_, _) =>
+        {
+            if (finished) return;
+            finished = true;
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+            element.Opacity = 1.0;
+            if (element.RenderTransform is TranslateTransform translate)
+            {
+                translate.BeginAnimation(TranslateTransform.YProperty, null);
+                translate.Y = 0.0;
+            }
+        };
+        element.BeginAnimation(UIElement.OpacityProperty, opacity);
+
+        if (element.RenderTransform is null)
+        {
+            element.RenderTransform = new TranslateTransform();
+        }
+
+        if (element.RenderTransform is TranslateTransform shift)
+        {
+            shift.BeginAnimation(TranslateTransform.YProperty,
+                new DoubleAnimation(3.0, 0.0, duration) { EasingFunction = ease });
+        }
+    }
+
     public static void AttachAmbientGlitch(
         Window window,
         TranslateTransform glitchShift,

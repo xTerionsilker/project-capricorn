@@ -146,6 +146,10 @@ public partial class HelpWindow : Window, IDisposable
     {
         if (!ReferenceEquals(e.OriginalSource, HelpTabControl)) return;
         if (IsLoaded) _sound?.Play(SoundEffect.TabSwitch);
+        if (IsLoaded && HelpTabControl.SelectedContent is UIElement content)
+        {
+            WindowAnimationHelper.PlayContentEnter(content);
+        }
 
         if (ReferenceEquals(HelpTabControl.SelectedItem, VersionsTabItem) && !_versionsLoaded && !_isLoadingVersions)
         {

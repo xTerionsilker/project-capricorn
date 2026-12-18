@@ -387,6 +387,10 @@ public partial class SettingsWindow : Window
     {
         if (!_isInitialized || !ReferenceEquals(e.OriginalSource, SettingsTabControl)) return;
         _sound?.Play(SoundEffect.TabSwitch);
+        if (SettingsTabControl.SelectedContent is UIElement content)
+        {
+            WindowAnimationHelper.PlayContentEnter(content);
+        }
         SyncReminderCountdownTimer();
     }
 
