@@ -97,7 +97,12 @@
                                           VerticalAlignment="Center" ClipToBounds="True">
                                         <Border HorizontalAlignment="Left" Width="{Binding BarWidth}"
                                                 Background="{Binding StatusBrush}"
-                                                OpacityMask="{StaticResource HudSegmentMaskBrush}" />
+                                                OpacityMask="{StaticResource HudSegmentMaskBrush}"
+                                                RenderTransformOrigin="0,0.5">
+                                            <Border.RenderTransform>
+                                                <ScaleTransform ScaleX="1" />
+                                            </Border.RenderTransform>
+                                        </Border>
                                     </Grid>
                                     <TextBlock Grid.Column="3" Text="{Binding PercentText}"
                                                Foreground="{Binding StatusBrush}" FontSize="10.5"

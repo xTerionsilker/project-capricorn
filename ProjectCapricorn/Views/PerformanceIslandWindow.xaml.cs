@@ -78,9 +78,9 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
         ExpandedCpuText.Text = $"{snapshot.CpuPercent:F0}%";
         ExpandedRamText.Text = $"{snapshot.RamUsedGb:F1}/{snapshot.RamTotalGb:F1} ГБ";
         ExpandedDiskText.Text = $"{snapshot.DiskUsedGb:F1}/{snapshot.DiskTotalGb:F1} ГБ";
-        CpuBar.Width = MeterBarMaxWidth * Math.Clamp(snapshot.CpuPercent / 100.0, 0.0, 1.0);
-        RamBar.Width = MeterBarMaxWidth * Math.Clamp(snapshot.RamPercent / 100.0, 0.0, 1.0);
-        DiskBar.Width = MeterBarMaxWidth * Math.Clamp(snapshot.DiskPercent / 100.0, 0.0, 1.0);
+        AnimateBarWidth(CpuBar, MeterBarMaxWidth * Math.Clamp(snapshot.CpuPercent / 100.0, 0.0, 1.0));
+        AnimateBarWidth(RamBar, MeterBarMaxWidth * Math.Clamp(snapshot.RamPercent / 100.0, 0.0, 1.0));
+        AnimateBarWidth(DiskBar, MeterBarMaxWidth * Math.Clamp(snapshot.DiskPercent / 100.0, 0.0, 1.0));
 
         if (snapshot.IsOverheated != _lastOverheated)
         {
@@ -121,6 +121,23 @@ public partial class PerformanceIslandWindow : Window, IIslandLayoutParticipant
             _isHiding = false;
             SetExpandedMode(false);
             Hide();
+        });
+    }
+
+    // Бары догоняют новое значение опроса плавным движением, а не скачком;
+    // цифры при этом обновляются мгновенно — HUD-скореесть важнее.
+    private void AnimateBarWidth(FrameworkElement bar, double target)
+    {
+        if (WindowAnimationHelper.AreEffectsSuppressed)
+        {
+            bar.BeginAnimation(WidthProperty, null);
+            bar.Width = target;
+            return;
+        }
+
+        bar.BeginAnimation(WidthProperty, new DoubleAnimation(target, TimeSpan.FromMilliseconds(300))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
         });
     }
 

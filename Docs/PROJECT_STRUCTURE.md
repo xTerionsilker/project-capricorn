@@ -112,7 +112,7 @@ project-capricorn/
     │   ├── ScreenBounds.cs            # Границы и DPI монитора
     │   └── UpdateInfo.cs              # Данные доступного OTA-обновления
     ├── Views/
-    │   ├── BatteryIslandWindow.xaml(.cs)         # Островок заряда Bluetooth-устройств (модуль правой HUD-рейки)
+    │   ├── BatteryIslandWindow.xaml(.cs)         # Островок заряда Bluetooth-устройств (модуль правой HUD-рейки; сегменты бара «осаживаются» при обновлении)
     │   ├── CommandTerminalWindow.xaml(.cs)       # Текстовый терминал команд
     │   ├── GlitchTrailOverlayWindow.xaml(.cs)    # Оверлей следов при перетаскивании
     │   ├── HelpWindow.xaml(.cs)                  # Окно справки (Команды и Версии — сворачиваемые списки с общим HUD-шаблоном; раскрытие анимируется по высоте)
@@ -122,7 +122,7 @@ project-capricorn/
     │   ├── IslandHoverController.cs              # Общий hover-collapse таймер островков (180 мс) и AttachHoverTracking
     │   ├── LightningOverlayWindow.xaml(.cs)      # Оверлей разряда молнии при уходе/прилёте
     │   ├── MusicIslandWindow.xaml(.cs)           # Музыкальный островок (Spotify), модуль рейки
-    │   ├── PerformanceIslandWindow.xaml(.cs)     # Островок телеметрии (CPU/GPU/RAM/диск/сеть/t°), модуль рейки
+    │   ├── PerformanceIslandWindow.xaml(.cs)     # Островок телеметрии (CPU/GPU/RAM/диск/сеть/t°), модуль рейки; бары плавно догоняют опрос
     │   ├── PowerTransitionOverlayWindow.xaml(.cs)# CRT-оверлей перед операциями питания
     │   ├── FirstRunIntrusionOverlayWindow.xaml(.cs)# Полноэкранная сцена «взлома» первого запуска (лог, ACCESS DENIED→patched, сборка спрайта; скип кликом/клавишей)
     │   ├── ReminderAlertWindow.xaml(.cs)         # Агрессивное окно срабатывания напоминания/события: ГОТОВО / отложить / открыть план, повторный звук 15 с

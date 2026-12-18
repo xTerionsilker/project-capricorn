@@ -1,7 +1,9 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using ProjectCapricorn.Constants;
 using ProjectCapricorn.Services;
 
@@ -106,6 +108,11 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
         ExpandedEmptyText.Visibility = hasDevices ? Visibility.Collapsed : Visibility.Visible;
         ExpandedDevicesItems.Visibility = hasDevices ? Visibility.Visible : Visibility.Collapsed;
 
+        if (hasDevices && IsVisible && !WindowAnimationHelper.AreEffectsSuppressed)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, AnimateBatteryBars);
+        }
+
         bool anyLow = devices.Any(d => d.IsLow);
         if (anyLow != _lastLowState)
         {
@@ -128,6 +135,38 @@ public partial class BatteryIslandWindow : Window, IIslandLayoutParticipant
             if (!IsVisible) Show();
             LayoutChanged?.Invoke(this, EventArgs.Empty);
             WindowAnimationHelper.PlayIslandBoot(this, WindowTranslate, WindowScale, IslandContentClip, IslandFrame, SpineScale);
+        }
+    }
+
+    // Сегменты развёрнутого списка не пересоздаются через binding-анимацию ширины:
+    // бар уже имеет финальную ширину, а ScaleX даёт лёгкую «осадку» при обновлении.
+    private void AnimateBatteryBars()
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        foreach (var node in Descendants(ExpandedDevicesItems))
+        {
+            if (node is not Border { OpacityMask: not null } bar) continue;
+            if (bar.RenderTransform is ScaleTransform scale)
+            {
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty,
+                    new DoubleAnimation(0.85, 1.0, TimeSpan.FromMilliseconds(300)) { EasingFunction = ease });
+            }
+            bar.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0.6, 1.0, TimeSpan.FromMilliseconds(250)) { EasingFunction = ease });
+        }
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var descendant in Descendants(child))
+            {
+                yield return descendant;
+            }
         }
     }
 
