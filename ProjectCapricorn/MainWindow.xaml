@@ -42,6 +42,9 @@
                     </TransformGroup>
                 </Grid.RenderTransform>
 
+            <!-- Покачивание (SwayContainer ниже) двигает только спрайт с глитч-пятнами
+                 относительно ауры-фона: расхождение переднего/заднего планов даёт глубину -->
+
             <!-- Глитчнутая Аура: цветные силуэты-копии за персонажем -->
             <Rectangle x:Name="AuraLayer1" Width="256" Height="256" IsHitTestVisible="False" Opacity="0.35">
                 <Rectangle.RenderTransform>
@@ -68,6 +71,16 @@
                 </Rectangle.OpacityMask>
             </Rectangle>
 
+            <!-- Пассивное покачивание спрайта: слабый наклон вокруг центра масс
+                 и медленный дрейф в разные стороны на разных периодах -->
+            <Grid x:Name="SwayContainer" RenderTransformOrigin="0.5, 0.65">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <RotateTransform x:Name="SwayRotate" Angle="0" />
+                        <TranslateTransform x:Name="SwayTranslate" X="0" Y="0" />
+                    </TransformGroup>
+                </Grid.RenderTransform>
+
             <!-- Основной спрайт персонажа -->
             <Image x:Name="CharacterImage"
                    Source="Assets/Sprites/Character/1.png"
@@ -78,6 +91,7 @@
 
             <!-- Поверхностные глитч-прямоугольники из палитры -->
             <Canvas x:Name="GlitchCanvas" Width="256" Height="256" IsHitTestVisible="False" ClipToBounds="True" />
+            </Grid>
             </Grid>
 
             <!-- Дискретный индикатор режима «Фокус / Не беспокоить» -->

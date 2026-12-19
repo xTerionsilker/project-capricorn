@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using ProjectCapricorn.Models;
 using ProjectCapricorn.Services;
 using ProjectCapricorn.Views;
@@ -381,6 +382,34 @@ internal static partial class Program
         w.Opacity = 1;
         Pump(200);
         Render(w, "main-window");
+        w.Hide();
+    }
+
+    private static void CapriSwayScenario()
+    {
+        var coord = new FakeCoordinator();
+        var w = new ProjectCapricorn.MainWindow(_ => coord, launchedViaUsb: false);
+        w.Show();
+        Pump(900);
+        w.Opacity = 1;
+        Pump(200);
+
+        // Заморозка покачивания на естественном пике: наклон у максимума,
+        // дрейфы X/Y на разных фазах своих периодов — спрайт смещён относительно ауры.
+        var sway = Find<Grid>(w, "SwayContainer");
+        var group = (TransformGroup)sway.RenderTransform!;
+        var rotate = (RotateTransform)group.Children[0];
+        var translate = (TranslateTransform)group.Children[1];
+        rotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        translate.BeginAnimation(TranslateTransform.XProperty, null);
+        translate.BeginAnimation(TranslateTransform.YProperty, null);
+        rotate.Angle = 1.1;
+        translate.X = 2.4;
+        translate.Y = 1.0;
+        Log.Add($"verify-sway angle={rotate.Angle:F2} x={translate.X:F2} y={translate.Y:F2}");
+
+        Pump(150);
+        Render(w, "capri-sway");
         w.Hide();
     }
 }

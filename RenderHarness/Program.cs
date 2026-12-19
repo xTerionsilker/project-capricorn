@@ -171,6 +171,7 @@ internal static partial class Program
         ("lightning", LightningScenario),
         ("capri-depart-arrive", DepartArriveScenario),
         ("main-window", MainWindowScenario),
+        ("capri-sway", CapriSwayScenario),
         ("seam-open", SeamOpenFrames),
         ("seam-close", SeamCloseFrames),
         ("island-boot", IslandBootFrames),

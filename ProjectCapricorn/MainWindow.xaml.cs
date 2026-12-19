@@ -47,7 +47,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
     private bool _isShuttingDown;
     private bool _allowImmediateClose;
     private bool _isDragging;
-    private bool _breathingActive;
+    private bool _idleMotionActive;
     private Point _dragAnchor;
     private readonly DragThrowPhysics _dragPhysics = new();
     private bool _isGliding;
@@ -269,6 +269,10 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         }
 
         UpdateBubblePosition();
+
+        // Амплитуды дрейфа покачивания заданы в масштабе спрайта на момент старта —
+        // при живом idle пересобираем их под новый размер (старт цикла из нуля).
+        if (_idleMotionActive) StartSwayAnimations();
     }
 
     private void UpdateElementSizes(double newSize)

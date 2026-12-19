@@ -536,16 +536,16 @@ public partial class MainWindow
             HideAllGlitchRects();
         }
 
-        SyncBreathingState(shouldRun);
+        SyncIdleMotionState(shouldRun);
     }
 
-    // Дыхание живёт на внутреннем BreathScale и повторяет гейт глитч-таймера:
-    // в покое Капри тихо дышит, при подавлении/уходе — замерла.
-    private void SyncBreathingState(bool shouldRun)
+    // Дыхание и покачивание живут на внутренних слоях и повторяют гейт глитч-таймера:
+    // в покое Капри тихо дышит и пассивно покачивается, при подавлении/уходе — замерла.
+    private void SyncIdleMotionState(bool shouldRun)
     {
-        if (shouldRun && !_breathingActive)
+        if (shouldRun && !_idleMotionActive)
         {
-            _breathingActive = true;
+            _idleMotionActive = true;
             var sine = new SineEase { EasingMode = EasingMode.EaseInOut };
             BreathScale.BeginAnimation(ScaleTransform.ScaleYProperty,
                 new DoubleAnimation(1.0, 1.015, TimeSpan.FromMilliseconds(1800))
@@ -561,15 +561,47 @@ public partial class MainWindow
                     RepeatBehavior = RepeatBehavior.Forever,
                     EasingFunction = sine,
                 });
+            StartSwayAnimations();
         }
-        else if (!shouldRun && _breathingActive)
+        else if (!shouldRun && _idleMotionActive)
         {
-            _breathingActive = false;
+            _idleMotionActive = false;
             BreathScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
             BreathScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
             BreathScale.ScaleY = 1.0;
             BreathScale.ScaleX = 1.0;
+            SwayRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+            SwayTranslate.BeginAnimation(TranslateTransform.XProperty, null);
+            SwayTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+            SwayRotate.Angle = 0;
+            SwayTranslate.X = 0;
+            SwayTranslate.Y = 0;
         }
+    }
+
+    // Пассивное покачивание спрайта относительно ауры-фона: слабый наклон и дрейф
+    // в разные стороны на разных периодах дают параллакс — передний план «плывёт»
+    // поверх силуэтов, кадр читается объёмным. Амплитуды дрейфа — в масштабе спрайта.
+    private void StartSwayAnimations()
+    {
+        double scale = CharacterImage.Width > 0 ? (CharacterImage.Width / BaseSize) : 1.0;
+        SwayRotate.BeginAnimation(RotateTransform.AngleProperty, CreateSineAnimation(1.1, 6800));
+        SwayTranslate.BeginAnimation(TranslateTransform.XProperty, CreateSineAnimation(2.6 * scale, 5400));
+        SwayTranslate.BeginAnimation(TranslateTransform.YProperty, CreateSineAnimation(1.7 * scale, 4300));
+    }
+
+    // Синус с нуля: старт без скачка из покоя, RepeatBehavior крутит цикл дальше.
+    private static DoubleAnimationUsingKeyFrames CreateSineAnimation(double amplitude, int periodMs)
+    {
+        var anim = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
+        const int segments = 32;
+        for (int i = 0; i <= segments; i++)
+        {
+            double value = amplitude * Math.Sin(2.0 * Math.PI * i / segments);
+            anim.KeyFrames.Add(new LinearDoubleKeyFrame(value,
+                KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(periodMs * i / (double)segments))));
+        }
+        return anim;
     }
 
     // Ховер-«пок» Капри: быстрый сквош с возвратом на отдельном HoverScale.
