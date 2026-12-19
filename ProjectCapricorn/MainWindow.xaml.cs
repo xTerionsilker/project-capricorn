@@ -33,6 +33,14 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
     private GlitchTrailOverlayWindow? _trailOverlay;
     private readonly DispatcherTimer _idleTimer = new();
     private readonly DispatcherTimer _glitchTimer = new();
+    private readonly DispatcherTimer _perchTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    private IntPtr _perchHwnd;
+    private uint _perchPid;
+    private CapriPerchPose? _perchPose;
+    private double _perchPlacementFraction;
+    private double _perchScaleX = 1.0;
+    private double _perchScaleY = 1.0;
+    private ForegroundWindowPhysicalRect _perchMonitorRect;
     private string? _pendingArrivalMessage;
     private string? _pendingArrivalHeader;
     private string? _pendingArrivalStatus;
@@ -89,6 +97,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         _coordinator = coordinatorFactory(this);
 
         ApplyScale(_coordinator.Settings.ScalePercent);
+        _perchTimer.Tick += PerchTimer_Tick;
         Opacity = 0;
 
         Loaded += MainWindow_Loaded;
@@ -194,6 +203,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
 
         _idleTimer.Stop();
         _glitchTimer.Stop();
+        DetachPerch();
         _trailOverlay?.Close();
         _coordinator.PrepareForShutdown();
 
@@ -237,6 +247,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         _trailOverlay?.Close();
         _idleTimer.Stop();
         _glitchTimer.Stop();
+        _perchTimer.Stop();
         Dispose();
     }
 
@@ -294,6 +305,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
     public void MoveToMonitorCenter(DisplayMonitorInfo monitor)
     {
         if (_isDeparted || _isAnimating) return;
+        DetachPerch();
 
         var work = monitor.WorkAreaDip;
         double width = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
@@ -360,20 +372,27 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
             && !WindowAnimationHelper.AreEffectsSuppressed;
         if (!animateFlicker)
         {
-            CharacterImage.Source = _characterBitmaps[_currentSpriteIndex];
-            UpdateAuraBrushesSource();
+            SetCurrentSprite(_currentSpriteIndex);
             return;
         }
 
         var dip = new DoubleAnimation(0.3, TimeSpan.FromMilliseconds(70));
         dip.Completed += (_, _) =>
         {
-            CharacterImage.Source = _characterBitmaps[_currentSpriteIndex];
-            UpdateAuraBrushesSource();
+            SetCurrentSprite(_currentSpriteIndex);
             CharacterImage.BeginAnimation(OpacityProperty,
                 new DoubleAnimation(1.0, TimeSpan.FromMilliseconds(120)));
         };
         CharacterImage.BeginAnimation(OpacityProperty, dip);
+    }
+
+    private bool SetCurrentSprite(int index)
+    {
+        if ((uint)index >= (uint)_characterBitmaps.Count) return false;
+        _currentSpriteIndex = index;
+        CharacterImage.Source = _characterBitmaps[index];
+        UpdateAuraBrushesSource();
+        return true;
     }
 
     private void UpdateAuraBrushesSource()

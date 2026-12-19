@@ -32,6 +32,7 @@ public partial class MainWindow
     {
         if (_isDeparted || _isAnimating) return;
         StopGlide();
+        DetachPerch();
         _isAnimating = true;
         _coordinator.Bubble.Close();
 
@@ -210,8 +211,18 @@ public partial class MainWindow
         double height = CharacterImage.Height > 0 ? CharacterImage.Height : BaseSize;
         double scale = width / BaseSize;
         var work = _coordinator.GetSelectedMonitor().WorkAreaDip;
-        double targetLeft = (work.Left + 40) + (_rand.NextDouble() * Math.Max(0, work.Right - (width + AuraPadding * 2.0) - 40 - (work.Left + 40)));
-        double targetTop = (work.Top + 40) + (_rand.NextDouble() * Math.Max(0, work.Bottom - (height + AuraPadding * 2.0) - 40 - (work.Top + 40)));
+        bool perched = TryPreparePerch(out double perchLeft, out double perchTop);
+        double targetLeft, targetTop;
+        if (perched)
+        {
+            targetLeft = perchLeft;
+            targetTop = perchTop;
+        }
+        else
+        {
+            targetLeft = (work.Left + 40) + (_rand.NextDouble() * Math.Max(0, work.Right - (width + AuraPadding * 2.0) - 40 - (work.Left + 40)));
+            targetTop = (work.Top + 40) + (_rand.NextDouble() * Math.Max(0, work.Bottom - (height + AuraPadding * 2.0) - 40 - (work.Top + 40)));
+        }
         Point targetCenter = new(targetLeft + AuraPadding + (width / 2.0), targetTop + AuraPadding + (height / 2.0));
 
         Point startPoint = FindNearestEdge(targetCenter.X, targetCenter.Y, work);
@@ -219,7 +230,7 @@ public partial class MainWindow
         double startTop = startPoint.Y - AuraPadding - (height / 2.0);
         Left = startLeft; Top = startTop; Opacity = 0; Visibility = Visibility.Visible;
 
-        ChangeToRandomSprite();
+        if (!perched) ChangeToRandomSprite();
         ResetCharacterTransforms();
         SplitAura(spreadMultiplier: 3.0, opacity: 0.75);
         _coordinator.Sound.Play(SoundEffect.GlitchBurst);
@@ -334,6 +345,15 @@ public partial class MainWindow
     private void PlayMaterializeAnimation(bool forShutdown, bool isFirstRun = false)
     {
         _isAnimating = true;
+        if (!forShutdown && TryPreparePerch(out double perchLeft, out double perchTop))
+        {
+            Left = perchLeft;
+            Top = perchTop;
+        }
+        else if (forShutdown)
+        {
+            DetachPerch();
+        }
         SplitAura(spreadMultiplier: 2.4, opacity: 0.75);
         _coordinator.Sound.Play(SoundEffect.StartupBoot);
 
@@ -420,11 +440,14 @@ public partial class MainWindow
             if (_isShuttingDown || _isDeparted) { _isAnimating = false; return; }
 
             var work = _coordinator.GetSelectedMonitor().WorkAreaDip;
-            Point targetPos = DragThrowPhysics.PickSafeRespawnPosition(work, totalWidth, totalHeight, startCenter, _rand);
+            bool perched = TryPreparePerch(out double perchLeft, out double perchTop);
+            Point targetPos = perched
+                ? new Point(perchLeft, perchTop)
+                : DragThrowPhysics.PickSafeRespawnPosition(work, totalWidth, totalHeight, startCenter, _rand);
             Point targetCenter = new(targetPos.X + AuraPadding + (width / 2.0), targetPos.Y + AuraPadding + (height / 2.0));
 
             Left = targetPos.X; Top = targetPos.Y;
-            ChangeToRandomSprite();
+            if (!perched) ChangeToRandomSprite();
             ResetCharacterTransforms();
             SplitAura(spreadMultiplier: 2.4, opacity: 0.7);
 
@@ -521,6 +544,125 @@ public partial class MainWindow
         if (min == distBottom) return new Point(x, work.Bottom);
         if (min == distLeft) return new Point(work.Left, y);
         return new Point(work.Right, y);
+    }
+
+    // Посадка на верх активного окна при появлении Капри: окно не полноэкранное,
+    // его верх не у края рабочей области (спрайт с паддингом помещается сверху),
+    // поза из сидячих/лежачих спрайтов выбирается случайно среди влезающих по ширине.
+    private bool TryPreparePerch(out double windowLeft, out double windowTop)
+    {
+        windowLeft = 0;
+        windowTop = 0;
+        DetachPerch();
+        if (_isShuttingDown || _characterBitmaps.Count == 0
+            || _isLowResourceMode || _isEffectsSuppressed
+            || WindowAnimationHelper.AreEffectsSuppressed)
+        {
+            return false;
+        }
+        if (!ForegroundWindowDetector.TryGetForegroundWindowRect(out var foreground)
+            || ForegroundWindowDetector.IsCoveringMonitor(foreground))
+        {
+            return false;
+        }
+
+        var monitor = _coordinator.GetSelectedMonitor();
+        double scaleX = 1.0, scaleY = 1.0;
+        if (monitor.BoundsPx is { Width: > 0, Height: > 0 } boundsPx)
+        {
+            // Окно с другого монитора: его DIP шкала не совпадает с выбранным монитором.
+            if (foreground.MonitorLeft != boundsPx.X || foreground.MonitorTop != boundsPx.Y
+                || foreground.MonitorRight != boundsPx.X + boundsPx.Width
+                || foreground.MonitorBottom != boundsPx.Y + boundsPx.Height)
+            {
+                return false;
+            }
+            scaleX = monitor.BoundsDip.Width / boundsPx.Width;
+            scaleY = monitor.BoundsDip.Height / boundsPx.Height;
+            if (scaleX <= 0 || scaleY <= 0) { scaleX = 1.0; scaleY = 1.0; }
+        }
+
+        var windowDip = new Rect(
+            foreground.Left * scaleX, foreground.Top * scaleY,
+            (foreground.Right - foreground.Left) * scaleX,
+            (foreground.Bottom - foreground.Top) * scaleY);
+        double spriteSize = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+
+        int start = _rand.Next(CapriPerchCalculator.Poses.Count);
+        for (int i = 0; i < CapriPerchCalculator.Poses.Count; i++)
+        {
+            var pose = CapriPerchCalculator.Poses[(start + i) % CapriPerchCalculator.Poses.Count];
+            double fraction = _rand.NextDouble();
+            if (!CapriPerchCalculator.TryCalculate(windowDip, monitor.WorkAreaDip, spriteSize, AuraPadding, pose, fraction, out var spriteRect))
+            {
+                continue;
+            }
+            if (!SetCurrentSprite(pose.SpriteIndex)) continue;
+
+            _perchHwnd = foreground.Handle;
+            _perchPid = foreground.ProcessId;
+            _perchPose = pose;
+            _perchPlacementFraction = fraction;
+            _perchScaleX = scaleX;
+            _perchScaleY = scaleY;
+            _perchMonitorRect = foreground;
+            windowLeft = spriteRect.Left - AuraPadding;
+            windowTop = spriteRect.Top - AuraPadding;
+            _perchTimer.Start();
+            return true;
+        }
+        return false;
+    }
+
+    private void DetachPerch()
+    {
+        _perchTimer.Stop();
+        _perchHwnd = IntPtr.Zero;
+        _perchPid = 0;
+        _perchPose = null;
+    }
+
+    // Слежение за окном-насестом: Капри едет за его верхним краем, пока окно живо,
+    // на том же мониторе и не стало полноэкранным; сцена/драг/подавление отцепляют молча.
+    private void PerchTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_perchHwnd == IntPtr.Zero) { _perchTimer.Stop(); return; }
+        if (_isAnimating || _isDeparted || _isDragging || _isGliding || _isShuttingDown) return;
+        if (_isLowResourceMode || _isEffectsSuppressed || WindowAnimationHelper.AreEffectsSuppressed
+            || _perchPose == null)
+        {
+            DetachPerch();
+            return;
+        }
+        if (!ForegroundWindowDetector.TryGetWindowRect(_perchHwnd, out var rect)
+            || rect.ProcessId != _perchPid
+            || rect.MonitorLeft != _perchMonitorRect.MonitorLeft || rect.MonitorTop != _perchMonitorRect.MonitorTop
+            || rect.MonitorRight != _perchMonitorRect.MonitorRight || rect.MonitorBottom != _perchMonitorRect.MonitorBottom
+            || ForegroundWindowDetector.IsCoveringMonitor(rect))
+        {
+            DetachPerch();
+            return;
+        }
+
+        var windowDip = new Rect(
+            rect.Left * _perchScaleX, rect.Top * _perchScaleY,
+            (rect.Right - rect.Left) * _perchScaleX,
+            (rect.Bottom - rect.Top) * _perchScaleY);
+        double spriteSize = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+        if (!CapriPerchCalculator.TryCalculate(windowDip, _coordinator.GetSelectedMonitor().WorkAreaDip,
+                spriteSize, AuraPadding, _perchPose, _perchPlacementFraction, out var spriteRect))
+        {
+            DetachPerch();
+            return;
+        }
+
+        double newLeft = spriteRect.Left - AuraPadding;
+        double newTop = spriteRect.Top - AuraPadding;
+        if (Math.Abs(newLeft - Left) > 0.5 || Math.Abs(newTop - Top) > 0.5)
+        {
+            Left = newLeft;
+            Top = newTop;
+        }
     }
 
     private void SyncGlitchTimerState()

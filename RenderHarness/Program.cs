@@ -172,6 +172,7 @@ internal static partial class Program
         ("capri-depart-arrive", DepartArriveScenario),
         ("main-window", MainWindowScenario),
         ("capri-sway", CapriSwayScenario),
+        ("capri-perch", CapriPerchScenario),
         ("seam-open", SeamOpenFrames),
         ("seam-close", SeamCloseFrames),
         ("island-boot", IslandBootFrames),

@@ -15,6 +15,7 @@ public partial class MainWindow
         _coordinator.ScheduleNextSelfReminder();
         if (e.ChangedButton == MouseButton.Left && !_isAnimating)
         {
+            DetachPerch();
             _isDragging = true;
             _dragAnchor = e.GetPosition(this);
             _dragPhysics.Reset();
@@ -59,10 +60,10 @@ public partial class MainWindow
         const double step = 24.0;
         switch (e.Key)
         {
-            case Key.Left: Left -= step; e.Handled = true; break;
-            case Key.Right: Left += step; e.Handled = true; break;
-            case Key.Up: Top -= step; e.Handled = true; break;
-            case Key.Down: Top += step; e.Handled = true; break;
+            case Key.Left: DetachPerch(); Left -= step; e.Handled = true; break;
+            case Key.Right: DetachPerch(); Left += step; e.Handled = true; break;
+            case Key.Up: DetachPerch(); Top -= step; e.Handled = true; break;
+            case Key.Down: DetachPerch(); Top += step; e.Handled = true; break;
             case Key.Enter:
             case Key.Space:
             case Key.Apps:
@@ -94,6 +95,7 @@ public partial class MainWindow
 
     private void StartGlide(double vx, double vy)
     {
+        DetachPerch();
         _glideVx = vx;
         _glideVy = vy;
         _lastGlideTicks = Stopwatch.GetTimestamp();

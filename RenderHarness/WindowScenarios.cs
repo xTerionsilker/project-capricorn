@@ -412,4 +412,39 @@ internal static partial class Program
         Render(w, "capri-sway");
         w.Hide();
     }
+
+    private static void CapriPerchScenario()
+    {
+        var coord = new FakeCoordinator();
+        var w = new ProjectCapricorn.MainWindow(_ => coord, launchedViaUsb: false);
+        w.Show();
+        Pump(900);
+        w.Opacity = 1;
+        Pump(200);
+        InvokePrivate(w, "DetachPerch");
+
+        // Синтетический гребень окна: посадка считается чистым калькулятором,
+        // спрайт ставится на рассчитанную точку (в бою окно под ней — реальное fg-окно).
+        var windowDip = new Rect(300, 420, 900, 500);
+        var workDip = coord.GetSelectedMonitor().WorkAreaDip;
+        foreach (var (pose, name) in new[]
+        {
+            (CapriPerchCalculator.SitSprite1, "capri-perch-sit"),
+            (CapriPerchCalculator.LieSprite2, "capri-perch-lie"),
+        })
+        {
+            InvokePrivate(w, "SetCurrentSprite", pose.SpriteIndex);
+            if (!CapriPerchCalculator.TryCalculate(windowDip, workDip, 256, 40, pose, 0.5, out var sprite))
+            {
+                throw new InvalidOperationException($"perch placement failed for sprite {pose.SpriteIndex}");
+            }
+            double contactY = sprite.Top + (pose.ContactBottomFraction * 256);
+            Log.Add($"verify-perch sprite={pose.SpriteIndex} top={sprite.Top:F0} contactY={contactY:F0} windowTop={windowDip.Top:F0}");
+            w.Left = sprite.Left - 40;
+            w.Top = sprite.Top - 40;
+            Pump(150);
+            Render(w, name);
+        }
+        w.Hide();
+    }
 }
