@@ -433,11 +433,11 @@
                                             <TextBlock Grid.Column="0" Text="[IDLE_PROTOCOL] Таймер ухода" Style="{StaticResource SectionTitleStyle}" TextWrapping="Wrap" />
                                             <TextBlock x:Name="TimeoutLabel" Grid.Column="2" Text="[5 сек]" Style="{StaticResource ValueBadgeStyle}" VerticalAlignment="Center" />
                                         </Grid>
-                                        <Slider x:Name="TimeoutSlider" Minimum="0" Maximum="2" TickFrequency="1"
+                                        <Slider x:Name="TimeoutSlider" Minimum="0" Maximum="3" TickFrequency="1"
                                                 IsSnapToTickEnabled="True" TickPlacement="BottomRight"
                                                 AutomationProperties.Name="Таймер ухода при бездействии"
                                                 ValueChanged="TimeoutSlider_ValueChanged" Cursor="Hand" />
-                                        <TextBlock Text="Время бездействия до автоматического ухода" Style="{StaticResource MutedHintStyle}" Margin="0,8,0,0" />
+                                        <TextBlock Text="Время бездействия до автоматического ухода (∞ — никогда не уходит)" Style="{StaticResource MutedHintStyle}" Margin="0,8,0,0" />
                                     </StackPanel>
                                 </Border>
                             </Grid>

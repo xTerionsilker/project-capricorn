@@ -35,10 +35,13 @@ public partial class SettingsWindow
                 _sound?.Play(SoundEffect.UiTick);
             }
             int timeout = AllowedTimeouts[index];
-            TimeoutLabel.Text = $"[{timeout} сек]";
+            TimeoutLabel.Text = FormatTimeoutLabel(timeout);
             _onTimeoutChanged(timeout);
         }
     }
+
+    public static string FormatTimeoutLabel(int timeoutSeconds) =>
+        timeoutSeconds == 0 ? "[∞]" : $"[{timeoutSeconds} сек]";
 
     private void FocusModeEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
     {

@@ -19,9 +19,18 @@ public class SettingsTests
     [InlineData(3)]
     [InlineData(5)]
     [InlineData(10)]
+    [InlineData(0)]
     public void SettingsWindow_AllowedTimeouts_ContainsExpectedValues(int timeout)
     {
         Assert.Contains(timeout, SettingsWindow.AllowedTimeouts);
+    }
+
+    [Theory]
+    [InlineData(0, "[∞]")]
+    [InlineData(5, "[5 сек]")]
+    public void SettingsWindow_FormatTimeoutLabel_FormatsInfiniteAndFinite(int timeout, string expected)
+    {
+        Assert.Equal(expected, SettingsWindow.FormatTimeoutLabel(timeout));
     }
 
     [Fact]

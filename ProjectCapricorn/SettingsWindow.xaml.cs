@@ -13,7 +13,8 @@ namespace ProjectCapricorn;
 public partial class SettingsWindow : Window
 {
     public static readonly double[] AllowedScales = [25, 50, 75, 100, 125, 150, 200, 250];
-    public static readonly int[] AllowedTimeouts = [3, 5, 10];
+    // 0 — бесконечный период: Капри не уходит по бездействию.
+    public static readonly int[] AllowedTimeouts = [3, 5, 10, 0];
     public static readonly ScreenGlitchLevel[] AllowedGlitchLevels =
     [
         ScreenGlitchLevel.Off,
@@ -170,7 +171,7 @@ public partial class SettingsWindow : Window
         if (timeoutIndex < 0)
             throw new ArgumentOutOfRangeException(nameof(r.IdleTimeoutSeconds), r.IdleTimeoutSeconds, "Неизвестный таймер бездействия.");
         TimeoutSlider.Value = timeoutIndex;
-        TimeoutLabel.Text = $"[{AllowedTimeouts[timeoutIndex]} сек]";
+        TimeoutLabel.Text = FormatTimeoutLabel(AllowedTimeouts[timeoutIndex]);
 
         GlitchSlider.Maximum = AllowedGlitchLevels.Length - 1;
         int glitchIndex = Array.IndexOf(AllowedGlitchLevels, r.GlitchLevel);
@@ -298,7 +299,7 @@ public partial class SettingsWindow : Window
         if (timeoutIndex < 0)
             throw new ArgumentOutOfRangeException(nameof(settings.IdleTimeoutSeconds), settings.IdleTimeoutSeconds, "Неизвестный таймер бездействия.");
         TimeoutSlider.Value = timeoutIndex;
-        TimeoutLabel.Text = $"[{AllowedTimeouts[timeoutIndex]} сек]";
+        TimeoutLabel.Text = FormatTimeoutLabel(AllowedTimeouts[timeoutIndex]);
         _lastTimeoutIndex = timeoutIndex;
 
         int glitchIndex = Array.IndexOf(AllowedGlitchLevels, settings.ScreenGlitchLevel);

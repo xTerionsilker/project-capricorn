@@ -15,7 +15,7 @@ public partial class MainWindow
         _coordinator.ScheduleNextSelfReminder();
         if (e.ChangedButton == MouseButton.Left && !_isAnimating)
         {
-            DetachPerch();
+            SlipPerch(PerchSlipReason.Dragged);
             _isDragging = true;
             _dragAnchor = e.GetPosition(this);
             _dragPhysics.Reset();
@@ -95,7 +95,7 @@ public partial class MainWindow
 
     private void StartGlide(double vx, double vy)
     {
-        DetachPerch();
+        // Посадка уже сорвана драгом (SlipPerch с pending-возвратом) — glide её не трогает.
         _glideVx = vx;
         _glideVy = vy;
         _lastGlideTicks = Stopwatch.GetTimestamp();

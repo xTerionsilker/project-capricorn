@@ -11,6 +11,10 @@ public readonly record struct ForegroundWindowPhysicalRect(
     int MonitorLeft, int MonitorTop, int MonitorRight, int MonitorBottom,
     uint ProcessId, IntPtr Handle);
 
+// Лёгкий снимок окна для кадрового слежения: без мониторных запросов.
+public readonly record struct WindowPhysicalRect(
+    int Left, int Top, int Right, int Bottom, uint ProcessId);
+
 public static class ForegroundWindowDetector
 {
     private const uint MonitorDefaultToNearest = 2;
@@ -85,6 +89,22 @@ public static class ForegroundWindowDetector
         return true;
     }
 
+    public static bool TryGetWindowPhysicalRect(IntPtr hwnd, out WindowPhysicalRect rect)
+    {
+        rect = default;
+        if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return false;
+        if (!GetWindowRect(hwnd, out RECT winRect)) return false;
+        _ = GetWindowThreadProcessId(hwnd, out uint pid);
+        rect = new WindowPhysicalRect(winRect.Left, winRect.Top, winRect.Right, winRect.Bottom, pid);
+        return true;
+    }
+
+    public static bool IsWindowAlive(IntPtr hwnd, uint expectedPid)
+    {
+        if (hwnd == IntPtr.Zero || !IsWindow(hwnd)) return false;
+        return GetWindowThreadProcessId(hwnd, out uint pid) != 0 && pid == expectedPid;
+    }
+
     public static bool IsCoveringMonitor(ForegroundWindowPhysicalRect rect) =>
         FullscreenAppDetector.IsRectCoveringMonitor(
             rect.Left, rect.Top, rect.Right, rect.Bottom,
@@ -124,6 +144,10 @@ public static class ForegroundWindowDetector
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindow(IntPtr hWnd);
 
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);

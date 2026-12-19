@@ -606,6 +606,7 @@ public partial class MainWindow
             _perchScaleX = scaleX;
             _perchScaleY = scaleY;
             _perchMonitorRect = foreground;
+            _perchLastRect = new WindowPhysicalRect(foreground.Left, foreground.Top, foreground.Right, foreground.Bottom, foreground.ProcessId);
             windowLeft = spriteRect.Left - AuraPadding;
             windowTop = spriteRect.Top - AuraPadding;
             _perchTimer.Start();
@@ -614,16 +615,55 @@ public partial class MainWindow
         return false;
     }
 
+    private enum PerchSlipReason { Silent, Edge, Dragged }
+
     private void DetachPerch()
     {
         _perchTimer.Stop();
         _perchHwnd = IntPtr.Zero;
         _perchPid = 0;
         _perchPose = null;
+        ClearPendingPerchReturn();
     }
 
-    // Слежение за окном-насестом: Капри едет за его верхним краем, пока окно живо,
-    // на том же мониторе и не стало полноэкранным; сцена/драг/подавление отцепляют молча.
+    private void ClearPendingPerchReturn()
+    {
+        _returnPerchTimer.Stop();
+        _returnHwnd = IntPtr.Zero;
+        _returnPid = 0;
+        _returnPose = null;
+    }
+
+    // Срыв с насеста: слежение стоп, но окно запоминается pending-возвратом —
+    // через интервал Капри попробует перелететь обратно (если окно живо и гребень снова влезает).
+    private void SlipPerch(PerchSlipReason reason)
+    {
+        if (_perchHwnd == IntPtr.Zero || _perchPose == null) return;
+        _returnHwnd = _perchHwnd;
+        _returnPid = _perchPid;
+        _returnPose = _perchPose;
+        _returnPlacementFraction = _perchPlacementFraction;
+        _returnScaleX = _perchScaleX;
+        _returnScaleY = _perchScaleY;
+        _returnMonitorRect = _perchMonitorRect;
+        _perchTimer.Stop();
+        _perchHwnd = IntPtr.Zero;
+        _perchPid = 0;
+        _perchPose = null;
+        _returnPerchTimer.Start();
+
+        if (reason == PerchSlipReason.Edge)
+        {
+            _coordinator.Bubble.Show(CapriPhrases.PerchEdgeSlip, "[CAPRI//PERCH]", "OFF_TOP", 3, SpeechBubblePriority.Ambient);
+        }
+        else if (reason == PerchSlipReason.Dragged)
+        {
+            _coordinator.Bubble.Show(CapriPhrases.PerchDraggedOff, "[CAPRI//PERCH]", "PULLED", 3, SpeechBubblePriority.Ambient);
+        }
+    }
+
+    // Кадровое слежение (16 мс): лёгкий rect окна; пока окно неподвижно — ранний выход
+    // без мониторных запросов, окно двинулось — полная валидация и снап вплотную за гребнем.
     private void PerchTimer_Tick(object? sender, EventArgs e)
     {
         if (_perchHwnd == IntPtr.Zero) { _perchTimer.Stop(); return; }
@@ -631,16 +671,36 @@ public partial class MainWindow
         if (_isLowResourceMode || _isEffectsSuppressed || WindowAnimationHelper.AreEffectsSuppressed
             || _perchPose == null)
         {
-            DetachPerch();
+            SlipPerch(PerchSlipReason.Silent);
             return;
         }
+        if (!ForegroundWindowDetector.TryGetWindowPhysicalRect(_perchHwnd, out var basic))
+        {
+            if (ForegroundWindowDetector.IsWindowAlive(_perchHwnd, _perchPid))
+            {
+                SlipPerch(PerchSlipReason.Silent); // свёрнуто в иконку — вернётся при восстановлении
+            }
+            else
+            {
+                DetachPerch();
+            }
+            return;
+        }
+        if (basic.ProcessId != _perchPid) { DetachPerch(); return; }
+        if (basic == _perchLastRect) return;
+        _perchLastRect = basic;
+
         if (!ForegroundWindowDetector.TryGetWindowRect(_perchHwnd, out var rect)
             || rect.ProcessId != _perchPid
             || rect.MonitorLeft != _perchMonitorRect.MonitorLeft || rect.MonitorTop != _perchMonitorRect.MonitorTop
-            || rect.MonitorRight != _perchMonitorRect.MonitorRight || rect.MonitorBottom != _perchMonitorRect.MonitorBottom
-            || ForegroundWindowDetector.IsCoveringMonitor(rect))
+            || rect.MonitorRight != _perchMonitorRect.MonitorRight || rect.MonitorBottom != _perchMonitorRect.MonitorBottom)
         {
             DetachPerch();
+            return;
+        }
+        if (ForegroundWindowDetector.IsCoveringMonitor(rect))
+        {
+            SlipPerch(PerchSlipReason.Silent);
             return;
         }
 
@@ -652,7 +712,7 @@ public partial class MainWindow
         if (!CapriPerchCalculator.TryCalculate(windowDip, _coordinator.GetSelectedMonitor().WorkAreaDip,
                 spriteSize, AuraPadding, _perchPose, _perchPlacementFraction, out var spriteRect))
         {
-            DetachPerch();
+            SlipPerch(PerchSlipReason.Edge); // окно прижалось верхом к краю — слетела
             return;
         }
 
@@ -663,6 +723,82 @@ public partial class MainWindow
             Left = newLeft;
             Top = newTop;
         }
+    }
+
+    // Попытка возврата на окно каждые 4 с: окно живо на том же мониторе и гребень
+    // снова влезает — перелёт к нему (450 мс) и возобновление кадрового слежения.
+    private void ReturnPerchTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_returnHwnd == IntPtr.Zero) { _returnPerchTimer.Stop(); return; }
+        if (_isAnimating || _isDeparted || _isDragging || _isGliding || _isShuttingDown) return;
+        if (_isLowResourceMode || _isEffectsSuppressed || WindowAnimationHelper.AreEffectsSuppressed) return;
+        if (_returnPose == null) { ClearPendingPerchReturn(); return; }
+
+        if (!ForegroundWindowDetector.TryGetWindowRect(_returnHwnd, out var rect))
+        {
+            if (!ForegroundWindowDetector.IsWindowAlive(_returnHwnd, _returnPid))
+            {
+                ClearPendingPerchReturn();
+            }
+            return;
+        }
+        if (rect.ProcessId != _returnPid
+            || rect.MonitorLeft != _returnMonitorRect.MonitorLeft || rect.MonitorTop != _returnMonitorRect.MonitorTop
+            || rect.MonitorRight != _returnMonitorRect.MonitorRight || rect.MonitorBottom != _returnMonitorRect.MonitorBottom)
+        {
+            ClearPendingPerchReturn();
+            return;
+        }
+        if (ForegroundWindowDetector.IsCoveringMonitor(rect)) return;
+
+        var windowDip = new Rect(
+            rect.Left * _returnScaleX, rect.Top * _returnScaleY,
+            (rect.Right - rect.Left) * _returnScaleX,
+            (rect.Bottom - rect.Top) * _returnScaleY);
+        double spriteSize = CharacterImage.Width > 0 ? CharacterImage.Width : BaseSize;
+        if (!CapriPerchCalculator.TryCalculate(windowDip, _coordinator.GetSelectedMonitor().WorkAreaDip,
+                spriteSize, AuraPadding, _returnPose, _returnPlacementFraction, out var spriteRect))
+        {
+            return;
+        }
+
+        var pose = _returnPose;
+        var hwnd = _returnHwnd;
+        uint pid = _returnPid;
+        double fraction = _returnPlacementFraction;
+        double scaleX = _returnScaleX, scaleY = _returnScaleY;
+        double newLeft = spriteRect.Left - AuraPadding;
+        double newTop = spriteRect.Top - AuraPadding;
+        ClearPendingPerchReturn();
+
+        SetCurrentSprite(pose.SpriteIndex);
+        _perchHwnd = hwnd;
+        _perchPid = pid;
+        _perchPose = pose;
+        _perchPlacementFraction = fraction;
+        _perchScaleX = scaleX;
+        _perchScaleY = scaleY;
+        _perchMonitorRect = rect;
+        _perchLastRect = new WindowPhysicalRect(rect.Left, rect.Top, rect.Right, rect.Bottom, rect.ProcessId);
+
+        _coordinator.Bubble.Show(CapriPhrases.PerchReturn, "[CAPRI//PERCH]", "BACK_ON_TOP", 3, SpeechBubblePriority.Ambient);
+
+        _isAnimating = true;
+        var duration = TimeSpan.FromMilliseconds(450);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseInOut };
+        var topAnim = new DoubleAnimation(Top, newTop, duration) { EasingFunction = ease };
+        topAnim.Completed += (_, _) =>
+        {
+            if (_isShuttingDown || _isDeparted) return;
+            BeginAnimation(LeftProperty, null);
+            BeginAnimation(TopProperty, null);
+            Left = newLeft;
+            Top = newTop;
+            _isAnimating = false;
+            _perchTimer.Start();
+        };
+        BeginAnimation(LeftProperty, new DoubleAnimation(Left, newLeft, duration) { EasingFunction = ease });
+        BeginAnimation(TopProperty, topAnim);
     }
 
     private void SyncGlitchTimerState()

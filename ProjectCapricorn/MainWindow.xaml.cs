@@ -33,7 +33,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
     private GlitchTrailOverlayWindow? _trailOverlay;
     private readonly DispatcherTimer _idleTimer = new();
     private readonly DispatcherTimer _glitchTimer = new();
-    private readonly DispatcherTimer _perchTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+    private readonly DispatcherTimer _perchTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private IntPtr _perchHwnd;
     private uint _perchPid;
     private CapriPerchPose? _perchPose;
@@ -41,6 +41,15 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
     private double _perchScaleX = 1.0;
     private double _perchScaleY = 1.0;
     private ForegroundWindowPhysicalRect _perchMonitorRect;
+    private WindowPhysicalRect _perchLastRect;
+    private readonly DispatcherTimer _returnPerchTimer = new() { Interval = TimeSpan.FromMilliseconds(4000) };
+    private IntPtr _returnHwnd;
+    private uint _returnPid;
+    private CapriPerchPose? _returnPose;
+    private double _returnPlacementFraction;
+    private double _returnScaleX = 1.0;
+    private double _returnScaleY = 1.0;
+    private ForegroundWindowPhysicalRect _returnMonitorRect;
     private string? _pendingArrivalMessage;
     private string? _pendingArrivalHeader;
     private string? _pendingArrivalStatus;
@@ -98,6 +107,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
 
         ApplyScale(_coordinator.Settings.ScalePercent);
         _perchTimer.Tick += PerchTimer_Tick;
+        _returnPerchTimer.Tick += ReturnPerchTimer_Tick;
         Opacity = 0;
 
         Loaded += MainWindow_Loaded;
@@ -169,8 +179,10 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
     private void IdleTimer_Tick(object? sender, EventArgs e)
     {
         if (_isDeparted || _isAnimating || _coordinator.HasPendingSelection) return;
+        int timeoutSeconds = _coordinator.Settings.IdleTimeoutSeconds;
+        if (timeoutSeconds <= 0) return; // Бесконечный период: по бездействию не уходит.
         _idleSecondsPassed++;
-        if (_idleSecondsPassed >= _coordinator.Settings.IdleTimeoutSeconds) DepartWithLightning();
+        if (_idleSecondsPassed >= timeoutSeconds) DepartWithLightning();
     }
 
     private void UpdateBubblePosition()
@@ -248,6 +260,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         _idleTimer.Stop();
         _glitchTimer.Stop();
         _perchTimer.Stop();
+        _returnPerchTimer.Stop();
         Dispose();
     }
 
@@ -284,6 +297,9 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         // Амплитуды дрейфа покачивания заданы в масштабе спрайта на момент старта —
         // при живом idle пересобираем их под новый размер (старт цикла из нуля).
         if (_idleMotionActive) StartSwayAnimations();
+
+        // Новый размер спрайта: трекер посадки пересчитает точку на гребне в следующий тик.
+        if (_perchHwnd != IntPtr.Zero) _perchLastRect = default;
     }
 
     private void UpdateElementSizes(double newSize)
