@@ -13,6 +13,8 @@ public class CapriPerchCalculatorTests
     {
         // Индексы спрайтов строго 1,2,4,5 (сидят 1/4, лежат 2/5); 3 и 6 — парящие, в посадку не идут.
         Assert.Equal(new[] { 0, 1, 3, 4 }, CapriPerchCalculator.Poses.Select(p => p.SpriteIndex).ToArray());
+        // Опорные линии тел (не нижняя точка силуэта): таз у сидячих, торс у лежачих.
+        Assert.Equal(new[] { 0.60, 0.76, 0.69, 0.74 }, CapriPerchCalculator.Poses.Select(p => p.ContactBottomFraction).ToArray());
         Assert.All(CapriPerchCalculator.Poses, pose =>
             Assert.InRange(pose.SpriteIndex, 0, MainWindow.CharacterSpriteUris.Length - 1));
     }
@@ -24,7 +26,7 @@ public class CapriPerchCalculatorTests
         foreach (var pose in CapriPerchCalculator.Poses)
         {
             Assert.True(CapriPerchCalculator.TryCalculate(window, Work, 256, 40, pose, 0.5, out var sprite));
-            double expectedTop = window.Top - (pose.ContactBottomFraction * 256) + (256 * 0.02);
+            double expectedTop = window.Top - (pose.ContactBottomFraction * 256) + (256 * CapriPerchCalculator.SinkFraction);
             Assert.Equal(expectedTop, sprite.Top, precision: 6);
             Assert.True(sprite.Left >= window.Left);
             Assert.True(sprite.Right <= window.Right);

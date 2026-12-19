@@ -15,12 +15,16 @@ public sealed record CapriPerchPose(
 
 public static class CapriPerchCalculator
 {
-    // Сидят: спрайты 1 и 4 (ноги/рука свисают с фронта ниже линии контакта);
+    // Сидят: спрайты 1 и 4 (таз/бёдра на гребне, ноги/рука свисают с фронта ниже линии контакта);
     // лежат: спрайты 2 и 5 (горизонтальное тело на линии контакта).
-    public static readonly CapriPerchPose SitSprite1 = new(0, 0.75, 0.11, 0.90);
-    public static readonly CapriPerchPose LieSprite2 = new(1, 0.80, 0.00, 0.95);
-    public static readonly CapriPerchPose SitSprite4 = new(3, 0.70, 0.02, 0.95);
-    public static readonly CapriPerchPose LieSprite5 = new(4, 0.78, 0.02, 0.94);
+    // Контакт — не самая нижняя точка силуэта, а опорная линия тела (проверено композитами спрайт+гребень).
+    public static readonly CapriPerchPose SitSprite1 = new(0, 0.60, 0.11, 0.90);
+    public static readonly CapriPerchPose LieSprite2 = new(1, 0.76, 0.00, 0.95);
+    public static readonly CapriPerchPose SitSprite4 = new(3, 0.69, 0.02, 0.95);
+    public static readonly CapriPerchPose LieSprite5 = new(4, 0.74, 0.02, 0.94);
+
+    // Погружение опорной линии под гребень: силуэт гарантированно перекрывает край окна без щели.
+    public const double SinkFraction = 0.035;
 
     public static readonly IReadOnlyList<CapriPerchPose> Poses = [SitSprite1, LieSprite2, SitSprite4, LieSprite5];
 
@@ -49,8 +53,8 @@ public static class CapriPerchCalculator
         double boundsWidth = (pose.BoundsRightFraction - pose.BoundsLeftFraction) * spriteSizeDip;
         if (windowDip.Width < boundsWidth + (margin * 2.0)) return false;
 
-        // Линия контакта — на гребне окна с лёгким погружением (sink), чтобы не было щели.
-        double top = windowDip.Top - (pose.ContactBottomFraction * spriteSizeDip) + (spriteSizeDip * 0.02);
+        // Линия контакта — на гребне окна с погружением (SinkFraction), чтобы не было щели.
+        double top = windowDip.Top - (pose.ContactBottomFraction * spriteSizeDip) + (spriteSizeDip * SinkFraction);
         if (top < workDip.Top + paddingDip) return false;
         if (top + spriteSizeDip > workDip.Bottom - paddingDip) return false;
 
