@@ -8,6 +8,8 @@ namespace ProjectCapricorn;
 
 public partial class MainWindow
 {
+    private bool _dragMoved;
+
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         StopGlide();
@@ -15,7 +17,7 @@ public partial class MainWindow
         _coordinator.ScheduleNextSelfReminder();
         if (e.ChangedButton == MouseButton.Left && !_isAnimating)
         {
-            SlipPerch(PerchSlipReason.Dragged);
+            _dragMoved = false;
             _isDragging = true;
             _dragAnchor = e.GetPosition(this);
             _dragPhysics.Reset();
@@ -85,6 +87,16 @@ public partial class MainWindow
             Point current = e.GetPosition(this);
             double dx = current.X - _dragAnchor.X;
             double dy = current.Y - _dragAnchor.Y;
+            if (!_dragMoved)
+            {
+                if (Math.Abs(dx) < SystemParameters.MinimumHorizontalDragDistance
+                    && Math.Abs(dy) < SystemParameters.MinimumVerticalDragDistance) return;
+                _dragMoved = true;
+                if (_behavior.State is PerchState.Slipped or PerchState.Suspended or PerchState.Returning)
+                    DetachPerch();
+                else
+                    SlipPerch(PerchSlipReason.Dragged);
+            }
             Left += dx;
             Top += dy;
             _dragPhysics.RecordDragDelta(dx, dy, Stopwatch.GetTimestamp());

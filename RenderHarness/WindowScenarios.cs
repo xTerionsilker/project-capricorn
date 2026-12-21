@@ -371,6 +371,90 @@ internal static partial class Program
         w.Hide();
     }
 
+    private static void VerifyPerchMonitors()
+    {
+        foreach (var monitor in DisplayMonitorHelper.GetMonitors())
+        {
+            if (!ForegroundWindowDetector.TryGetTaskbar(monitor, out var bar))
+            {
+                Log.Add($"{monitor.DisplayLabel} — нет доступной панели");
+                continue;
+            }
+
+            var geometry = bar.Geometry(monitor);
+            int fits = CapriPerchCalculator.Poses.Count(pose =>
+                CapriPerchCalculator.TryCalculate(geometry, 256, 40, pose, 0.5, out _));
+            Log.Add($"{monitor.DisplayLabel} — {geometry.Surface} DIP, edge={bar.Edge}, poses={fits}");
+        }
+    }
+
+    private static void PerchScenario(string name)
+    {
+        var capri = new ProjectCapricorn.MainWindow(_ => new FakeCoordinator());
+        capri.ApplyScale(100);
+        var rotation = (RotateTransform)capri.FindName("PerchRotation");
+        var body = (Grid)capri.Content;
+        capri.Content = null;
+        var scene = new Canvas { Width = 480, Height = 440, ClipToBounds = true, Background = new SolidColorBrush(Color.FromRgb(4, 0, 20)) };
+        var w = new Window { Content = scene, WindowStyle = WindowStyle.None, SizeToContent = SizeToContent.WidthAndHeight };
+        var (surface, edge) = name switch
+        {
+            "perch-taskbar-top" => (new Rect(0, 0, 480, 48), PerchEdge.Bottom),
+            "perch-taskbar-bottom" => (new Rect(0, 392, 480, 48), PerchEdge.Top),
+            "perch-taskbar-left" => (new Rect(0, 0, 48, 440), PerchEdge.Right),
+            "perch-taskbar-right" => (new Rect(432, 0, 48, 440), PerchEdge.Left),
+            _ => (new Rect(14, 255, 452, 185), PerchEdge.Top)
+        };
+        var kind = name.StartsWith("perch-taskbar") ? PerchSurfaceKind.Taskbar : PerchSurfaceKind.Window;
+        var geometry = new PerchSurfaceGeometry(surface, new(0, 0, 480, 440), edge, kind);
+        var backdrop = new Border { Width = surface.Width, Height = surface.Height,
+            Background = new SolidColorBrush(Color.FromArgb(65, 40, 95, 224)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(116, 56, 229)), BorderThickness = new Thickness(2) };
+        Canvas.SetLeft(backdrop, surface.Left);
+        Canvas.SetTop(backdrop, surface.Top);
+        scene.Children.Add(backdrop);
+        scene.Children.Add(body);
+
+        void Place(CapriPerchPose pose)
+        {
+            if (!CapriPerchCalculator.TryCalculate(geometry, 256, 40, pose, 0.5, out var p))
+                throw new InvalidOperationException(name);
+            InvokePrivate(capri, "SetCurrentSprite", pose.SpriteIndex);
+            rotation.Angle = p.Angle;
+            Canvas.SetLeft(body, p.Frame.Left);
+            Canvas.SetTop(body, p.Frame.Top);
+        }
+
+        Place(name switch
+        {
+            "perch-taskbar-left" => CapriPerchCalculator.LieSprite2,
+            "perch-taskbar-top" => CapriPerchCalculator.LieSprite5,
+            "perch-taskbar-right" => CapriPerchCalculator.SitSprite4,
+            _ => CapriPerchCalculator.SitSprite1
+        });
+        w.Show();
+        Pump(120);
+        if (name == "perch-pose-shift")
+        {
+            Render(w, name + "-before");
+            Place(CapriPerchCalculator.LieSprite5);
+            InvokePrivate(capri, "PlayPerchMotion", -9d, 0.89);
+            Pump(100);
+        }
+        if (name == "perch-slip-return")
+        {
+            Canvas.SetTop(body, Canvas.GetTop(body) + 60);
+            InvokePrivate(capri, "PlayPerchMotion", 10d, 0.94);
+            Pump(100);
+            Render(w, name + "-slip");
+            Place(CapriPerchCalculator.SitSprite1);
+            InvokePrivate(capri, "PlayPerchMotion", -12d, 0.90);
+            Pump(300);
+        }
+        Render(w, name);
+        w.Hide();
+    }
+
     private static void MainWindowScenario()
     {
         var coord = new FakeCoordinator();
@@ -410,41 +494,6 @@ internal static partial class Program
 
         Pump(150);
         Render(w, "capri-sway");
-        w.Hide();
-    }
-
-    private static void CapriPerchScenario()
-    {
-        var coord = new FakeCoordinator();
-        var w = new ProjectCapricorn.MainWindow(_ => coord, launchedViaUsb: false);
-        w.Show();
-        Pump(900);
-        w.Opacity = 1;
-        Pump(200);
-        InvokePrivate(w, "DetachPerch");
-
-        // Синтетический гребень окна: посадка считается чистым калькулятором,
-        // спрайт ставится на рассчитанную точку (в бою окно под ней — реальное fg-окно).
-        var windowDip = new Rect(300, 420, 900, 500);
-        var workDip = coord.GetSelectedMonitor().WorkAreaDip;
-        foreach (var (pose, name) in new[]
-        {
-            (CapriPerchCalculator.SitSprite1, "capri-perch-sit"),
-            (CapriPerchCalculator.LieSprite2, "capri-perch-lie"),
-        })
-        {
-            InvokePrivate(w, "SetCurrentSprite", pose.SpriteIndex);
-            if (!CapriPerchCalculator.TryCalculate(windowDip, workDip, 256, 40, pose, 0.5, out var sprite))
-            {
-                throw new InvalidOperationException($"perch placement failed for sprite {pose.SpriteIndex}");
-            }
-            double contactY = sprite.Top + (pose.ContactBottomFraction * 256);
-            Log.Add($"verify-perch sprite={pose.SpriteIndex} top={sprite.Top:F0} contactY={contactY:F0} windowTop={windowDip.Top:F0}");
-            w.Left = sprite.Left - 40;
-            w.Top = sprite.Top - 40;
-            Pump(150);
-            Render(w, name);
-        }
         w.Hide();
     }
 }

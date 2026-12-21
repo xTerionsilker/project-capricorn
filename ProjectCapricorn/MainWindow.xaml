@@ -39,6 +39,9 @@
                     <TransformGroup>
                         <ScaleTransform x:Name="BreathScale" ScaleX="1" ScaleY="1" />
                         <ScaleTransform x:Name="HoverScale" ScaleX="1" ScaleY="1" />
+                        <ScaleTransform x:Name="PerchSquash" />
+                        <TranslateTransform x:Name="PerchOffset" />
+                        <RotateTransform x:Name="PerchRotation" />
                     </TransformGroup>
                 </Grid.RenderTransform>
 

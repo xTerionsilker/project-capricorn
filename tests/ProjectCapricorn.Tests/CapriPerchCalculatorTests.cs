@@ -6,6 +6,15 @@ namespace ProjectCapricorn.Tests;
 
 public class CapriPerchCalculatorTests
 {
+    private static bool TryWindow(Rect window, Rect work, double size, double padding,
+        CapriPerchPose pose, double fraction, out Rect sprite)
+    {
+        bool ok = CapriPerchCalculator.TryCalculate(new(window, work, PerchEdge.Top, PerchSurfaceKind.Window),
+            size, padding, pose, fraction, out var result);
+        sprite = ok ? Rect.Inflate(result.Frame, -padding, -padding) : default;
+        return ok;
+    }
+
     private static readonly Rect Work = new(0, 0, 1920, 1040);
 
     [Fact]
@@ -25,7 +34,7 @@ public class CapriPerchCalculatorTests
         var window = new Rect(400, 300, 1000, 600);
         foreach (var pose in CapriPerchCalculator.Poses)
         {
-            Assert.True(CapriPerchCalculator.TryCalculate(window, Work, 256, 40, pose, 0.5, out var sprite));
+            Assert.True(TryWindow(window, Work, 256, 40, pose, 0.5, out var sprite));
             double expectedTop = window.Top - (pose.ContactBottomFraction * 256) + (256 * CapriPerchCalculator.SinkFraction);
             Assert.Equal(expectedTop, sprite.Top, precision: 6);
             Assert.True(sprite.Left >= window.Left);
@@ -41,7 +50,7 @@ public class CapriPerchCalculatorTests
         var window = new Rect(400, 120, 1000, 600);
         foreach (var pose in CapriPerchCalculator.Poses)
         {
-            Assert.False(CapriPerchCalculator.TryCalculate(window, Work, 256, 40, pose, 0.5, out _));
+            Assert.False(TryWindow(window, Work, 256, 40, pose, 0.5, out _));
         }
     }
 
@@ -51,7 +60,7 @@ public class CapriPerchCalculatorTests
         var window = new Rect(400, 300, 180, 600);
         foreach (var pose in CapriPerchCalculator.Poses)
         {
-            Assert.False(CapriPerchCalculator.TryCalculate(window, Work, 256, 40, pose, 0.5, out _));
+            Assert.False(TryWindow(window, Work, 256, 40, pose, 0.5, out _));
         }
     }
 
@@ -61,8 +70,8 @@ public class CapriPerchCalculatorTests
         var window = new Rect(400, 300, 1000, 600);
         var pose = CapriPerchCalculator.LieSprite2;
 
-        Assert.True(CapriPerchCalculator.TryCalculate(window, Work, 256, 40, pose, 0.0, out var leftmost));
-        Assert.True(CapriPerchCalculator.TryCalculate(window, Work, 256, 40, pose, 1.0, out var rightmost));
+        Assert.True(TryWindow(window, Work, 256, 40, pose, 0.0, out var leftmost));
+        Assert.True(TryWindow(window, Work, 256, 40, pose, 1.0, out var rightmost));
 
         double margin = Math.Max(8.0, 256 * 0.04);
         Assert.Equal(window.Left + margin - (pose.BoundsLeftFraction * 256), leftmost.Left, precision: 6);
@@ -77,7 +86,7 @@ public class CapriPerchCalculatorTests
         var window = new Rect(1500, 300, 1000, 600);
         var pose = CapriPerchCalculator.SitSprite4;
 
-        Assert.True(CapriPerchCalculator.TryCalculate(window, Work, 256, 40, pose, 1.0, out var sprite));
+        Assert.True(TryWindow(window, Work, 256, 40, pose, 1.0, out var sprite));
         Assert.True(sprite.Right <= Work.Right - 40);
         Assert.True(sprite.Left + (pose.BoundsLeftFraction * 256) >= window.Left);
     }
@@ -86,14 +95,14 @@ public class CapriPerchCalculatorTests
     public void TryCalculate_WindowNearWorkBottom_ReturnsFalse()
     {
         var window = new Rect(400, 980, 1000, 40);
-        Assert.False(CapriPerchCalculator.TryCalculate(window, Work, 256, 40, CapriPerchCalculator.LieSprite2, 0.5, out _));
+        Assert.False(TryWindow(window, Work, 256, 40, CapriPerchCalculator.LieSprite2, 0.5, out _));
     }
 
     [Fact]
     public void TryCalculate_InvalidInputs_ReturnFalse()
     {
         var window = new Rect(400, 300, 1000, 600);
-        Assert.False(CapriPerchCalculator.TryCalculate(window, Work, 0, 40, CapriPerchCalculator.SitSprite1, 0.5, out _));
-        Assert.False(CapriPerchCalculator.TryCalculate(new Rect(0, 0, 0, 0), Work, 256, 40, CapriPerchCalculator.SitSprite1, 0.5, out _));
+        Assert.False(TryWindow(window, Work, 0, 40, CapriPerchCalculator.SitSprite1, 0.5, out _));
+        Assert.False(TryWindow(new Rect(0, 0, 0, 0), Work, 256, 40, CapriPerchCalculator.SitSprite1, 0.5, out _));
     }
 }

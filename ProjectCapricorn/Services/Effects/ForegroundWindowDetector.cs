@@ -9,7 +9,7 @@ namespace ProjectCapricorn.Services;
 public readonly record struct ForegroundWindowPhysicalRect(
     int Left, int Top, int Right, int Bottom,
     int MonitorLeft, int MonitorTop, int MonitorRight, int MonitorBottom,
-    uint ProcessId, IntPtr Handle);
+    uint ProcessId, IntPtr Handle, nint Monitor);
 
 // Лёгкий снимок окна для кадрового слежения: без мониторных запросов.
 public readonly record struct WindowPhysicalRect(
@@ -85,7 +85,7 @@ public static class ForegroundWindowDetector
         rect = new ForegroundWindowPhysicalRect(
             winRect.Left, winRect.Top, winRect.Right, winRect.Bottom,
             monitorInfo.rcMonitor.Left, monitorInfo.rcMonitor.Top,
-            monitorInfo.rcMonitor.Right, monitorInfo.rcMonitor.Bottom, pid, hwnd);
+            monitorInfo.rcMonitor.Right, monitorInfo.rcMonitor.Bottom, pid, hwnd, monitor);
         return true;
     }
 
@@ -99,6 +99,9 @@ public static class ForegroundWindowDetector
         return true;
     }
 
+    public static bool IsOnMonitor(nint hwnd, nint monitor) =>
+        MonitorFromWindow(hwnd, 0) == monitor;
+
     public static bool IsWindowAlive(IntPtr hwnd, uint expectedPid)
     {
         if (hwnd == IntPtr.Zero || !IsWindow(hwnd)) return false;
@@ -109,6 +112,69 @@ public static class ForegroundWindowDetector
         FullscreenAppDetector.IsRectCoveringMonitor(
             rect.Left, rect.Top, rect.Right, rect.Bottom,
             rect.MonitorLeft, rect.MonitorTop, rect.MonitorRight, rect.MonitorBottom);
+
+
+    public static bool TryGetTaskbar(DisplayMonitorInfo monitor, out PerchSurface surface)
+    {
+        surface = default;
+        string name = monitor.IsPrimary ? "Shell_TrayWnd" : "Shell_SecondaryTrayWnd";
+        nint hwnd = 0;
+        for (int i = 0; i < 64; i++)
+        {
+            hwnd = FindWindowEx(0, hwnd, name, null);
+            if (hwnd == 0) break;
+            if (TryGetWindowRect(hwnd, out var rect) && TryReadTaskbar(rect, monitor, out surface)) return true;
+        }
+        return false;
+    }
+
+    public static bool TryReadTaskbar(ForegroundWindowPhysicalRect rect, DisplayMonitorInfo monitor,
+        out PerchSurface surface)
+    {
+        surface = default;
+        if (!PerchSurface.Matches(rect, monitor) || !PerchSurface.TryTaskbarEdge(rect, out var edge)) return false;
+
+        // ABM_GETTASKBARPOS описывает только системную панель. Для вторичных
+        // панелей Explorer источником геометрии служит их собственный HWND.
+        var data = new AppBarData { Size = (uint)Marshal.SizeOf<AppBarData>(), Window = rect.Handle };
+        if (monitor.IsPrimary)
+        {
+            if (SHAppBarMessage(AbmGetTaskbarPos, ref data) == 0
+                || data.Edge != AppBarSide(edge)
+                || data.Bounds.Left != rect.Left || data.Bounds.Right != rect.Right
+                || data.Bounds.Top != rect.Top || data.Bounds.Bottom != rect.Bottom) return false;
+        }
+        data.Edge = AppBarSide(edge);
+        data.Bounds = new RECT { Left = rect.MonitorLeft, Top = rect.MonitorTop,
+            Right = rect.MonitorRight, Bottom = rect.MonitorBottom };
+        nint autoHide = SHAppBarMessage(AbmGetAutoHideBarEx, ref data);
+        if (autoHide != 0 && autoHide != rect.Handle) return false;
+        surface = new(rect, PerchSurfaceKind.Taskbar, edge);
+        return true;
+    }
+
+    private static uint AppBarSide(PerchEdge edge) => edge switch
+    {
+        PerchEdge.Right => 0, PerchEdge.Bottom => 1, PerchEdge.Left => 2, _ => 3
+    };
+
+    private const uint AbmGetTaskbarPos = 5, AbmGetAutoHideBarEx = 11;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AppBarData
+    {
+        public uint Size;
+        public nint Window;
+        public uint Callback, Edge;
+        public RECT Bounds;
+        public nint Param;
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern nint SHAppBarMessage(uint message, ref AppBarData data);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern nint FindWindowEx(nint parent, nint after, string className, string? title);
 
     private static bool Fail(out ForegroundWindowPhysicalRect rect)
     {

@@ -34,22 +34,6 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
     private readonly DispatcherTimer _idleTimer = new();
     private readonly DispatcherTimer _glitchTimer = new();
     private readonly DispatcherTimer _perchTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
-    private IntPtr _perchHwnd;
-    private uint _perchPid;
-    private CapriPerchPose? _perchPose;
-    private double _perchPlacementFraction;
-    private double _perchScaleX = 1.0;
-    private double _perchScaleY = 1.0;
-    private ForegroundWindowPhysicalRect _perchMonitorRect;
-    private WindowPhysicalRect _perchLastRect;
-    private readonly DispatcherTimer _returnPerchTimer = new() { Interval = TimeSpan.FromMilliseconds(4000) };
-    private IntPtr _returnHwnd;
-    private uint _returnPid;
-    private CapriPerchPose? _returnPose;
-    private double _returnPlacementFraction;
-    private double _returnScaleX = 1.0;
-    private double _returnScaleY = 1.0;
-    private ForegroundWindowPhysicalRect _returnMonitorRect;
     private string? _pendingArrivalMessage;
     private string? _pendingArrivalHeader;
     private string? _pendingArrivalStatus;
@@ -107,10 +91,10 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
 
         ApplyScale(_coordinator.Settings.ScalePercent);
         _perchTimer.Tick += PerchTimer_Tick;
-        _returnPerchTimer.Tick += ReturnPerchTimer_Tick;
         Opacity = 0;
 
         Loaded += MainWindow_Loaded;
+        DpiChanged += (_, _) => _nextPerchCheck = 0;
         LocationChanged += (_, _) => UpdateBubblePosition();
         SizeChanged += (_, _) => UpdateBubblePosition();
         Closing += MainWindow_Closing;
@@ -260,7 +244,6 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         _idleTimer.Stop();
         _glitchTimer.Stop();
         _perchTimer.Stop();
-        _returnPerchTimer.Stop();
         Dispose();
     }
 
@@ -299,7 +282,7 @@ public partial class MainWindow : Window, ICharacterView, IDisposable
         if (_idleMotionActive) StartSwayAnimations();
 
         // Новый размер спрайта: трекер посадки пересчитает точку на гребне в следующий тик.
-        if (_perchHwnd != IntPtr.Zero) _perchLastRect = default;
+        _nextPerchCheck = 0;
     }
 
     private void UpdateElementSizes(double newSize)
