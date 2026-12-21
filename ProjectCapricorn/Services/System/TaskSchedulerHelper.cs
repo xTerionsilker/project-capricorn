@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ProjectCapricorn.ElevationProtocol;
 
 namespace ProjectCapricorn.Services;
 
@@ -10,7 +11,7 @@ internal static class TaskSchedulerHelper
 {
     public static TaskCommandResult RunSchtasks(string arguments)
     {
-        using var process = Process.Start(new ProcessStartInfo
+        var result = ProcessExecution.Run(new ProcessStartInfo
         {
             FileName = "schtasks.exe",
             Arguments = arguments,
@@ -18,16 +19,9 @@ internal static class TaskSchedulerHelper
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true
-        });
-        if (process == null)
-        {
-            return new TaskCommandResult(-1, string.Empty, "Не удалось запустить schtasks.exe");
-        }
-
-        string stdout = process.StandardOutput.ReadToEnd();
-        string stderr = process.StandardError.ReadToEnd();
-        process.WaitForExit(10000);
-        return new TaskCommandResult(process.ExitCode, stdout, stderr);
+        }, 10000);
+        return new TaskCommandResult(result.ExitCode, result.StandardOutput,
+            result.TimedOut ? "Таймаут выполнения schtasks.exe." : result.StandardError);
     }
 
     public static string FormatCommandError(string prefix, TaskCommandResult result)

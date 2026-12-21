@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Text;
+using ProjectCapricorn.ElevationProtocol;
 
 namespace ProjectCapricorn.Services;
 
@@ -11,10 +13,6 @@ public interface IElevationHelper
 
 // Прямой запуск powershell-скрипта текущим (уже повышенным) процессом.
 public delegate bool DirectPowerShellRunner(string scriptPath, bool wait, out string? errorMessage);
-
-internal sealed record ElevationRequest(string Operation, string? Arguments, string? ScriptPath, bool Wait);
-
-internal sealed record ElevationResult(int ExitCode, string StandardOutput, string StandardError);
 
 // Исполняет [ADMIN]-операции: schtasks сначала пробует напрямую и повторяет через elevated-демона
 // только при неудаче изменяющих команд; powershell-скрипты обновления/удаления всегда идут через демона,
@@ -101,11 +99,57 @@ public sealed class ElevationHelper : IElevationHelper
 
     internal static bool IsMutatingSchtasksCommand(string arguments)
     {
-        if (arguments.Contains("/Query", StringComparison.OrdinalIgnoreCase)) return false;
-        return arguments.Contains("/Create", StringComparison.OrdinalIgnoreCase)
-            || arguments.Contains("/Delete", StringComparison.OrdinalIgnoreCase)
-            || arguments.Contains("/Run", StringComparison.OrdinalIgnoreCase)
-            || arguments.Contains("/End", StringComparison.OrdinalIgnoreCase);
+        string? command = ParseWindowsArguments(arguments).FirstOrDefault();
+        return command is not null &&
+            (command.Equals("/Create", StringComparison.OrdinalIgnoreCase)
+            || command.Equals("/Delete", StringComparison.OrdinalIgnoreCase)
+            || command.Equals("/Run", StringComparison.OrdinalIgnoreCase)
+            || command.Equals("/End", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static IReadOnlyList<string> ParseWindowsArguments(string commandLine)
+    {
+        var result = new List<string>();
+        var token = new StringBuilder();
+        bool quoted = false;
+        int slashes = 0;
+
+        for (int i = 0; i < commandLine.Length; i++)
+        {
+            char current = commandLine[i];
+            if (current == '\\')
+            {
+                slashes++;
+                continue;
+            }
+
+            if (current == '"')
+            {
+                token.Append('\\', slashes / 2);
+                if ((slashes & 1) != 0) token.Append('"');
+                else quoted = !quoted;
+                slashes = 0;
+                continue;
+            }
+
+            token.Append('\\', slashes);
+            slashes = 0;
+            if (char.IsWhiteSpace(current) && !quoted)
+            {
+                if (token.Length > 0)
+                {
+                    result.Add(token.ToString());
+                    token.Clear();
+                }
+                continue;
+            }
+
+            token.Append(current);
+        }
+
+        token.Append('\\', slashes);
+        if (token.Length > 0) result.Add(token.ToString());
+        return result;
     }
 
     private static bool DefaultIsElevated()
@@ -120,7 +164,7 @@ public sealed class ElevationHelper : IElevationHelper
         errorMessage = null;
         try
         {
-            using var process = Process.Start(new ProcessStartInfo
+            var startInfo = new ProcessStartInfo
             {
                 FileName = "powershell.exe",
                 Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
@@ -128,31 +172,37 @@ public sealed class ElevationHelper : IElevationHelper
                 CreateNoWindow = true,
                 RedirectStandardOutput = wait,
                 RedirectStandardError = wait
-            });
-            if (process == null)
+            };
+            if (!wait)
             {
+                using var process = Process.Start(startInfo);
+                if (process != null) return true;
                 errorMessage = "Не удалось запустить powershell.exe.";
                 return false;
             }
 
-            if (!wait) return true;
-
-            string stdout = process.StandardOutput.ReadToEnd();
-            string stderr = process.StandardError.ReadToEnd();
-            if (!process.WaitForExit(PowerShellWaitTimeoutMs))
+            var execution = ProcessExecution.Run(new ProcessStartInfo
             {
-                try { process.Kill(); } catch { }
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            }, PowerShellWaitTimeoutMs);
+            if (execution.TimedOut)
+            {
                 errorMessage = "Таймаут выполнения скрипта PowerShell.";
                 return false;
             }
 
-            if (process.ExitCode != 0)
+            if (execution.ExitCode != 0)
             {
-                errorMessage = !string.IsNullOrWhiteSpace(stderr)
-                    ? stderr.Trim()
-                    : !string.IsNullOrWhiteSpace(stdout)
-                        ? stdout.Trim()
-                        : $"Скрипт завершился с кодом {process.ExitCode}.";
+                errorMessage = !string.IsNullOrWhiteSpace(execution.StandardError)
+                    ? execution.StandardError.Trim()
+                    : !string.IsNullOrWhiteSpace(execution.StandardOutput)
+                        ? execution.StandardOutput.Trim()
+                        : $"Скрипт завершился с кодом {execution.ExitCode}.";
                 return false;
             }
 

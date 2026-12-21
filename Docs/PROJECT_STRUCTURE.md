@@ -34,6 +34,9 @@ project-capricorn/
 ├── Docs/
 │   ├── PROJECT_STRUCTURE.md           # Этот документ
 ├── ProjectCapricorn.slnx              # Решение .NET
+├── ElevationProtocol/                 # Общие JSON-типы и безопасный запуск процессов для admin helper
+│   ├── ElevationProtocol.csproj
+│   └── ElevationMessages.cs
 ├── README.md                          # Пользовательская документация
 ├── AGENTS.md                          # Правила работы с кодом и палитра UI
 ├── LICENSE                            # Лицензия MIT
@@ -50,7 +53,7 @@ project-capricorn/
 │   ├── DefenderExclusionServiceTests.cs # Скрипт Add-MpPreference и поток через фейковый IElevationHelper (без настоящего Defender)
 │   ├── DeviceBatteryServiceTests.cs
 │   ├── DragThrowPhysicsTests.cs
-│   ├── ElevationHelperTests.cs        # Прямой/повышенный запуск schtasks и PowerShell, отказ UAC, отсутствие helper'а
+│   ├── ElevationHelperTests.cs        # Маршрутизация повышения, классификация schtasks, pipe timeout и процессы
 │   ├── ElevationDaemonIntegrationTests.cs # Настоящий daemon-режим helper'а: два запроса на одном демоне, выход при смерти родителя
 │   ├── ExternalUrlOpenerServiceTests.cs
 │   ├── FocusModeServiceTests.cs
@@ -236,7 +239,7 @@ project-capricorn/
 - `ProgramLauncherService.cs`, `RussianPhoneticTranscriber.cs`, `ProcessKillerService.cs` — поиск/запуск программ (с RU→EN транскрипцией) и завершение процессов.
 - `RegistryAuditService.cs`, `TempCleanupService.cs`, `BrowserCleanupService.cs` (+ `FileCleanupHelper.cs`) — аудит реестра (только чтение), очистка `TEMP` и кэша/истории браузеров.
 - `PerformanceService.cs` (+ `PerformanceService.Native.cs`, `PerformanceService.Format.cs`, `IPerformanceService.cs`) — телеметрия: счётчики CPU/GPU/температуры, Win32 `GlobalMemoryStatusEx`/`GetDiskFreeSpaceEx`, дельта сетевых счётчиков `NetworkInterface`, форматирование сводки. Дорогие GPU/thermal PDH-счётчики перечитываются не чаще раза в 10 с (`SlowCounterMinInterval`, между чтениями отдаётся кэш), снимок сериализован локом на случай одновременных вызовов от островка и голосовой сводки.
-- `ElevationHelper.cs` (+ `IElevationHelper`, `ElevationDaemonTransport.cs`, отдельный `AdminHelper/CapricornAdminHelper.exe`) — исполнение `[ADMIN]`-операций из невышененного процесса через ленивого повышенного демона: демон стартует один раз при первой операции, требующей повышения (`Verb=runas`, один запрос UAC на сессию приложения), дальше все операции идут по именованной трубе (JSON-строка запроса/ответа, GUID-имя трубы; трубу слушает невышенное приложение, демон подключается клиентом — иначе Windows режет доступ по ACL/MIC, приложение проверяет PID демона, демон сам завершается при завершении приложения); изменяющие schtasks-команды (`/Create`, `/Delete`, `/Run`, `/End`; `/Query` — только напрямую) сначала пробуются напрямую и при неудаче повторяются через демона; PowerShell-скрипты обновления/удаления демон запускает всегда повышенно и без ожидания (скрипт ждёт завершения приложения сам); уже повышенный процесс исполняет всё напрямую. Отказ в UAC (Win32 1223) и отсутствие helper'а рядом с exe — ошибка для вызывающего (облачко/диалог), приложение продолжает работать без повышения.
+- `ElevationHelper.cs` (+ `IElevationHelper`, `ElevationDaemonTransport.cs`, отдельный `AdminHelper/CapricornAdminHelper.exe`, общий проект `ElevationProtocol/`) — исполнение `[ADMIN]`-операций из невышенного процесса через ленивого повышенного демона: демон стартует один раз при первой операции, требующей повышения (`Verb=runas`, один запрос UAC на сессию приложения), дальше все операции идут по именованной трубе (JSON-строка запроса/ответа, GUID-имя трубы; трубу слушает невышенное приложение, демон подключается клиентом — иначе Windows режет доступ по ACL/MIC, приложение проверяет PID демона, демон сам завершается при завершении приложения); ответ ограничен таймаутом 185 с. Изменяющая команда schtasks определяется по первому токену аргументов с учётом кавычек; команды `/Create`, `/Delete`, `/Run`, `/End` сначала пробуются напрямую и при неудаче повторяются через демона. Процессы собирают stdout/stderr параллельно и при таймауте завершаются вместе с дочерним деревом. PowerShell-скрипты обновления/удаления демон запускает всегда повышенно и без ожидания (скрипт ждёт завершения приложения сам); уже повышенный процесс исполняет всё напрямую. Повторные попытки подключения демона используют ограниченную экспоненциальную паузу. Отказ в UAC (Win32 1223) и отсутствие helper'а рядом с exe — ошибка для вызывающего (облачко/диалог), приложение продолжает работать без повышения.
 - `DefenderExclusionService.cs` — добавление и снятие исключения папки приложения (`AppContext.BaseDirectory`) в Microsoft Defender: временный `.ps1` с `Get-MpPreference`-guard'ом (`ExclusionPath -notcontains` для добавления, `-contains` для снятия `Remove-MpPreference -ExclusionPath`) выполняется повышенно через `ElevationHelper` (`wait: true`), файл скрипта удаляется после завершения; уже исключённая папка повторно не добавляется, снятие работает и при отсутствующей папке и вызывается при полном удалении приложения (колбэк `removeDefenderExclusion` в `UninstallService.ExecuteUninstall`). Кнопка `[ДОБАВИТЬ В DEFENDER] [ADMIN]` — карточка `[DEFENDER_PROTOCOL]` во вкладке `[05] СИСТЕМА`, результат пишется в статус-текст карточки (успех — зелёным, ошибка/`UAC`-отказ — красным с текстом из демона). Тесты скрипта и потока — `DefenderExclusionServiceTests` с фейковым `IElevationHelper`, настоящий Defender в тестах не трогается.
 
 ---

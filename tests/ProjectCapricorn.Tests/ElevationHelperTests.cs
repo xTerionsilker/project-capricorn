@@ -3,6 +3,8 @@ using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ProjectCapricorn.Services;
+using ProjectCapricorn.ElevationProtocol;
+using CapricornAdminHelper;
 using Xunit;
 
 namespace ProjectCapricorn.Tests;
@@ -11,6 +13,11 @@ public class ElevationHelperTests
 {
     [Theory]
     [InlineData("/Query /TN \"X\" /XML", false)]
+    [InlineData("/Query /TN \"/Create X\" /XML", false)]
+    [InlineData("/Query /TN \"X /Delete\" /XML", false)]
+    [InlineData("/Create /TN \"/Query X\" /F", true)]
+    [InlineData("\"/Run\" /TN \"X\"", true)]
+    [InlineData("/Create /Query /TN \"X\"", true)]
     [InlineData("/Create /TN \"X\" /XML \"C:\\t.xml\" /F", true)]
     [InlineData("/Delete /TN \"X\" /F", true)]
     [InlineData("/Run /TN \"X\"", true)]
@@ -226,6 +233,96 @@ public class ElevationHelperTests
         var result = new ElevationResult(3, "out", "err");
         var parsedResult = JsonSerializer.Deserialize<ElevationResult>(JsonSerializer.Serialize(result));
         Assert.Equal(result, parsedResult);
+    }
+
+    [Fact]
+    public void ProcessExecution_CapturesLargeStandardStreamsConcurrently()
+    {
+        var startInfo = new ProcessStartInfo("powershell.exe")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        startInfo.ArgumentList.Add("-NoProfile");
+        startInfo.ArgumentList.Add("-Command");
+        startInfo.ArgumentList.Add("[Console]::Out.Write(('o' * 200000)); [Console]::Error.Write(('e' * 200000))");
+
+        var result = ProcessExecution.Run(startInfo, 10000);
+
+        Assert.False(result.TimedOut);
+        Assert.Equal(200000, result.StandardOutput.Length);
+        Assert.Equal(200000, result.StandardError.Length);
+    }
+
+    [Fact]
+    public void ProcessExecution_TimeoutKillsProcessTree()
+    {
+        var startInfo = new ProcessStartInfo("powershell.exe")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        startInfo.ArgumentList.Add("-NoProfile");
+        startInfo.ArgumentList.Add("-Command");
+        startInfo.ArgumentList.Add("Start-Sleep -Seconds 30");
+
+        var result = ProcessExecution.Run(startInfo, 150);
+
+        Assert.True(result.TimedOut);
+        Assert.Contains("Таймаут", result.StandardError);
+    }
+
+    [Fact]
+    public void DaemonReconnectDelay_IsBoundedAndIncreases()
+    {
+        Assert.Equal(TimeSpan.FromMilliseconds(100), DaemonClient.ReconnectDelayForAttempt(0));
+        Assert.Equal(TimeSpan.FromMilliseconds(200), DaemonClient.ReconnectDelayForAttempt(1));
+        Assert.Equal(TimeSpan.FromMilliseconds(2000), DaemonClient.ReconnectDelayForAttempt(100));
+    }
+
+    [Fact]
+    public async Task DaemonReconnectDelay_StopsWhenCancelled()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => DaemonClient.DelayBeforeReconnectAsync(5, cancellation.Token));
+    }
+
+    [Fact]
+    public void DaemonTransport_ResponseTimeoutReturnsError()
+    {
+        using var transport = new DaemonElevatedTransport(
+            helperPathProvider: () => typeof(ElevationHelperTests).Assembly.Location,
+            daemonStarter: (string helperPath, string pipeName, int parentPid, out Process? process, out string? error) =>
+            {
+                _ = helperPath;
+                _ = parentPid;
+                error = null;
+                process = Process.GetCurrentProcess();
+                _ = Task.Run(async () =>
+                {
+                    using var client = new System.IO.Pipes.NamedPipeClientStream(".", pipeName,
+                        System.IO.Pipes.PipeDirection.InOut, System.IO.Pipes.PipeOptions.Asynchronous);
+                    await client.ConnectAsync();
+                    using var reader = new StreamReader(client, leaveOpen: true);
+                    _ = await reader.ReadLineAsync();
+                    await Task.Delay(1000);
+                });
+                return true;
+            },
+            responseTimeoutMs: 100);
+        var request = new ElevationRequest(ElevationHelper.OperationSchtasks, "/Query", null, true);
+
+        bool ok = transport.Execute(request, out _, out string? errorMessage);
+
+        Assert.False(ok);
+        Assert.Contains("не вернул результат", errorMessage ?? string.Empty);
     }
 
     [Fact]

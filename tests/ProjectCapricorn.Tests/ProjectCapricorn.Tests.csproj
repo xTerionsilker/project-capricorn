@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\ProjectCapricorn\ProjectCapricorn.csproj" />
+    <ProjectReference Include="..\..\AdminHelper\CapricornAdminHelper.csproj" />
+    <ProjectReference Include="..\..\ElevationProtocol\ElevationProtocol.csproj" />
   </ItemGroup>
 
   <ItemGroup>

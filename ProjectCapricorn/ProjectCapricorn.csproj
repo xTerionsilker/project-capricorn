@@ -29,6 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\ElevationProtocol\ElevationProtocol.csproj" />
     <ProjectReference Include="..\AdminHelper\CapricornAdminHelper.csproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <SkipGetTargetPath>true</SkipGetTargetPath>

@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using ProjectCapricorn.Services;
+using ProjectCapricorn.ElevationProtocol;
 using Xunit;
 
 namespace ProjectCapricorn.Tests;

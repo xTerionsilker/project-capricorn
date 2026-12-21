@@ -4,6 +4,7 @@ using System.IO;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using ProjectCapricorn.ElevationProtocol;
 
 namespace ProjectCapricorn.Services;
 
@@ -29,12 +30,14 @@ internal delegate bool DaemonProcessStarter(
 internal sealed class DaemonElevatedTransport : IElevatedTransport, IDisposable
 {
     private const int DaemonConnectTimeoutMs = 30000;
+    private const int ResponseTimeoutMs = 185000;
     private const int ErrorCancelledByUser = 1223;
 
     private readonly object _lock = new();
     private readonly object _executionLock = new();
     private readonly Func<string?> _helperPathProvider;
     private readonly DaemonProcessStarter _daemonStarter;
+    private readonly int _responseTimeoutMs;
 
     private Process? _daemonProcess;
     private string? _pipeName;
@@ -42,10 +45,12 @@ internal sealed class DaemonElevatedTransport : IElevatedTransport, IDisposable
 
     internal DaemonElevatedTransport(
         Func<string?>? helperPathProvider = null,
-        DaemonProcessStarter? daemonStarter = null)
+        DaemonProcessStarter? daemonStarter = null,
+        int responseTimeoutMs = ResponseTimeoutMs)
     {
         _helperPathProvider = helperPathProvider ?? ResolveHelperPathDefault;
         _daemonStarter = daemonStarter ?? DefaultDaemonStarter;
+        _responseTimeoutMs = responseTimeoutMs;
     }
 
     public bool Execute(ElevationRequest request, out ElevationResult? result, out string? errorMessage)
@@ -71,14 +76,17 @@ internal sealed class DaemonElevatedTransport : IElevatedTransport, IDisposable
                     PipeTransmissionMode.Byte,
                     PipeOptions.Asynchronous);
 
-                var waitTask = server.WaitForConnectionAsync();
-                if (Task.WhenAny(waitTask, Task.Delay(DaemonConnectTimeoutMs)).GetAwaiter().GetResult() != waitTask)
+                try
+                {
+                    server.WaitForConnectionAsync().WaitAsync(TimeSpan.FromMilliseconds(DaemonConnectTimeoutMs))
+                        .GetAwaiter().GetResult();
+                }
+                catch (TimeoutException)
                 {
                     errorMessage = "Helper повышения прав не подключился вовремя.";
                     InvalidateDaemon();
                     return false;
                 }
-                waitTask.GetAwaiter().GetResult();
 
                 if (!IsExpectedClient(server))
                 {
@@ -90,7 +98,17 @@ internal sealed class DaemonElevatedTransport : IElevatedTransport, IDisposable
                 using var writer = new StreamWriter(server, leaveOpen: true) { AutoFlush = true };
                 using var reader = new StreamReader(server, leaveOpen: true);
                 writer.WriteLine(JsonSerializer.Serialize(request));
-                string? line = reader.ReadLine();
+                string? line;
+                try
+                {
+                    using var responseTimeout = new CancellationTokenSource(_responseTimeoutMs);
+                    line = reader.ReadLineAsync(responseTimeout.Token).AsTask().GetAwaiter().GetResult();
+                }
+                catch (OperationCanceledException)
+                {
+                    errorMessage = "Helper повышения прав не вернул результат за отведённое время.";
+                    return false;
+                }
                 if (string.IsNullOrWhiteSpace(line))
                 {
                     errorMessage = "Helper повышения прав не вернул результат.";
@@ -126,7 +144,7 @@ internal sealed class DaemonElevatedTransport : IElevatedTransport, IDisposable
             {
                 // Из невышененного родителя Kill повышенного демона обычно недоступен — тогда демон
                 // завершится сам по наблюдению за родителем. Попытка нужна тестам и обычному завершению.
-                try { _daemonProcess.Kill(); } catch { }
+                try { if (_daemonProcess.Id != Environment.ProcessId) _daemonProcess.Kill(); } catch { }
                 try { _daemonProcess.Dispose(); } catch { }
                 _daemonProcess = null;
             }

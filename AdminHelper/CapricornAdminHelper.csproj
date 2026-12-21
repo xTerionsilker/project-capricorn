@@ -11,4 +11,8 @@
     <RootNamespace>CapricornAdminHelper</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\ElevationProtocol\ElevationProtocol.csproj" />
+  </ItemGroup>
+
 </Project>

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Text.Json;
+using ProjectCapricorn.ElevationProtocol;
 
 namespace CapricornAdminHelper;
 
@@ -11,10 +12,6 @@ namespace CapricornAdminHelper;
 // одна JSON-строка запроса -> одна JSON-строка результата на подключение.
 // request.json:  { "Operation": "schtasks"|"powershell", "Arguments": ..., "ScriptPath": ..., "Wait": ... }
 // result.json:   { "ExitCode": ..., "StandardOutput": ..., "StandardError": ... }
-internal sealed record ElevationRequest(string Operation, string? Arguments, string? ScriptPath, bool Wait);
-
-internal sealed record ElevationResult(int ExitCode, string StandardOutput, string StandardError);
-
 internal static class Program
 {
     private const int SchtasksTimeoutMs = 10000;
@@ -69,7 +66,7 @@ internal static class Program
     {
         try
         {
-            using var process = Process.Start(new ProcessStartInfo
+            var execution = ProcessExecution.Run(new ProcessStartInfo
             {
                 FileName = "schtasks.exe",
                 Arguments = arguments,
@@ -77,21 +74,9 @@ internal static class Program
                 RedirectStandardError = true,
                 UseShellExecute = false,
                 CreateNoWindow = true
-            });
-            if (process == null)
-            {
-                return new ElevationResult(-1, string.Empty, "Не удалось запустить schtasks.exe");
-            }
-
-            string stdout = process.StandardOutput.ReadToEnd();
-            string stderr = process.StandardError.ReadToEnd();
-            if (!process.WaitForExit(SchtasksTimeoutMs))
-            {
-                try { process.Kill(); } catch { }
-                return new ElevationResult(-1, stdout, "Таймаут выполнения schtasks.exe.");
-            }
-
-            return new ElevationResult(process.ExitCode, stdout, stderr);
+            }, SchtasksTimeoutMs);
+            return new ElevationResult(execution.ExitCode, execution.StandardOutput,
+                execution.TimedOut ? "Таймаут выполнения schtasks.exe." : execution.StandardError);
         }
         catch (Exception ex)
         {
@@ -117,27 +102,17 @@ internal static class Program
                 RedirectStandardOutput = wait,
                 RedirectStandardError = wait
             };
-            using var process = Process.Start(startInfo);
-            if (process == null)
-            {
-                return new ElevationResult(-1, string.Empty, "Не удалось запустить powershell.exe.");
-            }
-
             if (!wait)
             {
+                using var process = Process.Start(startInfo);
+                if (process == null) return new ElevationResult(-1, string.Empty, "Не удалось запустить powershell.exe.");
                 // Дочерний powershell продолжает работу после выхода helper'а (скрипт сам ждёт завершения основного приложения).
                 return new ElevationResult(0, string.Empty, string.Empty);
             }
 
-            string stdout = process.StandardOutput.ReadToEnd();
-            string stderr = process.StandardError.ReadToEnd();
-            if (!process.WaitForExit(PowerShellWaitTimeoutMs))
-            {
-                try { process.Kill(); } catch { }
-                return new ElevationResult(-1, stdout, "Таймаут выполнения скрипта PowerShell.");
-            }
-
-            return new ElevationResult(process.ExitCode, stdout, stderr);
+            var execution = ProcessExecution.Run(startInfo, PowerShellWaitTimeoutMs);
+            return new ElevationResult(execution.ExitCode, execution.StandardOutput,
+                execution.TimedOut ? "Таймаут выполнения скрипта PowerShell." : execution.StandardError);
         }
         catch (Exception ex)
         {
@@ -188,6 +163,7 @@ internal static class DaemonClient
 
     private static async Task<int> RunLoopAsync(string pipeName, CancellationToken token)
     {
+        int reconnectAttempt = 0;
         while (!token.IsCancellationRequested)
         {
             using var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
@@ -201,9 +177,12 @@ internal static class DaemonClient
             }
             catch (IOException)
             {
+                try { await DelayBeforeReconnectAsync(reconnectAttempt++, token); }
+                catch (OperationCanceledException) { break; }
                 continue;
             }
 
+            reconnectAttempt = 0;
             try
             {
                 await HandleConnectionAsync(client, token);
@@ -216,6 +195,15 @@ internal static class DaemonClient
 
         return 0;
     }
+
+    internal static TimeSpan ReconnectDelayForAttempt(int attempt)
+    {
+        int boundedAttempt = Math.Clamp(attempt, 0, 5);
+        return TimeSpan.FromMilliseconds(Math.Min(2000, 100 * (1 << boundedAttempt)));
+    }
+
+    internal static Task DelayBeforeReconnectAsync(int attempt, CancellationToken token) =>
+        Task.Delay(ReconnectDelayForAttempt(attempt), token);
 
     private static async Task HandleConnectionAsync(PipeStream client, CancellationToken token)
     {
