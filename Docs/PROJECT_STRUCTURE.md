@@ -27,7 +27,7 @@ project-capricorn/
 │   ├── dotnet-best-practices/         # Стандарты и практики .NET/C#
 │   ├── frontend-design/               # Визуальный дизайн UI
 │   ├── init-capricorn/                # Инициализация контекста проекта
-│   ├── release-capricorn/             # Сборка и публикация релиза на GitHub
+│   ├── release-capricorn/             # Сборка, черновик релиза и синхронизация GitHub Projects
 │   ├── render-harness/                # Визуальная проверка UI: рендер окон в PNG через RenderHarness
 │   ├── github-project-release-sync/   # Перенос готовых задач в релизную колонку GitHub Projects
 │   └── web-design-guidelines/         # Аудит UI/UX по гайдлайнам
@@ -159,7 +159,9 @@ project-capricorn/
         └── System/                    # Система и обслуживание (23 файла): PerformanceService (+ .Native.cs, .Format.cs, IPerformanceService.cs), AutoStart/UsbTrigger + ElevationHelper/ElevationDaemonTransport, Update/Uninstall, очистка, громкость/питание, DefenderExclusionService
 ```
 
-[Доска проекта](https://github.com/users/xTerionsilker/projects/3/views/1) открывается кнопкой `[ДОСКА]` в системных настройках. Колонки задаёт поле `Status`, категории задач — поле `Метки` с множественным выбором. Навык `github-project-release-sync` переносит задачи из «Готово (Done)» в колонку нужной версии.
+[Доска проекта](https://github.com/users/xTerionsilker/projects/3/views/1) открывается кнопкой `[ДОСКА]` в системных настройках. Колонки задаёт поле `Status`, категории задач — поле `Метки` с множественным выбором.
+
+После проверки черновика релиза и архива `release-capricorn` автоматически вызывает `github-project-release-sync` для того же тега. Навык переносит задачи из «Готово (Done)» в колонку релиза. Для карточек `DraftIssue` он составляет самостоятельные описания без добавления ссылок на Trello. Если готовых задач нет, колонка не создаётся. При сбое можно повторить только синхронизацию с тем же тегом.
 
 Сайт проекта живёт в отдельном репозитории `ProjectCapricorn.github.io` (в это решение не входит): одностраничный лендинг в палитре `AGENTS.md`, его структура и принципы отбора достоверных сведений описаны в `README.md` сайта.
 

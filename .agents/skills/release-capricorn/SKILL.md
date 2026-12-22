@@ -3,7 +3,8 @@ name: release-capricorn
 description: >-
   Automates Project Capricorn releases: drafts release notes from recent GitHub
   releases via gh, runs build.ps1 (tests + publish + ProjectCapricorn.zip),
-  pushes commits to remote, and creates a GitHub draft release with the zip attached.
+  pushes commits, creates a GitHub draft release with the zip attached,
+  then automatically runs github-project-release-sync for the same version.
   Use when the user asks to prepare, build, or create a new release.
 ---
 
@@ -82,4 +83,10 @@ gh release create "v<x.x.x-xxx>" "ProjectCapricorn.zip" `
    ```
    Убедись, что `draft: true` и в `asset:` присутствует `ProjectCapricorn.zip`.
 2. Удали временный файл заметок (`Remove-Item "$env:TEMP\capricorn-release-notes.md" -ErrorAction SilentlyContinue`).
-3. Передай пользователю ссылку на черновик релиза.
+3. После проверки черновика и архива переходи к синхронизации доски. Если проверка не прошла, оставь доску без изменений.
+
+## 7. Синхронизация GitHub Projects
+
+1. Автоматически вызови `$github-project-release-sync` для того же тега, который проверен на шаге 6. Прочитай и выполни [инструкции навыка](../github-project-release-sync/SKILL.md). Отдельная просьба об обновлении доски не нужна. Пропусти шаг, если пользователь явно исключил синхронизацию.
+2. Если «Готово (Done)» пуста, заверши релиз без создания пустой колонки. При ошибке синхронизации сохрани черновик и архив. Для повтора запусти только `$github-project-release-sync` с тем же тегом.
+3. Сообщи ссылку на черновик и результат синхронизации со ссылкой на доску. При частичном выполнении укажи, какие задачи остались и что помешало переносу.
