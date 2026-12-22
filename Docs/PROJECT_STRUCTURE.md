@@ -29,7 +29,7 @@ project-capricorn/
 │   ├── init-capricorn/                # Инициализация контекста проекта
 │   ├── release-capricorn/             # Сборка и публикация релиза на GitHub
 │   ├── render-harness/                # Визуальная проверка UI: рендер окон в PNG через RenderHarness
-│   ├── trello-release-sync/           # Синхронизация релизных карточек в Trello
+│   ├── github-project-release-sync/   # Перенос готовых задач в релизную колонку GitHub Projects
 │   └── web-design-guidelines/         # Аудит UI/UX по гайдлайнам
 ├── Docs/
 │   └── PROJECT_STRUCTURE.md           # Этот документ
@@ -158,6 +158,8 @@ project-capricorn/
         ├── Effects/                   # Звук, реплики, глитчи, физика: SoundService, SpeechBubbleService, ScreenGlitchService (+ IScreenGlitchService.cs), DragThrowPhysics, CapriPerchCalculator, PerchSurface, PerchBehaviorController, ForegroundWindowDetector, MarkdownFlowDocumentRenderer
         └── System/                    # Система и обслуживание (23 файла): PerformanceService (+ .Native.cs, .Format.cs, IPerformanceService.cs), AutoStart/UsbTrigger + ElevationHelper/ElevationDaemonTransport, Update/Uninstall, очистка, громкость/питание, DefenderExclusionService
 ```
+
+[Доска проекта](https://github.com/users/xTerionsilker/projects/3/views/1) открывается кнопкой `[ДОСКА]` в системных настройках. Колонки задаёт поле `Status`, категории задач — поле `Метки` с множественным выбором. Навык `github-project-release-sync` переносит задачи из «Готово (Done)» в колонку нужной версии.
 
 Сайт проекта живёт в отдельном репозитории `ProjectCapricorn.github.io` (в это решение не входит): одностраничный лендинг в палитре `AGENTS.md`, его структура и принципы отбора достоверных сведений описаны в `README.md` сайта.
 

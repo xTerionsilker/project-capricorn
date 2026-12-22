@@ -875,8 +875,8 @@
                                             </Grid.ColumnDefinitions>
                                             <Button x:Name="OpenTerminalBtn" Grid.Column="0" Content="[ТЕРМИНАЛ]" Padding="8,5"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="OpenTerminalButton_Click" />
-                                            <Button x:Name="OpenTrelloBtn" Grid.Column="2" Content="[TRELLO]" Padding="8,5"
-                                                    Style="{StaticResource CyberActionButtonStyle}" Click="OpenTrelloButton_Click" />
+                                            <Button x:Name="OpenProjectBoardBtn" Grid.Column="2" Content="[ДОСКА]" Padding="8,5"
+                                                    ToolTip="GitHub Projects" Style="{StaticResource CyberActionButtonStyle}" Click="OpenProjectBoardButton_Click" />
                                             <Button x:Name="OpenWebsiteBtn" Grid.Column="4" Content="[САЙТ]" Padding="8,5"
                                                     Style="{StaticResource CyberActionButtonStyle}" Click="OpenWebsiteButton_Click" />
                                         </Grid>

@@ -116,7 +116,7 @@ public partial class SettingsWindow
         UsbTriggerStatusText.Foreground = CapriPalette.NeonGreen;
     }
 
-    private const string TrelloBoardUrl = "https://trello.com/b/9HtHksWT/project-capricorn";
+    private const string ProjectBoardUrl = "https://github.com/users/xTerionsilker/projects/3/views/1";
     private const string WebsiteUrl = "https://xterionsilker.github.io/ProjectCapricorn.github.io/";
 
     private void OpenTerminalButton_Click(object sender, RoutedEventArgs e)
@@ -125,10 +125,10 @@ public partial class SettingsWindow
         _onOpenCommandTerminal?.Invoke();
     }
 
-    private void OpenTrelloButton_Click(object sender, RoutedEventArgs e)
+    private void OpenProjectBoardButton_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
-        OpenExternalUrl(TrelloBoardUrl, "Trello");
+        OpenExternalUrl(ProjectBoardUrl, "GitHub Projects");
     }
 
     private void OpenWebsiteButton_Click(object sender, RoutedEventArgs e)
