@@ -417,6 +417,28 @@ public class CommandDispatcherTests
     }
 
     [Fact]
+    public void Execute_CalendarDelete_DistinguishesIndexFromTitleStartingWithNumber()
+    {
+        string file = CreatePlannerTempFile("calendar.json");
+        try
+        {
+            var calendar = new CalendarService(file, () => PlannerNow);
+            calendar.Add("стендап", null, PlannerNow.AddHours(1), null, CalendarRecurrence.None, 15);
+            calendar.Add("1 мая", null, PlannerNow.AddHours(2), null, CalendarRecurrence.None, 15);
+            var dispatcher = CreateDispatcher(calendar: calendar, plannerClock: () => PlannerNow);
+
+            Assert.True(dispatcher.Execute("удали событие 3"));
+            Assert.Equal(2, calendar.GetAll().Count);
+            Assert.False(dispatcher.HasPendingSelection);
+            Assert.True(dispatcher.Execute("удали событие 1 мая"));
+            Assert.Equal("стендап", Assert.Single(calendar.GetAll()).Title);
+            Assert.True(dispatcher.Execute("удали событие 1"));
+            Assert.Empty(calendar.GetAll());
+        }
+        finally { DeletePlannerTempDirectory(file); }
+    }
+
+    [Fact]
     public void Execute_CalendarDelete_PendingSelection()
     {
         string file = CreatePlannerTempFile("calendar.json");

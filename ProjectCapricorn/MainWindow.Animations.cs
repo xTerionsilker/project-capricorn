@@ -492,45 +492,39 @@ public partial class MainWindow
         CharacterTranslate.X = 0;
     }
 
+    private double AuraScale => CharacterImage.Width > 0 ? CharacterImage.Width / BaseSize : 1.0;
+
+    private static void SetAuraLayer(Rectangle layer, TranslateTransform transform, double scale,
+        double x, double y, double opacity, Brush color)
+    {
+        transform.X = x * scale;
+        transform.Y = y * scale;
+        layer.Opacity = opacity;
+        layer.Fill = color;
+    }
+
     private void SplitAura(double spreadMultiplier, double opacity)
     {
-        double scale = (CharacterImage.Width > 0 ? (CharacterImage.Width / BaseSize) : 1.0) * spreadMultiplier;
-        AuraTransform1.X = -10 * scale;
-        AuraTransform1.Y = _rand.Next(-4, 5) * scale;
-        AuraLayer1.Opacity = opacity;
-        AuraLayer1.Fill = AuraColorBrushes[2];
-
-        AuraTransform2.X = 10 * scale;
-        AuraTransform2.Y = _rand.Next(-4, 5) * scale;
-        AuraLayer2.Opacity = opacity;
-        AuraLayer2.Fill = AuraColorBrushes[0];
-
-        AuraTransform3.X = _rand.Next(-5, 6) * scale;
-        AuraTransform3.Y = -10 * scale;
-        AuraLayer3.Opacity = opacity * 0.85;
-        AuraLayer3.Fill = AuraColorBrushes[1];
+        double scale = AuraScale * spreadMultiplier;
+        SetAuraLayer(AuraLayer1, AuraTransform1, scale, -10, _rand.Next(-4, 5), opacity, AuraColorBrushes[2]);
+        SetAuraLayer(AuraLayer2, AuraTransform2, scale, 10, _rand.Next(-4, 5), opacity, AuraColorBrushes[0]);
+        SetAuraLayer(AuraLayer3, AuraTransform3, scale, _rand.Next(-5, 6), -10, opacity * 0.85, AuraColorBrushes[1]);
     }
 
     public void JitterAura()
     {
         if (_isDeparted || _isAnimating) return;
 
-        double scale = CharacterImage.Width > 0 ? (CharacterImage.Width / BaseSize) : 1.0;
+        double scale = AuraScale;
+        void Jitter(Rectangle layer, TranslateTransform transform, int x, int y, double opacity) =>
+            SetAuraLayer(layer, transform, scale, x, y, opacity + _rand.NextDouble() * 0.20,
+                AuraColorBrushes[_rand.Next(AuraColorBrushes.Length)]);
 
-        AuraTransform1.X = _rand.Next(-12, -4) * scale;
-        AuraTransform1.Y = _rand.Next(-6, 7) * scale;
-        AuraLayer1.Opacity = 0.35 + (_rand.NextDouble() * 0.20);
-        AuraLayer1.Fill = AuraColorBrushes[_rand.Next(AuraColorBrushes.Length)];
-
-        AuraTransform2.X = _rand.Next(5, 13) * scale;
-        AuraTransform2.Y = _rand.Next(-6, 7) * scale;
-        AuraLayer2.Opacity = 0.35 + (_rand.NextDouble() * 0.20);
-        AuraLayer2.Fill = AuraColorBrushes[_rand.Next(AuraColorBrushes.Length)];
-
-        AuraTransform3.X = _rand.Next(-8, 9) * scale;
-        AuraTransform3.Y = (_rand.Next(0, 2) == 0 ? _rand.Next(-12, -4) : _rand.Next(5, 13)) * scale;
-        AuraLayer3.Opacity = 0.30 + (_rand.NextDouble() * 0.20);
-        AuraLayer3.Fill = AuraColorBrushes[_rand.Next(AuraColorBrushes.Length)];
+        Jitter(AuraLayer1, AuraTransform1, _rand.Next(-12, -4), _rand.Next(-6, 7), 0.35);
+        Jitter(AuraLayer2, AuraTransform2, _rand.Next(5, 13), _rand.Next(-6, 7), 0.35);
+        int offsetX = _rand.Next(-8, 9);
+        int offsetY = _rand.Next(0, 2) == 0 ? _rand.Next(-12, -4) : _rand.Next(5, 13);
+        Jitter(AuraLayer3, AuraTransform3, offsetX, offsetY, 0.30);
     }
 
     private static Point FindNearestEdge(double x, double y, Rect work)

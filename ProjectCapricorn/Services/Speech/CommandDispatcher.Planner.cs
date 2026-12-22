@@ -62,85 +62,36 @@ public partial class CommandDispatcher
 
     private bool TryHandlePlannerCommand(string trimmed, string cmd, out bool result)
     {
-        result = false;
-
         if (TryHandlePlannerAlertResponse(cmd, out result)) return true;
+
+        string? Argument(string[] prefixes) => ExtractPrefixArgument(trimmed, prefixes, allowEmpty: true);
 
         if (OpenPlannerAliases.Contains(cmd) && _openPlanner is not null)
         {
             _openPlanner();
             result = true;
-            return true;
         }
-
-        if (_reminders is not null && ReminderListAliases.Contains(cmd))
-        {
+        else if (_reminders is not null && ReminderListAliases.Contains(cmd))
             result = HandleReminderListCommand();
-            return true;
-        }
-
-        if (_calendar is not null && (CalendarTodayAliases.Contains(cmd)
+        else if (_calendar is not null && (CalendarTodayAliases.Contains(cmd)
             || CalendarTomorrowAliases.Contains(cmd) || CalendarWeekAliases.Contains(cmd)))
-        {
             result = HandleCalendarQueryCommand(cmd);
-            return true;
-        }
+        else if (_reminders is not null && Argument(ReminderDeletePrefixes) is { } deleteReminder)
+            result = HandleReminderDeleteCommand(deleteReminder);
+        else if (_reminders is not null && Argument(ReminderReschedulePrefixes) is { } reschedule)
+            result = HandleReminderRescheduleCommand(reschedule);
+        else if (_reminders is not null && Argument(ReminderCompletePrefixes) is { } complete)
+            result = HandleReminderCompleteCommand(complete);
+        else if (_calendar is not null && Argument(CalendarDeletePrefixes) is { } deleteEvent)
+            result = HandleCalendarDeleteCommand(deleteEvent);
+        else if (_reminders is not null && Argument(ReminderCreatePrefixes) is { } reminder)
+            result = HandleReminderCreateCommand(reminder);
+        else if (_calendar is not null && Argument(CalendarCreatePrefixes) is { } calendarEvent)
+            result = HandleCalendarCreateCommand(calendarEvent);
+        else
+            return false;
 
-        if (_reminders is not null)
-        {
-            string? deleteRest = ExtractPrefixArgument(trimmed, ReminderDeletePrefixes, allowEmpty: true);
-            if (deleteRest is not null)
-            {
-                result = HandleReminderDeleteCommand(deleteRest);
-                return true;
-            }
-
-            string? rescheduleRest = ExtractPrefixArgument(trimmed, ReminderReschedulePrefixes, allowEmpty: true);
-            if (rescheduleRest is not null)
-            {
-                result = HandleReminderRescheduleCommand(rescheduleRest);
-                return true;
-            }
-
-            string? completeRest = ExtractPrefixArgument(trimmed, ReminderCompletePrefixes, allowEmpty: true);
-            if (completeRest is not null)
-            {
-                result = HandleReminderCompleteCommand(completeRest);
-                return true;
-            }
-        }
-
-        if (_calendar is not null)
-        {
-            string? deleteEventRest = ExtractPrefixArgument(trimmed, CalendarDeletePrefixes, allowEmpty: true);
-            if (deleteEventRest is not null)
-            {
-                result = HandleCalendarDeleteCommand(deleteEventRest);
-                return true;
-            }
-        }
-
-        if (_reminders is not null)
-        {
-            string? createRest = ExtractPrefixArgument(trimmed, ReminderCreatePrefixes, allowEmpty: true);
-            if (createRest is not null)
-            {
-                result = HandleReminderCreateCommand(createRest);
-                return true;
-            }
-        }
-
-        if (_calendar is not null)
-        {
-            string? createEventRest = ExtractPrefixArgument(trimmed, CalendarCreatePrefixes, allowEmpty: true);
-            if (createEventRest is not null)
-            {
-                result = HandleCalendarCreateCommand(createEventRest);
-                return true;
-            }
-        }
-
-        return false;
+        return true;
     }
 
     private bool TryHandlePlannerAlertResponse(string cmd, out bool result)
@@ -235,37 +186,15 @@ public partial class CommandDispatcher
 
         if (!string.IsNullOrWhiteSpace(rest))
         {
-            int targetIndex = ResolvePlannerIndex(upcoming.Select(item => item.Title).ToList(), rest, out int indexErrorCount);
-            if (targetIndex < 0)
-            {
-                _sound?.Play(SoundEffect.CmdError);
-                _bubble.Show(indexErrorCount > 0
-                        ? CapriPhrases.SelectionInvalidIndex(indexErrorCount)
-                        : $"Не нашла напоминание «{rest.Trim()}»",
-                    "[PLAN//ERROR]", "NOT FOUND", 5);
-                return true;
-            }
-
-            return DeleteReminderByVoice(upcoming[targetIndex]);
+            int index = FindPlannerTarget(upcoming, item => item.Title, rest, "напоминание");
+            if (index < 0) return true;
+            return DeleteReminderByVoice(upcoming[index]);
         }
 
-        IReadOnlyList<ReminderItem> snapshot = upcoming.Take(PlannerSelectionLimit).ToList();
         DateTime now = _plannerClock();
-        var items = snapshot.Select(item => new PlannerSelectionItem(
-            item.Id,
-            item.Title,
-            $"{PlannerTextFormatter.FormatWhen(item.EffectiveDueAt, now)} — {item.Title}")).ToList();
-        lock (_selectionLock)
-        {
-            _pendingSelection = new PendingSelection(
-                PendingSelectionKind.ReminderDelete, null, null, null,
-                DateTime.UtcNow + SelectionTimeout, items);
-        }
-
-        _sound?.Play(SoundEffect.UiOpen);
-        _bubble.Show($"Что удалить? Скажи номер:\n{FormatNumberedList(items.Select(item => item.Label))}",
-            "[PLAN//DELETE]", "SELECT", 20);
-        return true;
+        var items = upcoming.Take(PlannerSelectionLimit).Select(item => new PlannerSelectionItem(
+            item.Id, item.Title, $"{PlannerTextFormatter.FormatWhen(item.EffectiveDueAt, now)} — {item.Title}")).ToList();
+        return PromptPlannerDeletion(PendingSelectionKind.ReminderDelete, items, "Что удалить?");
     }
 
     private bool DeleteReminderByVoice(ReminderItem target)
@@ -292,16 +221,8 @@ public partial class CommandDispatcher
             return true;
         }
 
-        int targetIndex = ResolvePlannerIndex(upcoming.Select(item => item.Title).ToList(), rest, out int indexErrorCount);
-        if (targetIndex < 0)
-        {
-            _sound?.Play(SoundEffect.CmdError);
-            _bubble.Show(indexErrorCount > 0
-                    ? CapriPhrases.SelectionInvalidIndex(indexErrorCount)
-                    : $"Не нашла напоминание «{rest.Trim()}»",
-                "[PLAN//ERROR]", "NOT FOUND", 5);
-            return true;
-        }
+        int targetIndex = FindPlannerTarget(upcoming, item => item.Title, rest, "напоминание");
+        if (targetIndex < 0) return true;
 
         ReminderItem target = upcoming[targetIndex];
         _reminders.Complete(target.Id);
@@ -471,34 +392,25 @@ public partial class CommandDispatcher
 
         if (!string.IsNullOrWhiteSpace(rest))
         {
-            var target = ResolvePlannerEventSelection(upcoming, rest, out int indexErrorCount);
-            if (target is null)
-            {
-                _sound?.Play(SoundEffect.CmdError);
-                _bubble.Show(indexErrorCount > 0
-                        ? CapriPhrases.SelectionInvalidIndex(indexErrorCount)
-                        : $"Не нашла событие «{rest.Trim()}»",
-                    "[PLAN//ERROR]", "NOT FOUND", 5);
-                return true;
-            }
-
-            return DeleteCalendarEventByVoice(target.Value.Event);
+            int index = FindPlannerTarget(upcoming, entry => entry.Event.Title, rest, "событие");
+            if (index < 0) return true;
+            return DeleteCalendarEventByVoice(upcoming[index].Event);
         }
 
-        IReadOnlyList<(CalendarEvent Event, DateTime NextStart)> snapshot = upcoming.Take(PlannerSelectionLimit).ToList();
-        var items = snapshot.Select(entry => new PlannerSelectionItem(
-            entry.Event.Id,
-            entry.Event.Title,
-            FormatCalendarSelectionLabel(entry.Event, entry.NextStart, now))).ToList();
+        var items = upcoming.Take(PlannerSelectionLimit).Select(entry => new PlannerSelectionItem(
+            entry.Event.Id, entry.Event.Title, FormatCalendarSelectionLabel(entry.Event, entry.NextStart, now))).ToList();
+        return PromptPlannerDeletion(PendingSelectionKind.CalendarDelete, items, "Какое событие удалить?");
+    }
+
+    private bool PromptPlannerDeletion(PendingSelectionKind kind, List<PlannerSelectionItem> items, string question)
+    {
         lock (_selectionLock)
         {
-            _pendingSelection = new PendingSelection(
-                PendingSelectionKind.CalendarDelete, null, null, null,
-                DateTime.UtcNow + SelectionTimeout, items);
+            _pendingSelection = new PendingSelection(kind, null, null, null, DateTime.UtcNow + SelectionTimeout, items);
         }
 
         _sound?.Play(SoundEffect.UiOpen);
-        _bubble.Show($"Какое событие удалить? Скажи номер:\n{FormatNumberedList(items.Select(item => item.Label))}",
+        _bubble.Show($"{question} Скажи номер:\n{FormatNumberedList(items.Select(item => item.Label))}",
             "[PLAN//DELETE]", "SELECT", 20);
         return true;
     }
@@ -533,43 +445,28 @@ public partial class CommandDispatcher
             .ToList();
     }
 
-    private static (CalendarEvent Event, DateTime NextStart)? ResolvePlannerEventSelection(
-        IReadOnlyList<(CalendarEvent Event, DateTime NextStart)> upcoming, string rest, out int indexErrorCount)
+    private int FindPlannerTarget<T>(IReadOnlyList<T> items, Func<T, string> title, string rest, string itemName)
     {
-        indexErrorCount = 0;
-        int resolvedIndex = ResolvePlannerIndex(
-            upcoming.Select(entry => entry.Event.Title).ToList(), rest, out indexErrorCount);
-        return resolvedIndex < 0 ? null : upcoming[resolvedIndex];
-    }
-
-    private static int ResolvePlannerIndex(IReadOnlyList<string> titles, string rest, out int indexErrorCount)
-    {
-        indexErrorCount = 0;
-        string[] tokens = rest.Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        int index = 0;
-        int numberLength = 0;
-        bool parsedNumber = tokens.Length > 0
-            && PlannerTimeParser.TryParseNumberAt(tokens, 0, out index, out numberLength);
-        bool looksLikeIndex = parsedNumber
-            && (tokens.Length == numberLength
-                || (tokens.Length == numberLength + 1 && SelectionSuffixTokens.Contains(tokens[numberLength])));
-        if (looksLikeIndex)
-        {
-            if (index < 1 || index > titles.Count)
-            {
-                indexErrorCount = titles.Count;
-                return -1;
-            }
-
-            return index - 1;
-        }
-
         string query = rest.Trim();
-        for (int i = 0; i < titles.Count; i++)
+        string[] tokens = query.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string error;
+        if (tokens.Length > 0 && PlannerTimeParser.TryParseNumberAt(tokens, 0, out int number, out int length)
+            && (tokens.Length == length || (tokens.Length == length + 1 && SelectionSuffixTokens.Contains(tokens[length]))))
         {
-            if (titles[i].Contains(query, StringComparison.OrdinalIgnoreCase)) return i;
+            if (number >= 1 && number <= items.Count) return number - 1;
+            error = CapriPhrases.SelectionInvalidIndex(items.Count);
+        }
+        else
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (title(items[i]).Contains(query, StringComparison.OrdinalIgnoreCase)) return i;
+            }
+            error = $"Не нашла {itemName} «{query}»";
         }
 
+        _sound?.Play(SoundEffect.CmdError);
+        _bubble.Show(error, "[PLAN//ERROR]", "NOT FOUND", 5);
         return -1;
     }
 

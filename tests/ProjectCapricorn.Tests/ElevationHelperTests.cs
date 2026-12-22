@@ -12,6 +12,29 @@ namespace ProjectCapricorn.Tests;
 public class ElevationHelperTests
 {
     [Theory]
+    [InlineData("null", 1, "Пустой запрос.")]
+    [InlineData("{\"Operation\":\"unknown\"}", 0, "Неизвестная операция: unknown")]
+    [InlineData("{\"Operation\":\"powershell\"}", 0, "Не задан путь к скрипту.")]
+    public void OneShot_DistinguishesInvalidRequestFromOperationError(string json, int exitCode, string error)
+    {
+        string request = Path.GetTempFileName();
+        string result = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(request, json);
+            Assert.Equal(exitCode, CapricornAdminHelper.Program.Main([request, result]));
+            Assert.False(File.Exists(request));
+            Assert.Equal(new ElevationResult(-1, string.Empty, error),
+                JsonSerializer.Deserialize<ElevationResult>(File.ReadAllText(result)));
+        }
+        finally
+        {
+            File.Delete(request);
+            File.Delete(result);
+        }
+    }
+
+    [Theory]
     [InlineData("/Query /TN \"X\" /XML", false)]
     [InlineData("/Query /TN \"/Create X\" /XML", false)]
     [InlineData("/Query /TN \"X /Delete\" /XML", false)]
