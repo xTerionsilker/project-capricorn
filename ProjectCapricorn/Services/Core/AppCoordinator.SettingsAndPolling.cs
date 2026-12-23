@@ -216,11 +216,12 @@ public sealed partial class AppCoordinator
 
     private async Task RefreshBatteryStateAsync()
     {
-        if (_isBatteryPollInFlight || !_settings.BatteryIslandEnabled || _focusMode.IsEnabled) return;
+        if (_isShuttingDown || _isBatteryPollInFlight || !_settings.BatteryIslandEnabled || _focusMode.IsEnabled) return;
         _isBatteryPollInFlight = true;
         try
         {
             var devices = await _batteryService.GetConnectedDevicesAsync(_settings.BatteryLowThresholdPercent);
+            if (_isShuttingDown || _focusMode.IsEnabled) return;
             if (_settings.BatteryIslandEnabled)
                 _windowHost.UpdateBatteryIsland(devices, _settings.SelectedMonitorDeviceName);
             else
@@ -307,7 +308,7 @@ public sealed partial class AppCoordinator
 
     private async Task RefreshPerformanceStateAsync()
     {
-        if (_isPerformancePollInFlight || !_settings.PerformanceIslandEnabled || _focusMode.IsEnabled) return;
+        if (_isShuttingDown || _isPerformancePollInFlight || !_settings.PerformanceIslandEnabled || _focusMode.IsEnabled) return;
         _isPerformancePollInFlight = true;
         try
         {
@@ -363,11 +364,12 @@ public sealed partial class AppCoordinator
 
     private async Task RefreshMediaStateAsync()
     {
-        if (_isMediaPollInFlight || _focusMode.IsEnabled || (!_settings.DiscordRpcEnabled && !_settings.MusicIslandEnabled)) return;
+        if (_isShuttingDown || _isMediaPollInFlight || _focusMode.IsEnabled || (!_settings.DiscordRpcEnabled && !_settings.MusicIslandEnabled)) return;
         _isMediaPollInFlight = true;
         try
         {
             MusicTrackInfo? track = await _musicService.GetCurrentTrackAsync();
+            if (_isShuttingDown || _focusMode.IsEnabled) return;
             _isMusicPlaying = track is { IsPlaying: true };
             if (_settings.DiscordRpcEnabled)
             {

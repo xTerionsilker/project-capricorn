@@ -88,15 +88,16 @@ public partial class DeviceBatteryService : IDeviceBatteryService
         PropAepCategory
     ];
 
-    public async Task<IReadOnlyList<DeviceBatteryInfo>> GetConnectedDevicesAsync(int lowThresholdPercent = 20)
-    {
-        var samples = new List<RawDeviceBatterySample>();
-
-        await Task.Run(() => CollectFromSetupApi(samples));
-        await CollectFromKindAsync(DeviceInformationKind.AssociationEndpoint, samples);
-
-        return BuildDeviceList(samples, lowThresholdPercent);
-    }
+    public Task<IReadOnlyList<DeviceBatteryInfo>> GetConnectedDevicesAsync(int lowThresholdPercent = 20) =>
+        Task.Run(async () =>
+        {
+            var setup = new List<RawDeviceBatterySample>();
+            var endpoints = new List<RawDeviceBatterySample>();
+            Task query = CollectFromKindAsync(DeviceInformationKind.AssociationEndpoint, endpoints);
+            CollectFromSetupApi(setup);
+            await query.ConfigureAwait(false);
+            return BuildDeviceList(setup.Concat(endpoints), lowThresholdPercent);
+        });
 
     private static void CollectFromSetupApi(List<RawDeviceBatterySample> target)
     {

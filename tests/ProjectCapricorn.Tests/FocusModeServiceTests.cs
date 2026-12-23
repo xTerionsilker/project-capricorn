@@ -10,6 +10,8 @@ public class FocusModeServiceTests
         public AppSettings Current { get; set; } = new();
         public int SaveCount { get; private set; }
 
+        public Task FlushAsync() => Task.CompletedTask;
+
         public AppSettings Load() => Current;
 
         public void Save(AppSettings settings)

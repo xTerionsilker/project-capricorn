@@ -25,6 +25,7 @@ public interface IUpdateService
         UpdateInfo update,
         IProgress<double>? progress = null,
         CancellationToken ct = default);
+    Task PrepareUpdateAsync(string zipPath, CancellationToken ct = default);
     void ApplyUpdateAndRestart(string zipPath, Action? beforeShutdown = null, Action? shutdownApp = null);
 }
 
@@ -211,6 +212,7 @@ public class UpdateService : IUpdateService
         IProgress<double>? progress = null,
         CancellationToken ct = default)
     {
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         string workDir = GetUpdateWorkDir();
         if (Directory.Exists(workDir)) Directory.Delete(workDir, recursive: true);
         Directory.CreateDirectory(workDir);
@@ -240,19 +242,26 @@ public class UpdateService : IUpdateService
         return zipPath;
     }
 
-    public void ApplyUpdateAndRestart(string zipPath, Action? beforeShutdown = null, Action? shutdownApp = null)
+    public async Task PrepareUpdateAsync(string zipPath, CancellationToken ct = default)
     {
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+        ct.ThrowIfCancellationRequested();
         string workDir = Path.GetDirectoryName(zipPath) ?? GetUpdateWorkDir();
         string stagingDir = Path.Combine(workDir, "staging");
         if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, recursive: true);
-        ZipFile.ExtractToDirectory(zipPath, stagingDir, overwriteFiles: true);
+        await ZipFile.ExtractToDirectoryAsync(zipPath, stagingDir, overwriteFiles: true, cancellationToken: ct);
 
         string targetDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         string exePath = Environment.ProcessPath ?? Path.Combine(targetDir, "ProjectCapricorn.exe");
         string scriptPath = Path.Combine(workDir, "apply_update.ps1");
 
         string script = BuildUpdateScript(Environment.ProcessId, stagingDir, targetDir, exePath, workDir);
-        File.WriteAllText(scriptPath, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        await File.WriteAllTextAsync(scriptPath, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), ct);
+    }
+
+    public void ApplyUpdateAndRestart(string zipPath, Action? beforeShutdown = null, Action? shutdownApp = null)
+    {
+        string scriptPath = Path.Combine(Path.GetDirectoryName(zipPath) ?? GetUpdateWorkDir(), "apply_update.ps1");
 
         beforeShutdown?.Invoke();
 

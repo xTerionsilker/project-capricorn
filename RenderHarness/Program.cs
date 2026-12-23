@@ -40,6 +40,7 @@ internal sealed class FakeUpdateService : IUpdateService
     public Task<string> DownloadUpdateAsync(UpdateInfo update, IProgress<double>? progress = null, CancellationToken ct = default)
         => Task.FromException<string>(new InvalidOperationException("simulated"));
 
+    public Task PrepareUpdateAsync(string zipPath, CancellationToken ct = default) => Task.CompletedTask;
     public void ApplyUpdateAndRestart(string zipPath, Action? beforeShutdown = null, Action? shutdownApp = null) { }
 }
 

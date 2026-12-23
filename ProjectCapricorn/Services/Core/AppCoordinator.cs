@@ -316,7 +316,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         OnMonitorChanged,
         _settings.EffectsOnSelectedMonitorOnly,
         OnEffectsOnSelectedMonitorOnlyChanged,
-        _autoStartService.IsEnabled(),
+        _autoStartService.IsEnabled,
         OnAutoStartChanged,
         OpenCommandTerminalWindow,
         _window.ShutdownWithAnimation,
@@ -445,6 +445,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
 
     public async void PerformFullUninstall()
     {
+        _suppressSettingsSave = true;
         PrepareForShutdown();
         _fullscreenCheckTimer.Stop();
         _mediaPollTimer.Stop();
@@ -466,6 +467,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _hotkeyService.Dispose();
         _soundService.Dispose();
 
+        await _settingsService.FlushAsync();
         var cleanupErrors = new List<string>();
         UninstallResult uninstallResult;
         try
@@ -546,6 +548,7 @@ public sealed partial class AppCoordinator : IHudCoordinator
         _calendar.Changed -= OnPlannerDataChanged;
         _windowHost.CloseAllSecondaryWindows(includeSettingsAndTerminal: false);
         _focusMode.StateChanged -= OnFocusModeStateChanged;
+        _settingsService.FlushAsync().GetAwaiter().GetResult();
 
         IUiTimer[] timers =
         [

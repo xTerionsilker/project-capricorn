@@ -119,7 +119,7 @@ public partial class App : Application
 
         if (string.IsNullOrWhiteSpace(raw))
         {
-            return "2.8.0-release";
+            return "2.9.0-release";
         }
 
         int plusIndex = raw.IndexOf('+');

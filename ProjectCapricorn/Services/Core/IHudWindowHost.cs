@@ -33,7 +33,7 @@ public sealed record SettingsWindowRequest(
     Action<string?> OnMonitorChanged,
     bool EffectsOnSelectedMonitorOnly,
     Action<bool> OnEffectsOnSelectedMonitorOnlyChanged,
-    bool AutoStartEnabled,
+    Func<bool> GetAutoStartEnabled,
     Func<bool, bool> OnAutoStartChanged,
     Action OnOpenCommandTerminal,
     Action OnShutdownApp,

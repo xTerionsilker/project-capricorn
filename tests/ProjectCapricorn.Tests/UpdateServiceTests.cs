@@ -6,6 +6,26 @@ namespace ProjectCapricorn.Tests;
 
 public class UpdateServiceTests
 {
+    [Fact]
+    public async Task PrepareUpdateAsync_StagesArchiveAndHonorsCancellation()
+    {
+        var temp = System.IO.Directory.CreateTempSubdirectory();
+        try
+        {
+            string zip = System.IO.Path.Combine(temp.FullName, "update.zip");
+            using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+                archive.CreateEntry("sample.txt");
+
+            var service = new UpdateService();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                service.PrepareUpdateAsync(zip, new CancellationToken(true)));
+            await service.PrepareUpdateAsync(zip);
+            Assert.True(System.IO.File.Exists(System.IO.Path.Combine(temp.FullName, "staging", "sample.txt")));
+            Assert.True(System.IO.File.Exists(System.IO.Path.Combine(temp.FullName, "apply_update.ps1")));
+        }
+        finally { temp.Delete(recursive: true); }
+    }
+
     [Theory]
     [InlineData("0.2.0-alpha", "0.1.0-alpha", 1)]
     [InlineData("v0.2.0", "0.2.0-alpha", 1)]

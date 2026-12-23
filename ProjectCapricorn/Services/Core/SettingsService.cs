@@ -10,6 +10,7 @@ public interface ISettingsService
 {
     AppSettings Load();
     void Save(AppSettings settings);
+    Task FlushAsync();
     AppSettings Reset();
 }
 
@@ -29,6 +30,9 @@ public class SettingsService : ISettingsService
     };
 
     private readonly string _settingsFile;
+    private readonly Lock _sync = new();
+    private string? _pendingJson;
+    private Task _writer = Task.CompletedTask;
 
     public SettingsService() : this(DefaultSettingsFile)
     {
@@ -41,6 +45,12 @@ public class SettingsService : ISettingsService
 
     public AppSettings Load()
     {
+        lock (_sync)
+        {
+            if (_pendingJson is { } pending)
+                return JsonSerializer.Deserialize<AppSettings>(pending, LoadOptions)!;
+        }
+
         if (!File.Exists(_settingsFile))
         {
             return new AppSettings();
@@ -62,6 +72,7 @@ public class SettingsService : ISettingsService
 
         var defaults = new AppSettings();
         Save(defaults);
+        FlushAsync().GetAwaiter().GetResult();
         return defaults;
     }
 
@@ -90,6 +101,39 @@ public class SettingsService : ISettingsService
 
     public void Save(AppSettings settings)
     {
+        // Снимаем копию до выхода из UI-потока. Пока запись занята, достаточно последнего снимка.
+        string json = JsonSerializer.Serialize(settings, JsonOptions);
+        lock (_sync)
+        {
+            bool startWriter = _pendingJson is null;
+            _pendingJson = json;
+            if (startWriter) _writer = Task.Run(WritePendingAsync);
+        }
+    }
+
+    public Task FlushAsync()
+    {
+        lock (_sync) return _writer;
+    }
+
+    private async Task WritePendingAsync()
+    {
+        while (true)
+        {
+            string json;
+            lock (_sync) json = _pendingJson!;
+            await WriteSnapshotAsync(json).ConfigureAwait(false);
+            lock (_sync)
+            {
+                if (_pendingJson != json) continue;
+                _pendingJson = null;
+                return;
+            }
+        }
+    }
+
+    private async Task WriteSnapshotAsync(string json)
+    {
         try
         {
             string? folder = Path.GetDirectoryName(_settingsFile);
@@ -97,8 +141,7 @@ public class SettingsService : ISettingsService
             {
                 Directory.CreateDirectory(folder);
             }
-            string json = JsonSerializer.Serialize(settings, JsonOptions);
-            File.WriteAllText(_settingsFile, json);
+            await File.WriteAllTextAsync(_settingsFile, json).ConfigureAwait(false);
         }
         catch
         {

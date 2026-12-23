@@ -246,6 +246,7 @@ public sealed partial class AppCoordinator
         try
         {
             var update = await _updateService.CheckForUpdatesAsync(_appVersion, _settings.SkippedUpdateVersion, ignoreSkipped: true);
+            if (_isShuttingDown || _disposed) return string.Empty;
             _settings.LastUpdateCheckUtc = DateTime.UtcNow;
             SaveSettings();
             if (update == null) return CapriPhrases.UpdateLatestVersion;
@@ -317,8 +318,13 @@ public sealed partial class AppCoordinator
                 _bubbleService.Show(
                     CapriPhrases.AutoUpdateInstalling(update.TagName),
                     "[CAPRI//OTA]", "DONE", 3, SpeechBubblePriority.Normal);
-                PrepareForUpdateRestart();
-                _updateService.ApplyUpdateAndRestart(zipPath, shutdownApp: _windowHost.ShutdownApplication);
+            });
+            await _updateService.PrepareUpdateAsync(zipPath);
+            if (_isShuttingDown || _disposed || !_dispatcher.IsAvailable) return;
+            _dispatcher.Invoke(() =>
+            {
+                if (_isShuttingDown || _disposed) return;
+                _updateService.ApplyUpdateAndRestart(zipPath, PrepareForUpdateRestart, _windowHost.ShutdownApplication);
             });
         }
         catch (Exception)

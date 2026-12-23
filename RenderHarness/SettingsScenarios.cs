@@ -62,7 +62,7 @@ internal static partial class Program
             OnMonitorChanged: _ => { },
             EffectsOnSelectedMonitorOnly: s.EffectsOnSelectedMonitorOnly,
             OnEffectsOnSelectedMonitorOnlyChanged: _ => { },
-            AutoStartEnabled: false,
+            GetAutoStartEnabled: () => false,
             OnAutoStartChanged: onAutoStartChanged ?? (_ => true),
             OnOpenCommandTerminal: () => { },
             OnShutdownApp: () => { },

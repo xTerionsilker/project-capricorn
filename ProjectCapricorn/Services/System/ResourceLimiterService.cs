@@ -16,6 +16,7 @@ public sealed class ResourceLimiterService : IResourceLimiterService
     private const uint ProcessPowerThrottlingCurrentVersion = 1;
     private const uint ProcessPowerThrottlingExecutionSpeed = 0x1;
 
+    private ProcessPriorityClass? _originalPriority;
     private readonly Lock _sync = new();
     private readonly GCLatencyMode _originalLatencyMode = GCSettings.LatencyMode;
 
@@ -30,7 +31,17 @@ public sealed class ResourceLimiterService : IResourceLimiterService
             try
             {
                 using var process = Process.GetCurrentProcess();
-                process.PriorityClass = enabled ? ProcessPriorityClass.BelowNormal : ProcessPriorityClass.Normal;
+                if (enabled)
+                {
+                    _originalPriority ??= process.PriorityClass;
+                    if (_originalPriority != ProcessPriorityClass.Idle)
+                        process.PriorityClass = ProcessPriorityClass.BelowNormal;
+                }
+                else if (_originalPriority is { } original)
+                {
+                    process.PriorityClass = original;
+                    _originalPriority = null;
+                }
                 SetEcoQoS(process.Handle, enabled);
 
                 // В жёстком режиме фоновые gen2-сборки не должны останавливать UI-поток:

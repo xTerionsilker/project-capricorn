@@ -33,9 +33,33 @@ public partial class SettingsWindow
             : "Доступно при включённом автообновлении";
     }
 
+    private int _autoStartQueryVersion;
+    private int _usbQueryVersion;
+
+    private async Task LoadAutoStartAsync(Func<bool> query)
+    {
+        int version = ++_autoStartQueryVersion;
+        AutoStartCheckBox.IsEnabled = false;
+        try
+        {
+            bool enabled = await Task.Run(query);
+            if (version == _autoStartQueryVersion) AutoStartCheckBox.IsChecked = enabled;
+        }
+        catch (Exception)
+        {
+            if (version != _autoStartQueryVersion) return;
+            AutoStartStatusText.Text = "Не удалось проверить автозапуск.";
+            AutoStartStatusText.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            if (version == _autoStartQueryVersion) AutoStartCheckBox.IsEnabled = true;
+        }
+    }
+
     private void AutoStartCheckBox_Changed(object sender, RoutedEventArgs e)
     {
-        if (!_isInitialized) return;
+        if (!_isInitialized || !AutoStartCheckBox.IsEnabled) return;
         _sound?.Play(SoundEffect.UiClick);
         bool desired = AutoStartCheckBox.IsChecked == true;
         bool applied = _onAutoStartChanged?.Invoke(desired) ?? true;
@@ -56,7 +80,7 @@ public partial class SettingsWindow
     private void RefreshUsbDrivesButton_Click(object sender, RoutedEventArgs e)
     {
         _sound?.Play(SoundEffect.UiClick);
-        RefreshUsbDrivesList();
+        _ = RefreshUsbDrivesListAsync();
     }
 
     private void SaveUsbTriggerButton_Click(object sender, RoutedEventArgs e)
@@ -76,15 +100,32 @@ public partial class SettingsWindow
         UpdateUsbTriggerStatus();
     }
 
-    private void RefreshUsbDrivesList()
+    private async Task RefreshUsbDrivesListAsync()
     {
+        int version = ++_usbQueryVersion;
+        SaveUsbTriggerBtn.IsEnabled = UsbDriveComboBox.IsEnabled = RefreshUsbDrivesBtn.IsEnabled = false;
+        System.Collections.Generic.IReadOnlyList<UsbDriveInfo> drives;
+        try
+        {
+            drives = await Task.Run(() => _getRemovableDrives?.Invoke() ?? UsbTriggerService.EnumerateRemovableDrives());
+        }
+        catch (Exception)
+        {
+            if (version != _usbQueryVersion) return;
+            RefreshUsbDrivesBtn.IsEnabled = true;
+            UsbTriggerStatusText.Text = "[ОШИБКА ЧТЕНИЯ USB]";
+            UsbTriggerStatusText.Foreground = CapriPalette.HazardRed;
+            return;
+        }
+        if (version != _usbQueryVersion) return;
+        SaveUsbTriggerBtn.IsEnabled = UsbDriveComboBox.IsEnabled = RefreshUsbDrivesBtn.IsEnabled = true;
+        UpdateUsbTriggerStatus();
         _usbDrives.Clear();
         var labels = new System.Collections.Generic.List<string>();
 
         _usbDrives.Add(null);
         labels.Add("[НЕ ВЫБРАНО — ОТКЛЮЧИТЬ]");
 
-        var drives = _getRemovableDrives?.Invoke() ?? UsbTriggerService.EnumerateRemovableDrives();
         int selectedIndex = 0;
 
         foreach (UsbDriveInfo drive in drives)

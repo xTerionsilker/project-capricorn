@@ -282,7 +282,7 @@ public class SettingsTests
     }
 
     [Fact]
-    public void SettingsService_SaveLoad_RoundTripsLaunchPresets()
+    public async Task SettingsService_SaveLoad_RoundTripsLaunchPresets()
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"CapriSettingsTest_{Guid.NewGuid():N}");
         string settingsPath = Path.Combine(tempDir, "settings.json");
@@ -298,6 +298,7 @@ public class SettingsTests
             };
             service.Save(modified);
 
+            await service.FlushAsync();
             AppSettings reloaded = service.Load();
 
             Assert.Single(reloaded.LaunchPresets);
@@ -319,15 +320,23 @@ public class SettingsTests
     }
 
     [Fact]
-    public void SettingsService_SaveLoad_RoundTripsFirstRunCompleted()
+    public async Task SettingsService_SaveLoad_RoundTripsFirstRunCompleted()
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"CapriSettingsTest_{Guid.NewGuid():N}");
         string settingsPath = Path.Combine(tempDir, "settings.json");
         try
         {
             var service = new SettingsService(settingsPath);
-            service.Save(new AppSettings { FirstRunCompleted = true });
+            var settings = new AppSettings();
+            for (int i = 0; i < 100; i++)
+            {
+                settings.FirstRunCompleted = i % 2 == 1;
+                service.Save(settings);
+            }
+            settings.FirstRunCompleted = false;
+            Assert.True(service.Load().FirstRunCompleted);
 
+            await service.FlushAsync();
             AppSettings reloaded = service.Load();
 
             Assert.True(reloaded.FirstRunCompleted);
@@ -339,7 +348,7 @@ public class SettingsTests
     }
 
     [Fact]
-    public void SettingsService_Reset_RestoresAllDefaultsAndPersists()
+    public async Task SettingsService_Reset_RestoresAllDefaultsAndPersists()
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"CapriSettingsTest_{Guid.NewGuid():N}");
         string settingsPath = Path.Combine(tempDir, "settings.json");
@@ -363,6 +372,7 @@ public class SettingsTests
             service.Save(modified);
 
             AppSettings reset = service.Reset();
+            await service.FlushAsync();
             AppSettings reloaded = service.Load();
 
             Assert.Equal(100, reset.ScalePercent);

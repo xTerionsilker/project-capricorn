@@ -206,8 +206,8 @@ public partial class SettingsWindow : Window
         AutoUpdateCheckBox.IsChecked = r.AutoCheckUpdates;
         AutoDownloadUpdatesCheckBox.IsChecked = r.AutoDownloadUpdates;
         UpdateAutoDownloadAvailability();
-        AutoStartCheckBox.IsChecked = r.AutoStartEnabled;
-        RefreshUsbDrivesList();
+        _ = LoadAutoStartAsync(r.GetAutoStartEnabled);
+        _ = RefreshUsbDrivesListAsync();
         UpdateUsbTriggerStatus();
         ResourceLimitCheckBox.IsChecked = r.ResourceLimitEnabled;
         BindSettingComboBox.ItemsSource = AllBindableSettings.Select(KeybindFormatter.GetSettingLabel).ToArray();
@@ -264,6 +264,7 @@ public partial class SettingsWindow : Window
 
         _micMonitor.LevelChanged += OnMicrophoneMonitorLevelChanged;
 
+        AttachPresetCloseGuard();
         WindowAnimationHelper.AttachGlitchAnimations(
             this,
             WindowTranslate,
@@ -271,10 +272,11 @@ public partial class SettingsWindow : Window
             _sound,
             canCloseImmediately: () => _isExiting);
         WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, RootContentGrid);
-        AttachPresetCloseGuard();
         Loaded += (_, _) => (SettingsTabControl.SelectedItem as UIElement)?.Focus();
         Closed += (_, _) =>
         {
+            _usbQueryVersion++;
+            _autoStartQueryVersion++;
             _reminderCountdownTimer.Stop();
             if (_reminders is not null) _reminders.Changed -= OnPlannerServiceChanged;
             if (_calendar is not null) _calendar.Changed -= OnPlannerServiceChanged;
@@ -348,10 +350,12 @@ public partial class SettingsWindow : Window
         SelfReminderMinLabel.Text = $"[{minRem} мин]";
         SelfReminderMaxLabel.Text = $"[{maxRem} мин]";
 
+        _autoStartQueryVersion++;
+        AutoStartCheckBox.IsEnabled = true;
         AutoStartCheckBox.IsChecked = false;
         _savedUsbSerial = settings.UsbTriggerVolumeSerial;
         _savedUsbLabel = settings.UsbTriggerDriveLabel;
-        RefreshUsbDrivesList();
+        _ = RefreshUsbDrivesListAsync();
         UpdateUsbTriggerStatus();
 
         _keybinds.Clear();

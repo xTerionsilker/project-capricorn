@@ -102,17 +102,27 @@ public static class WindowAnimationHelper
         bool compact = false)
     {
         bool isClosing = false;
+        bool closed = false;
+        window.Closed += (_, _) => closed = true;
 
         window.Loaded += (_, _) => PlaySeamOpen(window, translate, scale, sound, compact);
         window.Closing += (_, e) =>
         {
             bool isAppShuttingDown = Application.Current?.Dispatcher.HasShutdownStarted == true;
-            if (!isClosing && !isAppShuttingDown && canCloseImmediately?.Invoke() != true)
+            if (e.Cancel || isClosing || isAppShuttingDown || canCloseImmediately?.Invoke() == true) return;
+            // При подавленных эффектах PlaySeamClose вызывает callback прямо внутри Closing.
+            if (AreEffectsSuppressed)
             {
-                e.Cancel = true;
-                isClosing = true;
-                PlaySeamClose(window, translate, scale, sound, () => window.Close(), compact);
+                sound?.Play(SoundEffect.UiClose);
+                return;
             }
+
+            e.Cancel = true;
+            isClosing = true;
+            PlaySeamClose(window, translate, scale, sound, () =>
+            {
+                if (!closed) window.Close();
+            }, compact);
         };
     }
 

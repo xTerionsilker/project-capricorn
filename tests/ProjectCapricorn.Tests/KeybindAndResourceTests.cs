@@ -59,10 +59,48 @@ public class KeybindAndResourceTests
         Assert.Equal((uint)KeyInterop.VirtualKeyFromKey(Key.E), vk);
     }
 
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public void SuppressedEffects_CloseWindowOnce(bool focus, bool eco, bool fullscreen)
+    {
+        Exception? error = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                WindowAnimationHelper.IsFocusModeSuppressed = focus;
+                WindowAnimationHelper.IsLowResourceMode = eco;
+                WindowAnimationHelper.IsFullscreenSuppressed = fullscreen;
+                var window = new Window();
+                new WindowInteropHelper(window).EnsureHandle();
+                int closing = 0, closed = 0;
+                window.Closing += (_, _) => closing++;
+                window.Closed += (_, _) => closed++;
+                WindowAnimationHelper.AttachGlitchAnimations(window, new(), new());
+                window.Close();
+                Assert.Equal(1, closing);
+                Assert.Equal(1, closed);
+            }
+            catch (Exception ex) { error = ex; }
+            finally
+            {
+                WindowAnimationHelper.IsFocusModeSuppressed = false;
+                WindowAnimationHelper.IsLowResourceMode = false;
+                WindowAnimationHelper.IsFullscreenSuppressed = false;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Assert.Null(error);
+    }
+
     // Интеграционный: реально меняет приоритет и EcoQoS тест-процесса, поэтому по умолчанию пропускается.
     [Fact]
     [Trait("Category", "Integration")]
-    public void ResourceLimiterService_Apply_TogglesPriorityAndRestoresNormal()
+    public void ResourceLimiterService_Apply_TogglesPriorityAndRestoresOriginal()
     {
         if (!IntegrationTestGate.IsOptedIn) return;
 
@@ -73,6 +111,8 @@ public class KeybindAndResourceTests
 
         try
         {
+            process.PriorityClass = ProcessPriorityClass.Normal;
+            limiter.Apply(true);
             limiter.Apply(true);
             Assert.True(limiter.IsEnabled);
             process.Refresh();
@@ -84,6 +124,14 @@ public class KeybindAndResourceTests
             process.Refresh();
             Assert.Equal(ProcessPriorityClass.Normal, process.PriorityClass);
             Assert.Equal(originalLatency, GCSettings.LatencyMode);
+
+            process.PriorityClass = ProcessPriorityClass.Idle;
+            limiter.Apply(true);
+            process.Refresh();
+            Assert.Equal(ProcessPriorityClass.Idle, process.PriorityClass);
+            limiter.Apply(false);
+            process.Refresh();
+            Assert.Equal(ProcessPriorityClass.Idle, process.PriorityClass);
         }
         finally
         {

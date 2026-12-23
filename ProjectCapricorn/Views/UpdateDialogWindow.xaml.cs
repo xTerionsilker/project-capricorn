@@ -57,6 +57,7 @@ public partial class UpdateDialogWindow : Window, IDisposable
         SizeText.Text = sizeMb > 0 ? $"Пакет: {updateInfo.AssetName} ({sizeMb:F1} МБ)" : $"Пакет: {updateInfo.AssetName}";
         ReleaseNotesViewer.Document = MarkdownFlowDocumentRenderer.Render(updateInfo.ReleaseNotes);
 
+        Closing += (_, _) => _downloadCts?.Cancel();
         WindowAnimationHelper.AttachGlitchAnimations(this, WindowTranslate, WindowScale, _sound);
         WindowAnimationHelper.AttachAmbientGlitch(this, GlitchShift, RootContentGrid);
     }
@@ -96,8 +97,11 @@ public partial class UpdateDialogWindow : Window, IDisposable
         DownloadProgressBar.Value = 0;
 
         _downloadCts = new CancellationTokenSource();
+        var token = _downloadCts.Token;
+        bool staging = false;
         var progress = new Progress<double>(p =>
         {
+            if (staging || token.IsCancellationRequested) return;
             double percent = p * 100.0;
             DownloadProgressBar.Value = percent;
             SetStatus($"Загрузка обновления… {percent:F0}%", decode: false);
@@ -105,8 +109,12 @@ public partial class UpdateDialogWindow : Window, IDisposable
 
         try
         {
-            string zipPath = await _updateService.DownloadUpdateAsync(_updateInfo, progress, _downloadCts.Token);
+            string zipPath = await _updateService.DownloadUpdateAsync(_updateInfo, progress, token);
+            staging = true;
+            token.ThrowIfCancellationRequested();
             SetStatus("Распаковка и перезапуск…", decode: true);
+            await _updateService.PrepareUpdateAsync(zipPath, token);
+            token.ThrowIfCancellationRequested();
             _updateService.ApplyUpdateAndRestart(zipPath, _beforeShutdown, () => Application.Current.Shutdown());
         }
         catch (OperationCanceledException)
@@ -121,6 +129,7 @@ public partial class UpdateDialogWindow : Window, IDisposable
 
     private void ResetAfterDownloadFailure(string message)
     {
+        if (!IsLoaded) return;
         _isDownloading = false;
         _downloadCts?.Dispose();
         _downloadCts = null;
